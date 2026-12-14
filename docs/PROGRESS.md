@@ -3,7 +3,7 @@
 Source: handover v0.2, "Milestones and acceptance checks". Build in order. A milestone does not start until the owner has played the previous one and approved it.
 
 **Last updated:** 2026-12-14
-**Current milestone:** 1 — Setup (built, awaiting owner review)
+**Current milestone:** 2 — Life loop (planning; Milestone 1 approved 2026-12-14)
 
 ### Status key
 
@@ -23,7 +23,7 @@ Source: handover v0.2, "Milestones and acceptance checks". Build in order. A mil
 
 | # | Milestone | Status | Started | Built | Owner playtest | Approved | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Setup | 🟪 Awaiting playtest | 2026-12-14 | 2026-12-14 | | | 62 unit tests, 9 end-to-end checks |
+| 1 | Setup | ✅ Approved | 2026-12-14 | 2026-12-14 | 2026-12-14 | 2026-12-14 | 63 unit tests, 9 end-to-end checks |
 | 2 | Life loop (text only) | ⬜ Not started | | | | | Needs starting region lore from owner; includes generated regional NPCs (D16) |
 | 3 | Skills | ⬜ Not started | | | | | Needs schools of magic from owner |
 | 4 | Items and combat | ⬜ Not started | | | | | Needs one boss's lore from owner |

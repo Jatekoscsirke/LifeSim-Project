@@ -1,6 +1,6 @@
 # The Hollow Age
 
-> **Status:** Milestone 1 (Setup) built, awaiting the owner's review. Sections marked _TBD_ get filled in as milestones land.
+> **Status:** Milestone 1 (Setup) approved; Milestone 2 (Life loop) in planning. Sections marked _TBD_ get filled in as milestones land.
 > **Source of truth:** [`docs/handover-v0.2.md`](docs/handover-v0.2.md). Where this README and the handover disagree, the handover wins.
 
 A single-player dark fantasy life simulation, built as a standalone Windows desktop application. Each turn is one year of a character's life. An AI narrator writes the story; a deterministic game engine decides what actually happens and remembers it.
@@ -11,7 +11,7 @@ A single-player dark fantasy life simulation, built as a standalone Windows desk
 
 ## 1. Current state
 
-- **Current milestone:** 1 — Setup (built, awaiting owner review)
+- **Current milestone:** 2 — Life loop (planning)
 - **Progress:** see [`PROGRESS.md`](docs/PROGRESS.md)
 - **Recent changes:** see [`CHANGELOG.md`](docs/CHANGELOG.md)
 - **Decisions:** see [`DECISIONS.md`](docs/DECISIONS.md)
@@ -160,7 +160,7 @@ Milestones 1–9 from the handover. Status lives in [`PROGRESS.md`](docs/PROGRES
 ## 12. Contributing rules (for Claude and anyone else)
 
 - Read the handover before coding; start each session from the current milestone.
-- Ask the owner before inventing major lore or making creative or architectural decisions.
+- Propose every piece of creative content (traits, backgrounds, NPC tables, events, ambitions, stats, magic) to the owner and wait for the owner's final decision before adding it (D18). Ask before architectural decisions too.
 - Small, tested steps. Nothing is done until it has been run.
 - Use the mock AI provider by default.
 - Never replace the dashboard with a plain chat UI, and never replace custom skills with a fixed skill tree or class list.

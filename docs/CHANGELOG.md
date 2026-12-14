@@ -64,7 +64,7 @@ Section types used in each release:
 
 ### Playtest
 
-- Owner review: pending.
+- Owner review: approved 2026-12-14.
 
 ---
 
