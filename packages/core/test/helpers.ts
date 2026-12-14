@@ -21,7 +21,8 @@ export function setup(opts: { costLimitUsd?: number } = {}) {
   const dir = tempDir();
   const dbPath = join(dir, 'saves.sqlite');
   const store = new SaveStore(dbPath);
-  cleanups.unshift(() => store.close());
+  // Cleanups run last-in first-out: the database closes before its folder is deleted (Windows cannot delete open files).
+  cleanups.push(() => store.close());
   const lore = importLore(LORE_DIR);
   const mock = new MockProvider();
   const config = mockConfig();

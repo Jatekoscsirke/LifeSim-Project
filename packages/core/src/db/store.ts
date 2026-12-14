@@ -62,7 +62,13 @@ export class SaveStore {
     this.db = new Database(path);
     this.db.pragma('journal_mode = WAL');
     this.db.pragma('foreign_keys = ON');
-    this.migrate();
+    try {
+      this.migrate();
+    } catch (err) {
+      // Never leave the file open (and locked on Windows) when it cannot be used.
+      this.db.close();
+      throw err;
+    }
   }
 
   close(): void {
