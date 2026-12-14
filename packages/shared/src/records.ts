@@ -94,7 +94,9 @@ export const PlaceSchema = z.object({
   regionId: IdSchema.nullable(),
   origin: OriginSchema,
   isKeyLocation: z.boolean(),
-  state: z.enum(['intact', 'burned', 'abandoned', 'conquered', 'ruined', 'hidden']).default('intact'),
+  state: z
+    .enum(['intact', 'burned', 'abandoned', 'conquered', 'ruined', 'hidden'])
+    .default('intact'),
 });
 export type Place = z.infer<typeof PlaceSchema>;
 
@@ -102,7 +104,17 @@ export const ItemSchema = z.object({
   id: IdSchema,
   name: z.string().min(1).max(80),
   description: z.string().max(600),
-  type: z.enum(['weapon', 'armour', 'tool', 'reagent', 'relic', 'keepsake', 'book', 'consumable', 'other']),
+  type: z.enum([
+    'weapon',
+    'armour',
+    'tool',
+    'reagent',
+    'relic',
+    'keepsake',
+    'book',
+    'consumable',
+    'other',
+  ]),
   rarity: z.enum(['common', 'uncommon', 'rare', 'legendary', 'artifact']),
   properties: z.array(EffectSchema),
   origin: OriginSchema,

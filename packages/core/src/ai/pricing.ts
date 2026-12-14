@@ -24,6 +24,13 @@ export function costUsd(usage: ProviderUsage, price: ModelPrice | undefined): nu
 }
 
 /** Rough upper bound for a call, used to stop calls that would cross the cost limit. */
-export function estimateCostUsd(inputTokens: number, maxOutputTokens: number, price: ModelPrice | undefined): number {
-  return costUsd({ inputTokens, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: maxOutputTokens }, price);
+export function estimateCostUsd(
+  inputTokens: number,
+  maxOutputTokens: number,
+  price: ModelPrice | undefined,
+): number {
+  return costUsd(
+    { inputTokens, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: maxOutputTokens },
+    price,
+  );
 }

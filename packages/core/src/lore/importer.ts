@@ -65,8 +65,13 @@ function readYaml(path: string, problems: string[], root: string): unknown {
   }
 }
 
-function zodProblems(file: string, error: { issues: { path: PropertyKey[]; message: string }[] }): string[] {
-  return error.issues.map((i) => `${file}: ${i.path.length ? i.path.join('.') : '(root)'}: ${i.message}`);
+function zodProblems(
+  file: string,
+  error: { issues: { path: PropertyKey[]; message: string }[] },
+): string[] {
+  return error.issues.map(
+    (i) => `${file}: ${i.path.length ? i.path.join('.') : '(root)'}: ${i.message}`,
+  );
 }
 
 export function importLore(dir: string): LoreBible {
@@ -103,7 +108,9 @@ export function importLore(dir: string): LoreBible {
     }
     const fm = parsed.data;
     if (!fm.id.startsWith(ID_PREFIX[fm.type])) {
-      problems.push(`${file}: id "${fm.id}" must start with "${ID_PREFIX[fm.type]}" for type ${fm.type}`);
+      problems.push(
+        `${file}: id "${fm.id}" must start with "${ID_PREFIX[fm.type]}" for type ${fm.type}`,
+      );
     }
     const existing = entries.get(fm.id);
     if (existing) {
@@ -120,13 +127,16 @@ export function importLore(dir: string): LoreBible {
     for (const r of e.regions) {
       const target = entries.get(r);
       if (!target) problems.push(`${e.file}: region "${r}" points at nothing`);
-      else if (target.type !== 'region') problems.push(`${e.file}: "${r}" is a ${target.type}, not a region`);
+      else if (target.type !== 'region')
+        problems.push(`${e.file}: "${r}" is a ${target.type}, not a region`);
     }
     for (const f of [...e.requires, ...e.secretRequires]) {
       if (!facts.has(f)) problems.push(`${e.file}: fact "${f}" is not declared in lore.yaml facts`);
     }
     if (e.secret && e.secretRequires.length === 0) {
-      problems.push(`${e.file}: has a Secret section but no secretRequires, so it could never be unlocked`);
+      problems.push(
+        `${e.file}: has a Secret section but no secretRequires, so it could never be unlocked`,
+      );
     }
   }
   if (![...entries.values()].some((e) => e.type === 'world')) {

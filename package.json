@@ -2,6 +2,7 @@
   "name": "the-hollow-age",
   "private": true,
   "version": "0.1.0",
+  "type": "module",
   "description": "The Hollow Age: a single-player dark fantasy life sim for Windows",
   "packageManager": "pnpm@10.28.0",
   "engines": {

@@ -12,11 +12,16 @@ try {
     counts.set(e.type, (counts.get(e.type) ?? 0) + 1);
     words += `${e.short} ${e.full} ${e.secret ?? ''}`.split(/\s+/).filter(Boolean).length;
   }
-  console.log(`Lore OK: "${bible.manifest.title}" version ${bible.manifest.version}${bible.manifest.canon ? '' : ' (NOT CANON)'}`);
+  console.log(
+    `Lore OK: "${bible.manifest.title}" version ${bible.manifest.version}${bible.manifest.canon ? '' : ' (NOT CANON)'}`,
+  );
   console.log(`${bible.entries.size} entries, about ${words} words`);
   for (const [type, n] of [...counts].sort()) console.log(`  ${type}: ${n}`);
   const world = [...bible.entries.values()].find((e) => e.type === 'world');
-  if (world) console.log(`Core world summary: about ${estimateTokens(`${world.short}\n${world.full}`)} tokens`);
+  if (world)
+    console.log(
+      `Core world summary: about ${estimateTokens(`${world.short}\n${world.full}`)} tokens`,
+    );
 } catch (err) {
   if (err instanceof LoreImportError) {
     console.error(err.message);

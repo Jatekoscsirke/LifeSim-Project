@@ -11,7 +11,10 @@ export function evaluateCondition(cond: Condition, state: GameState): boolean {
     case 'not':
       return !evaluateCondition(cond.condition, state);
     case 'age_between':
-      return (cond.min === undefined || c.age >= cond.min) && (cond.max === undefined || c.age <= cond.max);
+      return (
+        (cond.min === undefined || c.age >= cond.min) &&
+        (cond.max === undefined || c.age <= cond.max)
+      );
     case 'at_place':
       return c.locationId === cond.placeId;
     case 'in_region': {
@@ -22,7 +25,9 @@ export function evaluateCondition(cond: Condition, state: GameState): boolean {
       return state.npcs[cond.npcId]?.alive === true;
     case 'npc_nearby': {
       const npc = state.npcs[cond.npcId];
-      return npc !== undefined && npc.alive && npc.locationId !== null && npc.locationId === c.locationId;
+      return (
+        npc !== undefined && npc.alive && npc.locationId !== null && npc.locationId === c.locationId
+      );
     }
     case 'has_item':
       return state.items[cond.itemId]?.ownerId === c.id;

@@ -19,16 +19,26 @@ export function isEntryVisible(entry: LoreEntry, knownFacts: ReadonlySet<string>
 }
 
 export function isSecretUnlocked(entry: LoreEntry, knownFacts: ReadonlySet<string>): boolean {
-  return entry.secret !== null && entry.secretRequires.length > 0 && entry.secretRequires.every((f) => knownFacts.has(f));
+  return (
+    entry.secret !== null &&
+    entry.secretRequires.length > 0 &&
+    entry.secretRequires.every((f) => knownFacts.has(f))
+  );
 }
 
 /** Returns the entry at the requested detail, or null if the holder may not know it. */
-export function visibleEntry(entry: LoreEntry, knownFacts: ReadonlySet<string>, detail: LoreDetail): VisibleLore | null {
+export function visibleEntry(
+  entry: LoreEntry,
+  knownFacts: ReadonlySet<string>,
+  detail: LoreDetail,
+): VisibleLore | null {
   if (!isEntryVisible(entry, knownFacts)) return null;
   const text =
-    detail === 'line' ? `${entry.name}: ${entry.short.split(/(?<=\.)\s/)[0] ?? entry.short}` :
-    detail === 'short' ? entry.short :
-    `${entry.short}\n\n${entry.full}`.trim();
+    detail === 'line'
+      ? `${entry.name}: ${entry.short.split(/(?<=\.)\s/)[0] ?? entry.short}`
+      : detail === 'short'
+        ? entry.short
+        : `${entry.short}\n\n${entry.full}`.trim();
   return {
     id: entry.id,
     name: entry.name,

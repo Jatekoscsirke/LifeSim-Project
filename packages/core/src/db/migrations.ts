@@ -18,6 +18,7 @@ export const MIGRATIONS: Migration[] = [
         save_id     TEXT PRIMARY KEY,
         meta        TEXT NOT NULL,          -- SaveMeta JSON
         extra       TEXT NOT NULL,          -- engine bookkeeping JSON (activity counts)
+        initial     TEXT NOT NULL,          -- the state the life started from, for replay
         created_at  TEXT NOT NULL,
         updated_at  TEXT NOT NULL
       );

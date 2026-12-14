@@ -1,4 +1,13 @@
-import type { Character, EventLogEntry, Item, Npc, OpenThread, Place, SaveMeta, Trait } from './records';
+import type {
+  Character,
+  EventLogEntry,
+  Item,
+  Npc,
+  OpenThread,
+  Place,
+  SaveMeta,
+  Trait,
+} from './records';
 
 /** Everything the engine needs to resolve an action. Loaded from and saved to SQLite. */
 export interface GameState {

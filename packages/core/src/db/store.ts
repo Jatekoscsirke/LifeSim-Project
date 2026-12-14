@@ -76,7 +76,9 @@ export class SaveStore {
   private migrate(): void {
     const current = this.dbVersion;
     if (current > LATEST_DB_VERSION) {
-      throw new Error(`Save file is from a newer version of the game (db v${current}, this build knows v${LATEST_DB_VERSION}).`);
+      throw new Error(
+        `Save file is from a newer version of the game (db v${current}, this build knows v${LATEST_DB_VERSION}).`,
+      );
     }
     for (const m of MIGRATIONS) {
       if (m.version <= current) continue;
@@ -93,19 +95,41 @@ export class SaveStore {
     this.db.transaction(() => {
       const now = new Date().toISOString();
       this.db
-        .prepare('INSERT INTO saves (save_id, meta, extra, created_at, updated_at) VALUES (?, ?, ?, ?, ?)')
-        .run(state.meta.saveId, JSON.stringify(SaveMetaSchema.parse(state.meta)), JSON.stringify({ activityCounts: state.activityCounts }), now, now);
+        .prepare(
+          'INSERT INTO saves (save_id, meta, extra, initial, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+        )
+        .run(
+          state.meta.saveId,
+          JSON.stringify(SaveMetaSchema.parse(state.meta)),
+          JSON.stringify({ activityCounts: state.activityCounts }),
+          JSON.stringify(state),
+          now,
+          now,
+        );
       this.writeRecords(state);
       for (const fact of state.playerFacts) {
-        this.addKnowledge(state.meta.saveId, { factId: fact, holder: 'player', learnedYear: state.meta.currentYear, source: 'start' });
+        this.addKnowledge(state.meta.saveId, {
+          factId: fact,
+          holder: 'player',
+          learnedYear: state.meta.currentYear,
+          source: 'start',
+        });
       }
     })();
   }
 
   listSaves(): SaveMeta[] {
-    return (this.db.prepare('SELECT meta FROM saves ORDER BY updated_at DESC').all() as { meta: string }[]).map((r) =>
-      SaveMetaSchema.parse(JSON.parse(r.meta)),
-    );
+    return (
+      this.db.prepare('SELECT meta FROM saves ORDER BY updated_at DESC').all() as { meta: string }[]
+    ).map((r) => SaveMetaSchema.parse(JSON.parse(r.meta)));
+  }
+
+  /** The state this life started from (used to replay its actions). */
+  initialState(saveId: string): GameState {
+    const row = this.db.prepare('SELECT initial FROM saves WHERE save_id = ?').get(saveId) as
+      { initial: string } | undefined;
+    if (!row) throw new Error(`No save with id ${saveId}`);
+    return JSON.parse(row.initial) as GameState;
   }
 
   deleteSave(saveId: string): void {
@@ -114,15 +138,18 @@ export class SaveStore {
 
   loadState(saveId: string): GameState {
     const row = this.db.prepare('SELECT meta, extra FROM saves WHERE save_id = ?').get(saveId) as
-      | { meta: string; extra: string }
-      | undefined;
+      { meta: string; extra: string } | undefined;
     if (!row) throw new Error(`No save with id ${saveId}`);
     const meta = SaveMetaSchema.parse(JSON.parse(row.meta));
     if (meta.schemaVersion !== SAVE_SCHEMA_VERSION) {
-      throw new Error(`Save schema v${meta.schemaVersion} needs migrating to v${SAVE_SCHEMA_VERSION}`);
+      throw new Error(
+        `Save schema v${meta.schemaVersion} needs migrating to v${SAVE_SCHEMA_VERSION}`,
+      );
     }
     const extra = JSON.parse(row.extra) as { activityCounts?: Record<string, number> };
-    const rows = this.db.prepare('SELECT kind, id, data FROM records WHERE save_id = ? ORDER BY kind, id').all(saveId) as {
+    const rows = this.db
+      .prepare('SELECT kind, id, data FROM records WHERE save_id = ? ORDER BY kind, id')
+      .all(saveId) as {
       kind: RecordKind;
       id: string;
       data: string;
@@ -168,7 +195,9 @@ export class SaveStore {
   private writeRecords(state: GameState): void {
     const saveId = state.meta.saveId;
     this.db.prepare('DELETE FROM records WHERE save_id = ?').run(saveId);
-    const insert = this.db.prepare('INSERT INTO records (save_id, kind, id, data) VALUES (?, ?, ?, ?)');
+    const insert = this.db.prepare(
+      'INSERT INTO records (save_id, kind, id, data) VALUES (?, ?, ?, ?)',
+    );
     const put = (kind: RecordKind, id: string, value: unknown) =>
       insert.run(saveId, kind, id, JSON.stringify(RECORD_SCHEMAS[kind].parse(value)));
     put('character', state.character.id, state.character);
@@ -182,16 +211,18 @@ export class SaveStore {
   // --- Actions ----------------------------------------------------------------
 
   getAction(actionId: string): { saveId: string; outcome: ActionOutcome } | null {
-    const row = this.db.prepare('SELECT save_id, outcome FROM actions WHERE action_id = ?').get(actionId) as
-      | { save_id: string; outcome: string }
-      | undefined;
+    const row = this.db
+      .prepare('SELECT save_id, outcome FROM actions WHERE action_id = ?')
+      .get(actionId) as { save_id: string; outcome: string } | undefined;
     return row ? { saveId: row.save_id, outcome: JSON.parse(row.outcome) as ActionOutcome } : null;
   }
 
   listActions(saveId: string): ActionRequest[] {
-    return (this.db.prepare('SELECT request FROM actions WHERE save_id = ? ORDER BY seq').all(saveId) as { request: string }[]).map(
-      (r) => JSON.parse(r.request) as ActionRequest,
-    );
+    return (
+      this.db.prepare('SELECT request FROM actions WHERE save_id = ? ORDER BY seq').all(saveId) as {
+        request: string;
+      }[]
+    ).map((r) => JSON.parse(r.request) as ActionRequest);
   }
 
   /**
@@ -208,19 +239,38 @@ export class SaveStore {
     return this.db.transaction(() => {
       const existing = this.getAction(request.id);
       if (existing) {
-        if (existing.saveId !== state.meta.saveId) throw new ActionConflictError(`Action ${request.id} belongs to another save`);
+        if (existing.saveId !== state.meta.saveId)
+          throw new ActionConflictError(`Action ${request.id} belongs to another save`);
         return { outcome: existing.outcome, duplicate: true };
       }
       const saveId = state.meta.saveId;
       this.db
         .prepare('UPDATE saves SET meta = ?, extra = ?, updated_at = ? WHERE save_id = ?')
-        .run(JSON.stringify(SaveMetaSchema.parse(state.meta)), JSON.stringify({ activityCounts: state.activityCounts }), new Date().toISOString(), saveId);
+        .run(
+          JSON.stringify(SaveMetaSchema.parse(state.meta)),
+          JSON.stringify({ activityCounts: state.activityCounts }),
+          new Date().toISOString(),
+          saveId,
+        );
       this.writeRecords(state);
       for (const e of events) this.appendEvent(saveId, e);
-      const seq = (this.db.prepare('SELECT COALESCE(MAX(seq), -1) + 1 AS n FROM actions WHERE save_id = ?').get(saveId) as { n: number }).n;
+      const seq = (
+        this.db
+          .prepare('SELECT COALESCE(MAX(seq), -1) + 1 AS n FROM actions WHERE save_id = ?')
+          .get(saveId) as { n: number }
+      ).n;
       this.db
-        .prepare('INSERT INTO actions (action_id, save_id, seq, request, outcome, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-        .run(request.id, saveId, seq, JSON.stringify(request), JSON.stringify(outcome), new Date().toISOString());
+        .prepare(
+          'INSERT INTO actions (action_id, save_id, seq, request, outcome, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+        )
+        .run(
+          request.id,
+          saveId,
+          seq,
+          JSON.stringify(request),
+          JSON.stringify(outcome),
+          new Date().toISOString(),
+        );
       return { outcome, duplicate: false };
     })();
   }
@@ -228,32 +278,70 @@ export class SaveStore {
   // --- Event log --------------------------------------------------------------
 
   appendEvent(saveId: string, entry: Omit<EventLogEntry, 'seq'>): EventLogEntry {
-    const seq = (this.db.prepare('SELECT COALESCE(MAX(seq), -1) + 1 AS n FROM event_log WHERE save_id = ?').get(saveId) as { n: number }).n;
+    const seq = (
+      this.db
+        .prepare('SELECT COALESCE(MAX(seq), -1) + 1 AS n FROM event_log WHERE save_id = ?')
+        .get(saveId) as { n: number }
+    ).n;
     const full = EventLogEntrySchema.parse({ ...entry, seq });
     this.db
-      .prepare('INSERT INTO event_log (save_id, seq, year, age, action_id, kind, summary, importance, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(saveId, seq, full.year, full.age, full.actionId, full.kind, full.summary, full.importance, JSON.stringify(full.data));
+      .prepare(
+        'INSERT INTO event_log (save_id, seq, year, age, action_id, kind, summary, importance, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      )
+      .run(
+        saveId,
+        seq,
+        full.year,
+        full.age,
+        full.actionId,
+        full.kind,
+        full.summary,
+        full.importance,
+        JSON.stringify(full.data),
+      );
     return full;
   }
 
   eventLog(saveId: string): EventLogEntry[] {
     return (
       this.db.prepare('SELECT * FROM event_log WHERE save_id = ? ORDER BY seq').all(saveId) as {
-        seq: number; year: number; age: number; action_id: string | null; kind: EventLogEntry['kind']; summary: string; importance: number; data: string;
+        seq: number;
+        year: number;
+        age: number;
+        action_id: string | null;
+        kind: EventLogEntry['kind'];
+        summary: string;
+        importance: number;
+        data: string;
       }[]
-    ).map((r) => ({ seq: r.seq, year: r.year, age: r.age, actionId: r.action_id, kind: r.kind, summary: r.summary, importance: r.importance, data: JSON.parse(r.data) as Record<string, unknown> }));
+    ).map((r) => ({
+      seq: r.seq,
+      year: r.year,
+      age: r.age,
+      actionId: r.action_id,
+      kind: r.kind,
+      summary: r.summary,
+      importance: r.importance,
+      data: JSON.parse(r.data) as Record<string, unknown>,
+    }));
   }
 
   // --- Knowledge layers -------------------------------------------------------
 
   addKnowledge(saveId: string, fact: KnowledgeFact): void {
     this.db
-      .prepare('INSERT OR IGNORE INTO knowledge (save_id, holder, fact_id, learned_year, source) VALUES (?, ?, ?, ?, ?)')
+      .prepare(
+        'INSERT OR IGNORE INTO knowledge (save_id, holder, fact_id, learned_year, source) VALUES (?, ?, ?, ?, ?)',
+      )
       .run(saveId, fact.holder, fact.factId, fact.learnedYear, fact.source);
   }
 
   knownFacts(saveId: string, holder: string): string[] {
-    return (this.db.prepare('SELECT fact_id FROM knowledge WHERE save_id = ? AND holder = ? ORDER BY fact_id').all(saveId, holder) as { fact_id: string }[]).map((r) => r.fact_id);
+    return (
+      this.db
+        .prepare('SELECT fact_id FROM knowledge WHERE save_id = ? AND holder = ? ORDER BY fact_id')
+        .all(saveId, holder) as { fact_id: string }[]
+    ).map((r) => r.fact_id);
   }
 
   // --- AI call log ------------------------------------------------------------
@@ -265,21 +353,47 @@ export class SaveStore {
           input_tokens, cache_read_tokens, cache_write_tokens, output_tokens, cost_usd, latency_ms, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(row.saveId, row.actionId, row.job, row.attempt, row.provider, row.model, row.requestHash, row.response, row.ok ? 1 : 0, row.error,
-        row.inputTokens, row.cacheReadTokens, row.cacheWriteTokens, row.outputTokens, row.costUsd, row.latencyMs, new Date().toISOString());
+      .run(
+        row.saveId,
+        row.actionId,
+        row.job,
+        row.attempt,
+        row.provider,
+        row.model,
+        row.requestHash,
+        row.response,
+        row.ok ? 1 : 0,
+        row.error,
+        row.inputTokens,
+        row.cacheReadTokens,
+        row.cacheWriteTokens,
+        row.outputTokens,
+        row.costUsd,
+        row.latencyMs,
+        new Date().toISOString(),
+      );
   }
 
   /** The validated response recorded for an action and job, for deterministic replay. */
   recordedAiResponse(actionId: string, job: string): string | null {
     const row = this.db
-      .prepare('SELECT response FROM ai_calls WHERE action_id = ? AND job = ? AND ok = 1 ORDER BY id DESC LIMIT 1')
+      .prepare(
+        'SELECT response FROM ai_calls WHERE action_id = ? AND job = ? AND ok = 1 ORDER BY id DESC LIMIT 1',
+      )
       .get(actionId, job) as { response: string } | undefined;
     return row?.response ?? null;
   }
 
-  costForSave(saveId: string): { usd: number; calls: number; inputTokens: number; outputTokens: number } {
+  costForSave(saveId: string): {
+    usd: number;
+    calls: number;
+    inputTokens: number;
+    outputTokens: number;
+  } {
     const r = this.db
-      .prepare('SELECT COALESCE(SUM(cost_usd),0) AS usd, COUNT(*) AS calls, COALESCE(SUM(input_tokens),0) AS i, COALESCE(SUM(output_tokens),0) AS o FROM ai_calls WHERE save_id = ?')
+      .prepare(
+        'SELECT COALESCE(SUM(cost_usd),0) AS usd, COUNT(*) AS calls, COALESCE(SUM(input_tokens),0) AS i, COALESCE(SUM(output_tokens),0) AS o FROM ai_calls WHERE save_id = ?',
+      )
       .get(saveId) as { usd: number; calls: number; i: number; o: number };
     return { usd: r.usd, calls: r.calls, inputTokens: r.i, outputTokens: r.o };
   }

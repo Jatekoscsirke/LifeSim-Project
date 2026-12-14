@@ -2,7 +2,14 @@
  * Deterministic action resolution: validate, roll, apply. No I/O, no AI.
  * The same state, action and seed always produce the same outcome.
  */
-import { Rng, type ActionOutcome, type ActionRequest, type AppliedChange, type GameState, type Ruleset } from '@hollow/shared';
+import {
+  Rng,
+  type ActionOutcome,
+  type ActionRequest,
+  type AppliedChange,
+  type GameState,
+  type Ruleset,
+} from '@hollow/shared';
 import { applyEffects, passiveModifier } from './effects';
 
 export interface Resolution {
@@ -49,7 +56,11 @@ export function resolveAction(
   const rng = Rng.stream(state.meta.seed, `action:${action.kind}`, action.id);
   const cost = rules.timeCosts[action.kind] ?? 0;
   if (action.kind !== 'age_up' && cost > state.meta.monthsLeft) {
-    return reject(state, action, `Not enough time left this year (needs ${cost} months, ${state.meta.monthsLeft} left).`);
+    return reject(
+      state,
+      action,
+      `Not enough time left this year (needs ${cost} months, ${state.meta.monthsLeft} left).`,
+    );
   }
 
   const rolls: ActionOutcome['rolls'] = [];
@@ -93,8 +104,11 @@ export function resolveAction(
       const expired = n.conditions.filter((x) => x.remainingYears === 1).map((x) => x.id);
       n.conditions = n.conditions
         .filter((x) => x.remainingYears !== 1)
-        .map((x) => (x.remainingYears === null ? x : { ...x, remainingYears: x.remainingYears - 1 }));
-      for (const id of expired) changes.push({ path: `character.conditions.${id}`, before: 'active', after: null });
+        .map((x) =>
+          x.remainingYears === null ? x : { ...x, remainingYears: x.remainingYears - 1 },
+        );
+      for (const id of expired)
+        changes.push({ path: `character.conditions.${id}`, before: 'active', after: null });
       summary = `Age ${n.age}. A new year begins.`;
       break;
     }
@@ -102,10 +116,13 @@ export function resolveAction(
       const repeats = countActivity('rest');
       const roll = rng.roll('1d6+2');
       rolls.push({ label: 'recovery', expression: roll.expression, total: roll.total });
-      const heal = Math.round(passiveModifier(next, 'healing_rate', roll.total) * diminishingFactor(repeats));
+      const heal = Math.round(
+        passiveModifier(next, 'healing_rate', roll.total) * diminishingFactor(repeats),
+      );
       apply([{ type: 'health_change', amount: heal }]);
       spendTime(cost);
-      summary = heal > 0 ? `You rest and recover ${heal} health.` : 'You rest, but it does little good.';
+      summary =
+        heal > 0 ? `You rest and recover ${heal} health.` : 'You rest, but it does little good.';
       break;
     }
     case 'train_stat': {
@@ -133,7 +150,8 @@ export function resolveAction(
       break;
     }
     case 'debug_apply_effects': {
-      if (!opts.allowDebug) return reject(state, action, 'Debug actions are disabled in this build.');
+      if (!opts.allowDebug)
+        return reject(state, action, 'Debug actions are disabled in this build.');
       apply(action.effects);
       summary = `Applied ${action.effects.length} debug effect(s).`;
       break;

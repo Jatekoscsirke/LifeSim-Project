@@ -6,7 +6,9 @@ import { z } from 'zod';
  */
 export const ID_PATTERN = /^[a-z][a-z0-9]*(_[a-z0-9]+)+$/;
 
-export const IdSchema = z.string().regex(ID_PATTERN, 'Ids are lowercase snake_case with a prefix, e.g. npc_mira');
+export const IdSchema = z
+  .string()
+  .regex(ID_PATTERN, 'Ids are lowercase snake_case with a prefix, e.g. npc_mira');
 
 /** Prefix used for records the AI generates in one save. */
 export const GENERATED_PREFIX = 'gen_';

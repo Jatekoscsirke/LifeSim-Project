@@ -17,8 +17,10 @@ export function effectPoints(effect: Effect): number {
     case 'money_change':
       return effect.amount / 50;
     case 'add_condition':
-      return (effect.condition.kind === 'blessing' ? 3 : effect.condition.kind === 'other' ? 0 : -3) *
-        effect.condition.severity;
+      return (
+        (effect.condition.kind === 'blessing' ? 3 : effect.condition.kind === 'other' ? 0 : -3) *
+        effect.condition.severity
+      );
     case 'remove_condition':
       return 1;
     case 'relationship_change':
@@ -26,8 +28,15 @@ export function effectPoints(effect: Effect): number {
     case 'npc_reaction':
       return effect.attitude * 2;
     case 'passive_modifier': {
-      const scale = effect.target.startsWith('affinity:') ? 3 : effect.target.startsWith('stat:') ? 2 : 10;
-      const v = effect.op === 'add' ? effect.value * scale : (effect.value - 1) * 10 * (scale === 10 ? 2 : scale);
+      const scale = effect.target.startsWith('affinity:')
+        ? 3
+        : effect.target.startsWith('stat:')
+          ? 2
+          : 10;
+      const v =
+        effect.op === 'add'
+          ? effect.value * scale
+          : (effect.value - 1) * 10 * (scale === 10 ? 2 : scale);
       // Conditional modifiers count half: they only act some of the time.
       return effect.when ? v / 2 : v;
     }
