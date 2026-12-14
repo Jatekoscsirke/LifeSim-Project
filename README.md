@@ -29,7 +29,7 @@ The owner writes the lore, key characters, key locations and bosses. Everything 
 **Players (Windows)**
 
 1. Download the latest build from the repository's **Actions** tab: open the newest green *CI* run and download the `the-hollow-age-windows` artifact.
-2. Run `The Hollow Age-<version>-x64-nsis.exe` to install, or `The Hollow Age-<version>-x64-portable.exe` to run without installing. The builds are not code-signed yet, so Windows SmartScreen may say "Windows protected your PC": choose **More info → Run anyway**.
+2. Run `The Hollow Age-<version>-setup.exe` to install, or `The Hollow Age-<version>-portable.exe` to run without installing. The builds are not code-signed yet, so Windows SmartScreen may say "Windows protected your PC": choose **More info → Run anyway**.
 3. Saves live in `%APPDATA%\The Hollow Age\data\saves.sqlite`. Back up that file to back up every save; delete it to start fresh. Settings (AI mode, encrypted API key) are in `settings.json` next to it.
 
 **Developers**

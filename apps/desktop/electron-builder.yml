@@ -20,12 +20,14 @@ win:
       arch: [x64]
     - target: portable
       arch: [x64]
-  artifactName: ${productName}-${version}-${arch}-${target}.${ext}
 nsis:
+  artifactName: ${productName}-${version}-setup.${ext}
   oneClick: false
   allowToChangeInstallationDirectory: true
   perMachine: false
   shortcutName: The Hollow Age
+portable:
+  artifactName: ${productName}-${version}-portable.${ext}
 linux:
   target: dir
   executableName: the-hollow-age
