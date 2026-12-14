@@ -1,0 +1,185 @@
+/**
+ * Records the game keeps (handover: "The golden rule: AI writes, game remembers").
+ * Every record is validated with these schemas before it is saved, and every
+ * AI response is validated before it can become a record.
+ */
+import { z } from 'zod';
+import { ConditionInstanceSchema, ConditionSchema, EffectSchema } from './effects';
+import { ActionIdSchema, IdSchema } from './ids';
+
+/** Bumped whenever a record shape changes; each change ships with a migration. */
+export const SAVE_SCHEMA_VERSION = 1;
+
+export const OriginSchema = z.enum(['lore', 'generated', 'engine']);
+
+// --- Traits -----------------------------------------------------------------
+
+export const TraitSchema = z.object({
+  id: IdSchema,
+  name: z.string().min(1).max(60),
+  description: z.string().max(600),
+  positive: z.array(EffectSchema).min(1),
+  negative: z.array(EffectSchema).min(1),
+  rarity: z.enum(['common', 'uncommon', 'rare', 'legendary']),
+  /** inherited = from bloodline; gained/lost = can change during life. */
+  inheritance: z.enum(['inherited', 'gained', 'innate']),
+  canBeLost: z.boolean().default(false),
+  /** Hidden bloodline traits stay secret until revealed by an event. */
+  hiddenUntilRevealed: z.boolean().default(false),
+  origin: OriginSchema,
+});
+export type Trait = z.infer<typeof TraitSchema>;
+
+export const CharacterTraitSchema = z.object({
+  traitId: IdSchema,
+  revealed: z.boolean(),
+  gainedAtAge: z.number().int().min(0),
+});
+
+// --- Character --------------------------------------------------------------
+
+/** Shared core for the player and key NPCs, so NPC progression uses the same rules. */
+export const BeingCoreSchema = z.object({
+  name: z.string().min(1).max(80),
+  age: z.number().int().min(0),
+  alive: z.boolean(),
+  health: z.number().int().min(0).max(100),
+  stats: z.record(z.string(), z.number().int()),
+  affinities: z.record(z.string(), z.number().int()),
+  traits: z.array(CharacterTraitSchema),
+  conditions: z.array(ConditionInstanceSchema),
+  locationId: IdSchema.nullable(),
+  money: z.number().int(),
+  reputation: z.number().int(),
+  flags: z.array(z.string()),
+});
+
+export const CharacterSchema = BeingCoreSchema.extend({
+  id: IdSchema,
+  bloodlineId: IdSchema.nullable(),
+  backgroundId: IdSchema.nullable(),
+  birthplaceId: IdSchema.nullable(),
+  birthYear: z.number().int(),
+});
+export type Character = z.infer<typeof CharacterSchema>;
+
+// --- NPCs, places, items ----------------------------------------------------
+
+export const NpcMemorySchema = z.object({
+  year: z.number().int(),
+  summary: z.string().max(400),
+  importance: z.number().int().min(1).max(10),
+});
+
+export const NpcSchema = BeingCoreSchema.extend({
+  id: IdSchema,
+  origin: OriginSchema,
+  /** Key NPCs (20–50 per life) progress yearly by rules from Milestone 5. */
+  isKey: z.boolean(),
+  personality: z.string().max(400),
+  goals: z.array(z.string().max(200)),
+  relationship: z.object({
+    score: z.number().int().min(-100).max(100),
+    labels: z.array(z.string()),
+  }),
+  memories: z.array(NpcMemorySchema),
+  lastSeenYear: z.number().int().nullable(),
+});
+export type Npc = z.infer<typeof NpcSchema>;
+
+export const PlaceSchema = z.object({
+  id: IdSchema,
+  name: z.string().min(1).max(80),
+  description: z.string().max(800),
+  regionId: IdSchema.nullable(),
+  origin: OriginSchema,
+  isKeyLocation: z.boolean(),
+  state: z
+    .enum(['intact', 'burned', 'abandoned', 'conquered', 'ruined', 'hidden'])
+    .default('intact'),
+});
+export type Place = z.infer<typeof PlaceSchema>;
+
+export const ItemSchema = z.object({
+  id: IdSchema,
+  name: z.string().min(1).max(80),
+  description: z.string().max(600),
+  type: z.enum([
+    'weapon',
+    'armour',
+    'tool',
+    'reagent',
+    'relic',
+    'keepsake',
+    'book',
+    'consumable',
+    'other',
+  ]),
+  rarity: z.enum(['common', 'uncommon', 'rare', 'legendary', 'artifact']),
+  properties: z.array(EffectSchema),
+  origin: OriginSchema,
+  ownerId: IdSchema.nullable(),
+});
+export type Item = z.infer<typeof ItemSchema>;
+
+// --- Story records ----------------------------------------------------------
+
+export const OpenThreadSchema = z.object({
+  id: IdSchema,
+  kind: z.enum(['promise', 'debt', 'goal', 'mystery', 'enemy', 'plot']),
+  summary: z.string().max(400),
+  involvedIds: z.array(IdSchema),
+  openedYear: z.number().int(),
+  resolvedYear: z.number().int().nullable(),
+  importance: z.number().int().min(1).max(10),
+});
+export type OpenThread = z.infer<typeof OpenThreadSchema>;
+
+export const EventLogEntrySchema = z.object({
+  seq: z.number().int().min(0),
+  year: z.number().int(),
+  age: z.number().int(),
+  actionId: ActionIdSchema.nullable(),
+  kind: z.enum(['year', 'action', 'scene', 'world', 'system']),
+  /** Short fact summary; never the full narration. */
+  summary: z.string().max(600),
+  importance: z.number().int().min(1).max(10),
+  data: z.record(z.string(), z.unknown()).default({}),
+});
+export type EventLogEntry = z.infer<typeof EventLogEntrySchema>;
+
+// --- Knowledge layers -------------------------------------------------------
+
+/** Canon lives in the lore store. These are the save-side knowledge layers. */
+export const KnowledgeHolderSchema = z.union([z.literal('player'), IdSchema]);
+
+export const KnowledgeFactSchema = z.object({
+  factId: IdSchema,
+  holder: KnowledgeHolderSchema,
+  learnedYear: z.number().int(),
+  source: z.string().max(200),
+});
+export type KnowledgeFact = z.infer<typeof KnowledgeFactSchema>;
+
+// --- Save meta --------------------------------------------------------------
+
+export const SaveMetaSchema = z.object({
+  saveId: z.uuid(),
+  name: z.string().min(1).max(80),
+  seed: z.string().min(1),
+  schemaVersion: z.number().int(),
+  loreVersion: z.string(),
+  currentYear: z.number().int(),
+  monthsLeft: z.number().min(0).max(12),
+  costLimitUsd: z.number().min(0),
+  createdAt: z.string(),
+  endedAt: z.string().nullable(),
+});
+export type SaveMeta = z.infer<typeof SaveMetaSchema>;
+
+// --- Option conditions (used from Milestone 2) ------------------------------
+
+export const OptionRequirementSchema = z.object({
+  condition: ConditionSchema,
+  tag: z.string().max(40),
+});

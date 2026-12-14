@@ -1,0 +1,150 @@
+/**
+ * Imports the lore bible from a folder: lore.yaml (manifest), rules.yaml
+ * (ruleset) and one Markdown file per entry with YAML front matter.
+ * Broken entries are rejected with a clear error naming the file and field.
+ */
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { parse as parseYaml } from 'yaml';
+import type { Ruleset } from '@hollow/shared';
+import {
+  ID_PREFIX,
+  LoreFrontMatterSchema,
+  LoreManifestSchema,
+  RulesetSchema,
+  type LoreEntry,
+  type LoreManifest,
+} from './schema';
+
+export interface LoreBible {
+  manifest: LoreManifest;
+  rules: Ruleset;
+  entries: Map<string, LoreEntry>;
+}
+
+export class LoreImportError extends Error {
+  constructor(public readonly problems: string[]) {
+    super(`Lore import failed with ${problems.length} problem(s):\n- ${problems.join('\n- ')}`);
+  }
+}
+
+function listMarkdown(dir: string): string[] {
+  const out: string[] = [];
+  for (const name of readdirSync(dir).sort()) {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) out.push(...listMarkdown(full));
+    else if (name.endsWith('.md')) out.push(full);
+  }
+  return out;
+}
+
+/** Splits "## Full" and "## Secret" sections out of a Markdown body. */
+function splitBody(body: string): { full: string; secret: string | null } {
+  const sections: Record<string, string[]> = { full: [] };
+  let current = 'full';
+  for (const line of body.split(/\r?\n/)) {
+    const m = /^##\s+(Full|Secret)\s*$/i.exec(line);
+    if (m) {
+      current = m[1]!.toLowerCase();
+      sections[current] = [];
+      continue;
+    }
+    (sections[current] ??= []).push(line);
+  }
+  const full = (sections.full ?? []).join('\n').trim();
+  const secret = sections.secret ? sections.secret.join('\n').trim() || null : null;
+  return { full, secret };
+}
+
+function readYaml(path: string, problems: string[], root: string): unknown {
+  try {
+    return parseYaml(readFileSync(path, 'utf8'));
+  } catch (err) {
+    problems.push(`${relative(root, path)}: cannot read YAML (${(err as Error).message})`);
+    return undefined;
+  }
+}
+
+function zodProblems(
+  file: string,
+  error: { issues: { path: PropertyKey[]; message: string }[] },
+): string[] {
+  return error.issues.map(
+    (i) => `${file}: ${i.path.length ? i.path.join('.') : '(root)'}: ${i.message}`,
+  );
+}
+
+export function importLore(dir: string): LoreBible {
+  const problems: string[] = [];
+
+  const manifestRaw = readYaml(join(dir, 'lore.yaml'), problems, dir);
+  const manifestParsed = LoreManifestSchema.safeParse(manifestRaw);
+  if (!manifestParsed.success) problems.push(...zodProblems('lore.yaml', manifestParsed.error));
+
+  const rulesRaw = readYaml(join(dir, 'rules.yaml'), problems, dir);
+  const rulesParsed = RulesetSchema.safeParse(rulesRaw);
+  if (!rulesParsed.success) problems.push(...zodProblems('rules.yaml', rulesParsed.error));
+
+  const entries = new Map<string, LoreEntry>();
+  for (const path of listMarkdown(dir)) {
+    const file = relative(dir, path).replace(/\\/g, '/');
+    const text = readFileSync(path, 'utf8');
+    const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text);
+    if (!m) {
+      problems.push(`${file}: missing YAML front matter between --- lines`);
+      continue;
+    }
+    let front: unknown;
+    try {
+      front = parseYaml(m[1]!);
+    } catch (err) {
+      problems.push(`${file}: cannot read front matter (${(err as Error).message})`);
+      continue;
+    }
+    const parsed = LoreFrontMatterSchema.safeParse(front);
+    if (!parsed.success) {
+      problems.push(...zodProblems(file, parsed.error));
+      continue;
+    }
+    const fm = parsed.data;
+    if (!fm.id.startsWith(ID_PREFIX[fm.type])) {
+      problems.push(
+        `${file}: id "${fm.id}" must start with "${ID_PREFIX[fm.type]}" for type ${fm.type}`,
+      );
+    }
+    const existing = entries.get(fm.id);
+    if (existing) {
+      problems.push(`${file}: duplicate id "${fm.id}" (also in ${existing.file})`);
+      continue;
+    }
+    const { full, secret } = splitBody(m[2]!);
+    entries.set(fm.id, { ...fm, full, secret, file });
+  }
+
+  // Cross-references: regions and required facts must point at something real.
+  const facts = new Set(manifestParsed.success ? manifestParsed.data.facts : []);
+  for (const e of entries.values()) {
+    for (const r of e.regions) {
+      const target = entries.get(r);
+      if (!target) problems.push(`${e.file}: region "${r}" points at nothing`);
+      else if (target.type !== 'region')
+        problems.push(`${e.file}: "${r}" is a ${target.type}, not a region`);
+    }
+    for (const f of [...e.requires, ...e.secretRequires]) {
+      if (!facts.has(f)) problems.push(`${e.file}: fact "${f}" is not declared in lore.yaml facts`);
+    }
+    if (e.secret && e.secretRequires.length === 0) {
+      problems.push(
+        `${e.file}: has a Secret section but no secretRequires, so it could never be unlocked`,
+      );
+    }
+  }
+  if (![...entries.values()].some((e) => e.type === 'world')) {
+    problems.push('No entry of type "world": the core world summary is required.');
+  }
+
+  if (problems.length > 0 || !manifestParsed.success || !rulesParsed.success) {
+    throw new LoreImportError(problems);
+  }
+  return { manifest: manifestParsed.data, rules: rulesParsed.data, entries };
+}

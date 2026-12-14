@@ -1,0 +1,15 @@
+# PLACEHOLDER rules. Dave decides the real stats and schools of magic.
+stats:
+  - { key: body, name: Body, start: 5 }
+  - { key: mind, name: Mind, start: 5 }
+  - { key: will, name: Will, start: 5 }
+  - { key: grace, name: Grace, start: 5 }
+affinities:
+  - { key: blood, name: Blood }
+  - { key: ash, name: Ash }
+startingMoney: 10
+startingHealth: 80
+traitBudget: { min: -4, max: 6 }
+timeCosts:
+  rest: 1
+  train_stat: 3

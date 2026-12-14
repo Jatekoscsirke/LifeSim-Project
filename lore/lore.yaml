@@ -1,0 +1,8 @@
+# The lore bible manifest. Each save records the version it started with.
+version: 0.0.1-placeholder
+title: PLACEHOLDER LORE (not canon)
+canon: false
+# Facts the player or NPCs can learn. Entries may only `require` facts listed here.
+facts:
+  - heard_of_pale_warden
+  - pale_warden_origin

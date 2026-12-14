@@ -1,0 +1,34 @@
+{
+  "name": "the-hollow-age",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The Hollow Age: a single-player dark fantasy life sim for Windows",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p apps/desktop/tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "lore:check": "tsx packages/core/src/lore/cli.ts lore",
+    "dev": "pnpm --filter @hollow/desktop dev",
+    "build": "pnpm --filter @hollow/desktop build",
+    "dist:win": "pnpm --filter @hollow/desktop dist:win",
+    "e2e": "pnpm --filter @hollow/desktop build && pnpm --filter @hollow/desktop e2e",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm lore:check"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^4.1.12"
+  }
+}

@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'm*-*']
+  pull_request:
+
+jobs:
+  check:
+    name: Typecheck, lint, tests, lore
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm lore:check
+
+  windows:
+    name: Windows installer
+    needs: check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - name: Build installer and portable exe
+        run: pnpm dist:win
+      - name: End-to-end test on the packaged Windows app
+        working-directory: apps/desktop
+        env:
+          HOLLOW_E2E_EXECUTABLE: ${{ github.workspace }}\apps\desktop\release\win-unpacked\The Hollow Age.exe
+        run: pnpm e2e
+      - uses: actions/upload-artifact@v4
+        with:
+          name: the-hollow-age-windows
+          path: |
+            apps/desktop/release/*.exe
+          if-no-files-found: error
+          retention-days: 30

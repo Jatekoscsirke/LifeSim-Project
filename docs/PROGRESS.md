@@ -1,0 +1,207 @@
+# Development progress tracker
+
+Source: handover v0.2, "Milestones and acceptance checks". Build in order. A milestone does not start until the owner has played the previous one and approved it.
+
+**Last updated:** 2026-12-14
+**Current milestone:** 2 — Life loop (planning; Milestone 1 approved 2026-12-14)
+
+### Status key
+
+| Status | Meaning |
+| --- | --- |
+| ⬜ Not started | No work yet |
+| 🟦 In progress | Being built |
+| 🟨 Built, testing | Code written, tests not all passing yet |
+| 🟩 Done | Implemented and tests pass |
+| 🟪 Awaiting playtest | Milestone complete, waiting for the owner |
+| ✅ Approved | Owner played it and signed off |
+| ⛔ Blocked | Waiting on a decision or dependency (see Notes) |
+
+---
+
+## Milestone overview
+
+| # | Milestone | Status | Started | Built | Owner playtest | Approved | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Setup | ✅ Approved | 2026-12-14 | 2026-12-14 | 2026-12-14 | 2026-12-14 | 63 unit tests, 9 end-to-end checks |
+| 2 | Life loop (text only) | ⬜ Not started | | | | | Needs starting region lore from owner; includes generated regional NPCs (D16) |
+| 3 | Skills | ⬜ Not started | | | | | Needs schools of magic from owner |
+| 4 | Items and combat | ⬜ Not started | | | | | Needs one boss's lore from owner |
+| 5 | World pressure | ⬜ Not started | | | | | Needs world deadline and central mystery |
+| 6 | Playtest and tune | ⬜ Not started | | | | | |
+| 7 | Depth | ⬜ Not started | | | | | |
+| 8 | Special zones | ⬜ Not started | | | | | Needs one zone's layout and rules |
+| 9 | Presentation | ⬜ Not started | | | | | Needs art assets and licence check |
+
+---
+
+## Milestone 1 — Setup
+
+Goal: a working foundation with no gameplay yet.
+
+| Deliverable | Status | Tests | Notes |
+| --- | --- | --- | --- |
+| Repository and project structure | 🟩 | CI | pnpm monorepo (D10) |
+| Electron desktop app shell that launches the UI and backend | 🟩 | e2e | Sandboxed window, typed IPC bridge |
+| Windows installer build | 🟩 | CI on Windows | NSIS installer + portable exe, unsigned (D14) |
+| Shared schemas (Zod) for core records | 🟩 | schemas.test | Plus the effect language (D11) |
+| SQLite save store with migrations and versioned schemas | 🟩 | store.test | |
+| AI adapter (provider and model per job, JSON schemas, retries, cost tracking) | 🟩 | ai.test | Anthropic provider not yet called live (M2 bake-off) |
+| Mock AI provider (default) | 🟩 | ai.test | |
+| Validator for AI responses | 🟩 | ai.test | Schema + unknown-id checks |
+| Seeded random number generator | 🟩 | rng.test | |
+| Lore importer (YAML/Markdown, rejects broken entries) | 🟩 | lore.test | Placeholder lore only |
+| Test harness | 🟩 | | Vitest + Playwright e2e |
+| README (quick start, configuration) | 🟩 | | |
+
+## Milestone 2 — Life loop (text only)
+
+Goal: a 15–20 minute life that feels alive.
+
+| Deliverable | Status | Tests | Notes |
+| --- | --- | --- | --- |
+| Character creation: pick from lists or Random | ⬜ | | |
+| Character creation: free description to bloodline, background, 2–4 traits | ⬜ | | |
+| Trait records with point budget (upside and downside) | ⬜ | | |
+| Age up and yearly AI call (summary + sub-options, structured JSON) | ⬜ | | |
+| Fixed categories with generated sub-options and option tags | ⬜ | | |
+| Follow-up chains (1–3 steps) | ⬜ | | |
+| Custom free-text actions (intent parsing, same rules as buttons) | ⬜ | | |
+| Action pipeline: intent, validate, resolve and save, narrate | ⬜ | | |
+| Action ids so retries never apply twice | ⬜ | | |
+| Plain-summary fallback when AI fails | ⬜ | | |
+| Monthly time budget (12 months, diminishing returns) | ⬜ | | |
+| Activities that cross into the next year | ⬜ | | |
+| Option dependency checks and refresh | ⬜ | | |
+| Scene closer (summary, facts, relationship changes, threads, importance) | ⬜ | | |
+| NPC records, relationships and NPC memories | ⬜ | | |
+| Generated regional NPCs from owner tables, seeded per run (D16, D17) | ⬜ | | 10 per region, engine only, traits with effects, can become key NPCs |
+| Place records (key and generated) | ⬜ | | |
+| Event log (append-only) and layered summaries | ⬜ | | |
+| Open threads | ⬜ | | |
+| Context builder with token budget and prompt-cache ordering | ⬜ | | |
+| Minimal world scheduler and yearly chronicle | ⬜ | | |
+| Personal ambitions (steps ticked only by saved facts) | ⬜ | | |
+| Save and load | ⬜ | | |
+| Death and epitaph | ⬜ | | |
+| One starting region from the lore | ⬜ | | Owner lore needed |
+| Chat-style story feed UI with top bar, category buttons, Age up, option buttons | ⬜ | | |
+
+## Milestone 3 — Skills
+
+| Deliverable | Status | Tests | Notes |
+| --- | --- | --- | --- |
+| Skill creation from free text (magic and martial) | ⬜ | | |
+| Closed list of building blocks (magic and martial) | ⬜ | | |
+| Attempt results: success, prototype, failure with side effect, research goal | ⬜ | | |
+| Skill records with version history | ⬜ | | |
+| Skill book UI | ⬜ | | |
+| Usage log with context per use | ⬜ | | |
+| First evolutions (pattern-based, anti-farming) | ⬜ | | |
+
+## Milestone 4 — Items and combat
+
+| Deliverable | Status | Tests | Notes |
+| --- | --- | --- | --- |
+| AI-generated items with game-approved granting and rarity check | ⬜ | | |
+| Inventory (use, give, sell, examine) | ⬜ | | |
+| Turn-based fights (attack, skill, defend, observe, flee, item, custom) | ⬜ | | |
+| Lasting injuries and death in combat | ⬜ | | |
+| One owner-authored boss with phases and weaknesses | ⬜ | | Owner lore needed |
+
+## Milestone 5 — World pressure
+
+| Deliverable | Status | Tests | Notes |
+| --- | --- | --- | --- |
+| Full scheduler with lore events and choice follow-ups | ⬜ | | |
+| World deadline | ⬜ | | Owner decision needed |
+| Key NPC progression (rules-based, no AI call) | ⬜ | | |
+| Four layers of truth (canon, save, player knowledge, NPC knowledge) | ⬜ | | |
+| Clue chains for secrets | ⬜ | | |
+| Discovery encyclopedia | ⬜ | | |
+| Pacing director (tension value and phases) | ⬜ | | |
+| Lore leak tests | ⬜ | | |
+
+## Milestone 6 — Playtest and tune
+
+| Deliverable | Status | Tests | Notes |
+| --- | --- | --- | --- |
+| 30-minute session notes | ⬜ | | |
+| 1-hour session notes | ⬜ | | |
+| 3-hour session notes | ⬜ | | |
+| Repetition and boring-year fixes | ⬜ | | |
+| Time-cost and dice tuning | ⬜ | | |
+| Model comparison on shared scenarios (tone, dark themes) | ⬜ | | |
+| Real cost per life measured | ⬜ | | |
+
+## Milestone 7 — Depth
+
+| Deliverable | Status | Tests | Notes |
+| --- | --- | --- | --- |
+| Breakthroughs and transcendence | ⬜ | | |
+| Mutations, prototypes, lost knowledge, combining skills | ⬜ | | |
+| Magic and martial ranks | ⬜ | | Rank names are proposals |
+| Emergent paths with AI-named titles and per-path ranks | ⬜ | | |
+| Crafting paths (artificer, alchemist, scholar) | ⬜ | | |
+| World reaction to outstanding public feats | ⬜ | | |
+| Artifacts | ⬜ | | |
+| Titles with powers and obligations | ⬜ | | |
+| Factions and politics | ⬜ | | |
+| Ruling a realm and ruling style | ⬜ | | |
+
+## Milestone 8 — Special zones
+
+| Deliverable | Status | Tests | Notes |
+| --- | --- | --- | --- |
+| Dungeon mode (rooms or floors, traps, loot, rests, fights) | ⬜ | | |
+| Zone rules that bend the game | ⬜ | | |
+| World events opening and closing zones | ⬜ | | |
+| One owner-authored zone (for example the inverted sky castle) | ⬜ | | Owner lore needed |
+
+## Milestone 9 — Presentation
+
+| Deliverable | Status | Tests | Notes |
+| --- | --- | --- | --- |
+| Generated portraits at life stages | ⬜ | | |
+| Key-moment images (background, budget, cooldown, off switch) | ⬜ | | |
+| Gallery | ⬜ | | |
+| 2D portraits and boss art with simple motion | ⬜ | | |
+| 3D models (Three.js viewer, static fallback) | ⬜ | | |
+| Licence check for Meshy and art tools | ⬜ | | |
+
+---
+
+## Acceptance checks
+
+From the handover. Each check gets a test once the milestone that introduces it is built.
+
+| Check | First milestone | Test | Status |
+| --- | --- | --- | --- |
+| Save and reload keeps everything | 1–2 | store.test, e2e | 🟦 M1 part passing |
+| Same seed and actions give the same mechanical results | 1–2 | actions.test, store.test (replay) | 🟦 M1 part passing |
+| AI responses can't grant unapproved items, money or powers | 2 | | ⬜ |
+| A retried action never applies twice | 2 | store.test | 🟦 M1 part passing |
+| The game stays playable with a plain summary when the AI fails | 2 | ai.test (fallback) | 🟦 adapter part passing |
+| Cost per life is tracked and stays within the set limit | 1–2 | ai.test | 🟦 M1 part passing |
+| Unsupported skill effects become research goals or failures, with a reason | 3 | | ⬜ |
+| The same skill evolves differently with different use | 3 | | ⬜ |
+| NPCs don't know secrets they never learned | 5 | lore.test (visibility) | 🟦 lore filter passing |
+| Owner lore is never contradicted | 5 | | ⬜ |
+
+---
+
+## Waiting on the owner
+
+| Item | Needed by | Status |
+| --- | --- | --- |
+| Starting region and its key locations | Milestone 2 | Open |
+| Starting age and backgrounds | Milestone 2 | Open |
+| Schools of magic and their laws | Milestone 3 | Open |
+| One boss's lore | Milestone 4 | Open |
+| Central mystery and world deadline | Milestone 5 | Open |
+| Legacy after death | Later | Open |
+| API budget per life | Milestone 2 | Open |
+| Desktop shell for the Windows app | Milestone 1 | Decided: Electron |
+| Generated NPC tables: trait kind, NPCs per region, promotion to key NPC (O11) | Milestone 2 | Decided (D17); table contents from owner |
+| Real stats and schools of magic (O12) | Milestone 2 | Open |
+| Final title, world map, regions | Before release | Open |

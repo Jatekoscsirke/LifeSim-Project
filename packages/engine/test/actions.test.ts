@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'vitest';
+import type { ActionRequest, GameState } from '@hollow/shared';
+import { canonicalJson, resolveAction } from '../src';
+import { freshState, RULES, uid } from './helpers';
+
+const opts = { allowDebug: true };
+
+function runAll(state: GameState, actions: ActionRequest[]): GameState {
+  return actions.reduce((s, a) => resolveAction(s, a, RULES, opts).state, state);
+}
+
+function script(): ActionRequest[] {
+  const ids = Array.from(
+    { length: 40 },
+    (_, i) => `00000000-0000-4000-9000-${String(i).padStart(12, '0')}`,
+  );
+  const out: ActionRequest[] = [];
+  let i = 0;
+  for (let year = 0; year < 8; year++) {
+    out.push({ id: ids[i++]!, kind: 'train_stat', stat: year % 2 ? 'mind' : 'body' });
+    out.push({ id: ids[i++]!, kind: 'train_stat', stat: 'body' });
+    out.push({ id: ids[i++]!, kind: 'rest' });
+    out.push({ id: ids[i++]!, kind: 'age_up' });
+  }
+  return out;
+}
+
+describe('determinism', () => {
+  it('same seed and actions give the same state', () => {
+    const a = runAll(freshState('seed-A'), script());
+    const b = runAll(freshState('seed-A'), script());
+    expect(canonicalJson(a)).toBe(canonicalJson(b));
+  });
+
+  it('a different seed gives a different life', () => {
+    const a = runAll(freshState('seed-A'), script());
+    const b = runAll(freshState('seed-B'), script());
+    expect(canonicalJson(a)).not.toBe(canonicalJson(b));
+  });
+});
+
+describe('time budget', () => {
+  it('spends months and rejects actions that do not fit', () => {
+    let s = freshState();
+    for (let k = 0; k < 4; k++) {
+      const r = resolveAction(s, { id: uid(), kind: 'train_stat', stat: 'body' }, RULES, opts);
+      expect(r.outcome.result).not.toBe('rejected');
+      s = r.state;
+    }
+    expect(s.meta.monthsLeft).toBe(0);
+    const r = resolveAction(s, { id: uid(), kind: 'rest' }, RULES, opts);
+    expect(r.outcome.result).toBe('rejected');
+    expect(r.outcome.reason).toMatch(/Not enough time/);
+    expect(r.state).toBe(s);
+  });
+
+  it('age up restores the 12 months and clears repeat counts', () => {
+    let s = resolveAction(freshState(), { id: uid(), kind: 'rest' }, RULES, opts).state;
+    expect(s.activityCounts.rest).toBe(1);
+    s = resolveAction(s, { id: uid(), kind: 'age_up' }, RULES, opts).state;
+    expect(s.meta.monthsLeft).toBe(12);
+    expect(s.activityCounts).toEqual({});
+    expect(s.character.age).toBe(1);
+    expect(s.meta.currentYear).toBe(1001);
+  });
+
+  it('repeating training gives diminishing returns', () => {
+    // Over many seeds, the 4th training session in a year gains less on average than the 1st.
+    let first = 0;
+    let fourth = 0;
+    for (let seed = 0; seed < 200; seed++) {
+      let s = freshState(`dim-${seed}`);
+      const gains: number[] = [];
+      for (let k = 0; k < 4; k++) {
+        const before = s.character.stats.body!;
+        s = resolveAction(s, { id: uid(), kind: 'train_stat', stat: 'body' }, RULES, opts).state;
+        gains.push(s.character.stats.body! - before);
+      }
+      first += gains[0]!;
+      fourth += gains[3]!;
+    }
+    expect(fourth).toBeLessThan(first / 2);
+  });
+});
+
+describe('rules', () => {
+  it('debug actions are refused in release builds', () => {
+    const r = resolveAction(
+      freshState(),
+      { id: uid(), kind: 'debug_apply_effects', effects: [{ type: 'money_change', amount: 1000 }] },
+      RULES,
+      { allowDebug: false },
+    );
+    expect(r.outcome.result).toBe('rejected');
+  });
+
+  it('dead characters cannot act', () => {
+    const dead = resolveAction(
+      freshState(),
+      {
+        id: uid(),
+        kind: 'debug_apply_effects',
+        effects: [{ type: 'health_change', amount: -100 }],
+      },
+      RULES,
+      opts,
+    );
+    expect(dead.outcome.plainSummary).toMatch(/You die/);
+    expect(resolveAction(dead.state, { id: uid(), kind: 'rest' }, RULES, opts).outcome.result).toBe(
+      'rejected',
+    );
+  });
+
+  it('unknown stats are rejected with a reason', () => {
+    const r = resolveAction(
+      freshState(),
+      { id: uid(), kind: 'train_stat', stat: 'luck' },
+      RULES,
+      opts,
+    );
+    expect(r.outcome.result).toBe('rejected');
+    expect(r.outcome.reason).toMatch(/luck/);
+  });
+
+  it('timed conditions expire on age up', () => {
+    let s = resolveAction(
+      freshState(),
+      {
+        id: uid(),
+        kind: 'debug_apply_effects',
+        effects: [
+          {
+            type: 'add_condition',
+            condition: {
+              id: 'cond_fever',
+              name: 'Fever',
+              kind: 'illness',
+              severity: 1,
+              remainingYears: 1,
+              description: '',
+            },
+          },
+        ],
+      },
+      RULES,
+      opts,
+    ).state;
+    s = resolveAction(s, { id: uid(), kind: 'age_up' }, RULES, opts).state;
+    expect(s.character.conditions).toEqual([]);
+  });
+});

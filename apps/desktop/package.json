@@ -1,0 +1,39 @@
+{
+  "name": "@hollow/desktop",
+  "productName": "The Hollow Age",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Hollow Age desktop app",
+  "author": "Dave",
+  "type": "module",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "dist:win": "electron-vite build && electron-builder --win --publish never",
+    "dist:dir": "electron-vite build && electron-builder --dir --publish never",
+    "e2e": "tsx e2e/smoke.e2e.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "better-sqlite3": "^13.2.0",
+    "yaml": "^2.8.0",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@hollow/core": "workspace:*",
+    "@hollow/engine": "workspace:*",
+    "@hollow/shared": "workspace:*",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "45.7.0",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "playwright-core": "^1.66.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.3"
+  }
+}

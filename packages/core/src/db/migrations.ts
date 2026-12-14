@@ -1,0 +1,103 @@
+/**
+ * Database migrations. Each entry runs once, in order, inside a transaction.
+ * The applied version is stored in SQLite's user_version. Never edit a shipped
+ * migration: add a new one.
+ */
+export interface Migration {
+  version: number;
+  description: string;
+  sql: string;
+}
+
+export const MIGRATIONS: Migration[] = [
+  {
+    version: 1,
+    description: 'Initial save store: saves, records, knowledge, event log, actions, AI call log',
+    sql: `
+      CREATE TABLE saves (
+        save_id     TEXT PRIMARY KEY,
+        meta        TEXT NOT NULL,          -- SaveMeta JSON
+        extra       TEXT NOT NULL,          -- engine bookkeeping JSON (activity counts)
+        initial     TEXT NOT NULL,          -- the state the life started from, for replay
+        created_at  TEXT NOT NULL,
+        updated_at  TEXT NOT NULL
+      );
+
+      -- Character, NPCs, places, items, traits, open threads. One row per record.
+      CREATE TABLE records (
+        save_id  TEXT NOT NULL REFERENCES saves(save_id) ON DELETE CASCADE,
+        kind     TEXT NOT NULL CHECK (kind IN ('character','npc','place','item','trait','thread')),
+        id       TEXT NOT NULL,
+        data     TEXT NOT NULL,
+        PRIMARY KEY (save_id, kind, id)
+      );
+
+      -- Knowledge layers kept in the save: what the player and each NPC know.
+      -- Canon stays in the read-only lore store.
+      CREATE TABLE knowledge (
+        save_id      TEXT NOT NULL REFERENCES saves(save_id) ON DELETE CASCADE,
+        holder       TEXT NOT NULL,          -- 'player' or an NPC id
+        fact_id      TEXT NOT NULL,
+        learned_year INTEGER NOT NULL,
+        source       TEXT NOT NULL,
+        PRIMARY KEY (save_id, holder, fact_id)
+      );
+
+      -- Append-only event log.
+      CREATE TABLE event_log (
+        save_id    TEXT NOT NULL REFERENCES saves(save_id) ON DELETE CASCADE,
+        seq        INTEGER NOT NULL,
+        year       INTEGER NOT NULL,
+        age        INTEGER NOT NULL,
+        action_id  TEXT,
+        kind       TEXT NOT NULL,
+        summary    TEXT NOT NULL,
+        importance INTEGER NOT NULL,
+        data       TEXT NOT NULL,
+        PRIMARY KEY (save_id, seq)
+      );
+      CREATE TRIGGER event_log_no_update BEFORE UPDATE ON event_log
+        BEGIN SELECT RAISE(ABORT, 'event_log is append-only'); END;
+      CREATE TRIGGER event_log_no_delete BEFORE DELETE ON event_log
+        WHEN (SELECT COUNT(*) FROM saves WHERE save_id = OLD.save_id) > 0
+        BEGIN SELECT RAISE(ABORT, 'event_log is append-only'); END;
+
+      -- Every resolved action, keyed by its client id: a retry returns the stored outcome.
+      CREATE TABLE actions (
+        action_id  TEXT PRIMARY KEY,
+        save_id    TEXT NOT NULL REFERENCES saves(save_id) ON DELETE CASCADE,
+        seq        INTEGER NOT NULL,
+        request    TEXT NOT NULL,
+        outcome    TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE UNIQUE INDEX actions_save_seq ON actions(save_id, seq);
+
+      -- Every AI call: for cost tracking, debugging and deterministic replay.
+      CREATE TABLE ai_calls (
+        id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+        save_id             TEXT,
+        action_id           TEXT,
+        job                 TEXT NOT NULL,
+        attempt             INTEGER NOT NULL,
+        provider            TEXT NOT NULL,
+        model               TEXT NOT NULL,
+        request_hash        TEXT NOT NULL,
+        response            TEXT,
+        ok                  INTEGER NOT NULL,
+        error               TEXT,
+        input_tokens        INTEGER NOT NULL,
+        cache_read_tokens   INTEGER NOT NULL,
+        cache_write_tokens  INTEGER NOT NULL,
+        output_tokens       INTEGER NOT NULL,
+        cost_usd            REAL NOT NULL,
+        latency_ms          INTEGER NOT NULL,
+        created_at          TEXT NOT NULL
+      );
+      CREATE INDEX ai_calls_save ON ai_calls(save_id);
+      CREATE INDEX ai_calls_replay ON ai_calls(action_id, job, ok);
+    `,
+  },
+];
+
+export const LATEST_DB_VERSION = MIGRATIONS[MIGRATIONS.length - 1]!.version;
