@@ -67,7 +67,7 @@ importers:
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
       electron:
-        specifier: ^45.7.0
+        specifier: 45.7.0
         version: 45.7.0
       electron-builder:
         specifier: ^26.18.0
