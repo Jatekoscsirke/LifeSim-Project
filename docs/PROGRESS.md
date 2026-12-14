@@ -75,7 +75,7 @@ Goal: a 15–20 minute life that feels alive.
 | Option dependency checks and refresh | ⬜ | | |
 | Scene closer (summary, facts, relationship changes, threads, importance) | ⬜ | | |
 | NPC records, relationships and NPC memories | ⬜ | | |
-| Generated regional NPCs from owner tables, seeded per run (D16) | ⬜ | | Table format to confirm (O11) |
+| Generated regional NPCs from owner tables, seeded per run (D16, D17) | ⬜ | | 10 per region, engine only, traits with effects, can become key NPCs |
 | Place records (key and generated) | ⬜ | | |
 | Event log (append-only) and layered summaries | ⬜ | | |
 | Open threads | ⬜ | | |
@@ -202,6 +202,6 @@ From the handover. Each check gets a test once the milestone that introduces it 
 | Legacy after death | Later | Open |
 | API budget per life | Milestone 2 | Open |
 | Desktop shell for the Windows app | Milestone 1 | Decided: Electron |
-| Generated NPC tables: trait kind, NPCs per region, promotion to key NPC (O11) | Milestone 2 | Open |
+| Generated NPC tables: trait kind, NPCs per region, promotion to key NPC (O11) | Milestone 2 | Decided (D17); table contents from owner |
 | Real stats and schools of magic (O12) | Milestone 2 | Open |
 | Final title, world map, regions | Before release | Open |

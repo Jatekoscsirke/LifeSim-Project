@@ -22,6 +22,7 @@ Every creative, lore or architectural decision goes here with its date and who m
 | D14 | 2026-12-14 | Windows builds: NSIS installer plus a portable exe, built by GitHub Actions; not code-signed until the game is distributed. API keys encrypted with Electron safeStorage (Windows DPAPI). | Claude, owner approved the defaults |
 | D15 | 2026-12-14 | Version numbering `0.<milestone>.<patch>` until the first playable release. | Claude, owner approved the defaults |
 | D16 | 2026-12-14 | **Key NPCs are few and hand-written** (about 5–10 per region). **Ordinary NPCs are generated per run** when the player first enters a region: the engine rolls them from owner-written tables (for example pick 5 of 70 traits, plus backstory pieces, looks, occupation, stats), seeded so the same run always gives the same people. The AI only writes prose on top of what was rolled. Generated NPCs are saved for the rest of that life. Lands in Milestone 2 (NPC records step); exact table format to confirm with the owner (see O11). | Owner |
+| D17 | 2026-12-14 | Generated NPCs, details: (1) their traits change game numbers, the same way the player's traits do (same effect language and point budget); (2) start with **10 generated NPCs per region**, tuned in playtests; (3) a generated NPC can rise to key-NPC status (a villager who becomes your rival); (4) generation is done **only by the game engine** from the tables, with no AI call when they are created; the AI only writes about them once the player meets them. | Owner |
 
 ## Defaults (owner can change)
 
@@ -44,7 +45,7 @@ Every creative, lore or architectural decision goes here with its date and who m
 | O8 | Changelog version numbering | M1 | D15 | 2026-12-14 |
 | O9 | Desktop shell for the Windows app | M1 | Electron (D9) | 2026-12-14 |
 | O10 | Installer format and packaging tool | M1 | D14 | 2026-12-14 |
-| O11 | Generated regional NPCs (D16): which tables (traits, backstory pieces, looks, occupations, stat ranges), whether generated traits have game effects or are personality only, how many NPCs per region, and whether a generated NPC can rise to key-NPC status | M2 | | |
+| O11 | Generated regional NPCs (D16): trait kind, NPCs per region, promotion to key NPC | M2 | D17 | 2026-12-14 |
 | O12 | The real stats and schools of magic (`lore/rules.yaml` holds placeholders: body, mind, will, grace; blood, ash) | M2 | | |
 
 ## Template

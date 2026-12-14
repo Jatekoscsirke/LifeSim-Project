@@ -23,7 +23,7 @@ Section types used in each release:
 
 ### Decided
 
-- Key NPCs stay few and hand-written; ordinary NPCs are generated per run from owner-written tables when the player enters a region (decision D16, lands in Milestone 2).
+- Key NPCs stay few and hand-written; ordinary NPCs are generated per run from owner-written tables when the player enters a region (decision D16, lands in Milestone 2). Details in D17: traits affect numbers, 10 per region to start, engine-only generation, generated NPCs can rise to key NPCs.
 
 ## [0.1.0] — 2026-12-14 — Milestone 1: Setup
 
