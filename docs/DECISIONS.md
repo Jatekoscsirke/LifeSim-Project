@@ -15,6 +15,13 @@ Every creative, lore or architectural decision goes here with its date and who m
 | D7 | 2026-12-14 | TypeScript, React, Node, SQLite, shared Zod-style schemas, local-first, text before art | Owner |
 | D8 | 2026-12-14 | Platform: standalone Windows desktop application, not a browser-based game. Replaces the handover's "runs locally in the browser". | Owner |
 | D9 | 2026-12-14 | Desktop shell: Electron. The Node backend, SQLite saves and React UI from the handover run inside it unchanged; the AI adapter and API keys stay in Electron's main (Node) process, never in the UI. Owner left the choice to Claude. | Claude, approved by owner |
+| D10 | 2026-12-14 | Stack details for M1: pnpm monorepo (`packages/shared`, `packages/engine`, `packages/core`, `apps/desktop`); better-sqlite3 13 with plain prepared SQL (Kysely from the roadmap dropped: one less dependency for a small schema); electron-vite; Vitest; Playwright for the Electron end-to-end test; ESLint with `Math.random` banned. | Claude, owner approved the defaults |
+| D11 | 2026-12-14 | One closed effect and condition language (`packages/shared/src/effects.ts`) shared by traits now and skills, items, titles and option conditions later. Stat and affinity names come from `lore/rules.yaml`, so the owner decides them. | Claude, owner approved the defaults |
+| D12 | 2026-12-14 | Every AI response is stored against the action that caused it and reused on retry or replay, so a life replays exactly and is never paid for twice. | Claude, owner approved the defaults |
+| D13 | 2026-12-14 | Lore format: one Markdown file per entry with YAML front matter; `## Full` and `## Secret` sections; facts declared in `lore/lore.yaml`. | Claude, owner approved the defaults |
+| D14 | 2026-12-14 | Windows builds: NSIS installer plus a portable exe, built by GitHub Actions; not code-signed until the game is distributed. API keys encrypted with Electron safeStorage (Windows DPAPI). | Claude, owner approved the defaults |
+| D15 | 2026-12-14 | Version numbering `0.<milestone>.<patch>` until the first playable release. | Claude, owner approved the defaults |
+| D16 | 2026-12-14 | **Key NPCs are few and hand-written** (about 5–10 per region). **Ordinary NPCs are generated per run** when the player first enters a region: the engine rolls them from owner-written tables (for example pick 5 of 70 traits, plus backstory pieces, looks, occupation, stats), seeded so the same run always gives the same people. The AI only writes prose on top of what was rolled. Generated NPCs are saved for the rest of that life. Lands in Milestone 2 (NPC records step); exact table format to confirm with the owner (see O11). | Owner |
 
 ## Defaults (owner can change)
 
@@ -33,10 +40,12 @@ Every creative, lore or architectural decision goes here with its date and who m
 | O4 | Starting age and backgrounds | M2 | | |
 | O5 | Whether and how legacy continues after death | Later | | |
 | O6 | API budget per life | M2 | | |
-| O7 | Repository layout, package manager, libraries | M1 | | |
-| O8 | Changelog version numbering | M1 | | |
+| O7 | Repository layout, package manager, libraries | M1 | D10 | 2026-12-14 |
+| O8 | Changelog version numbering | M1 | D15 | 2026-12-14 |
 | O9 | Desktop shell for the Windows app | M1 | Electron (D9) | 2026-12-14 |
-| O10 | Installer format and packaging tool | M1 | | |
+| O10 | Installer format and packaging tool | M1 | D14 | 2026-12-14 |
+| O11 | Generated regional NPCs (D16): which tables (traits, backstory pieces, looks, occupations, stat ranges), whether generated traits have game effects or are personality only, how many NPCs per region, and whether a generated NPC can rise to key-NPC status | M2 | | |
+| O12 | The real stats and schools of magic (`lore/rules.yaml` holds placeholders: body, mind, will, grace; blood, ash) | M2 | | |
 
 ## Template
 

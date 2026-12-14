@@ -137,6 +137,14 @@ describe('actions', () => {
     expect(() => game.perform(id, { id: uid(), kind: 'fly_to_the_moon' })).toThrow();
   });
 
+  it('logs a new year under the year it starts', () => {
+    const { game } = setup();
+    const id = game.createLife({ name: 'x', characterName: 'Ilse', startYear: 1000 }).meta.saveId;
+    game.perform(id, { id: uid(), kind: 'age_up' });
+    const last = game.eventLog(id).at(-1)!;
+    expect(last).toMatchObject({ kind: 'year', year: 1001, age: 1 });
+  });
+
   it('replaying a saved life from its actions reproduces it exactly', () => {
     const { game } = setup();
     const id = game.createLife({ name: 'x', characterName: 'Ilse', seed: 'replay' }).meta.saveId;

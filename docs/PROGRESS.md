@@ -3,7 +3,7 @@
 Source: handover v0.2, "Milestones and acceptance checks". Build in order. A milestone does not start until the owner has played the previous one and approved it.
 
 **Last updated:** 2026-12-14
-**Current milestone:** 1 — Setup (not started)
+**Current milestone:** 1 — Setup (built, awaiting owner review)
 
 ### Status key
 
@@ -23,8 +23,8 @@ Source: handover v0.2, "Milestones and acceptance checks". Build in order. A mil
 
 | # | Milestone | Status | Started | Built | Owner playtest | Approved | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Setup | ⬜ Not started | | | | | |
-| 2 | Life loop (text only) | ⬜ Not started | | | | | Needs starting region lore from owner |
+| 1 | Setup | 🟪 Awaiting playtest | 2026-12-14 | 2026-12-14 | | | 62 unit tests, 9 end-to-end checks |
+| 2 | Life loop (text only) | ⬜ Not started | | | | | Needs starting region lore from owner; includes generated regional NPCs (D16) |
 | 3 | Skills | ⬜ Not started | | | | | Needs schools of magic from owner |
 | 4 | Items and combat | ⬜ Not started | | | | | Needs one boss's lore from owner |
 | 5 | World pressure | ⬜ Not started | | | | | Needs world deadline and central mystery |
@@ -41,18 +41,18 @@ Goal: a working foundation with no gameplay yet.
 
 | Deliverable | Status | Tests | Notes |
 | --- | --- | --- | --- |
-| Repository and project structure | ⬜ | | Layout to agree with owner |
-| Electron desktop app shell that launches the UI and backend | ⬜ | | Electron chosen (D9) |
-| Windows installer build | ⬜ | | |
-| Shared schemas (Zod) for core records | ⬜ | | |
-| SQLite save store with migrations and versioned schemas | ⬜ | | |
-| AI adapter (provider and model per job, JSON schemas, retries, cost tracking) | ⬜ | | |
-| Mock AI provider (default) | ⬜ | | |
-| Validator for AI responses | ⬜ | | |
-| Seeded random number generator | ⬜ | | |
-| Lore importer (YAML/Markdown, rejects broken entries) | ⬜ | | |
-| Test harness | ⬜ | | |
-| README (quick start, configuration) | ⬜ | | |
+| Repository and project structure | 🟩 | CI | pnpm monorepo (D10) |
+| Electron desktop app shell that launches the UI and backend | 🟩 | e2e | Sandboxed window, typed IPC bridge |
+| Windows installer build | 🟩 | CI on Windows | NSIS installer + portable exe, unsigned (D14) |
+| Shared schemas (Zod) for core records | 🟩 | schemas.test | Plus the effect language (D11) |
+| SQLite save store with migrations and versioned schemas | 🟩 | store.test | |
+| AI adapter (provider and model per job, JSON schemas, retries, cost tracking) | 🟩 | ai.test | Anthropic provider not yet called live (M2 bake-off) |
+| Mock AI provider (default) | 🟩 | ai.test | |
+| Validator for AI responses | 🟩 | ai.test | Schema + unknown-id checks |
+| Seeded random number generator | 🟩 | rng.test | |
+| Lore importer (YAML/Markdown, rejects broken entries) | 🟩 | lore.test | Placeholder lore only |
+| Test harness | 🟩 | | Vitest + Playwright e2e |
+| README (quick start, configuration) | 🟩 | | |
 
 ## Milestone 2 — Life loop (text only)
 
@@ -75,6 +75,7 @@ Goal: a 15–20 minute life that feels alive.
 | Option dependency checks and refresh | ⬜ | | |
 | Scene closer (summary, facts, relationship changes, threads, importance) | ⬜ | | |
 | NPC records, relationships and NPC memories | ⬜ | | |
+| Generated regional NPCs from owner tables, seeded per run (D16) | ⬜ | | Table format to confirm (O11) |
 | Place records (key and generated) | ⬜ | | |
 | Event log (append-only) and layered summaries | ⬜ | | |
 | Open threads | ⬜ | | |
@@ -176,15 +177,15 @@ From the handover. Each check gets a test once the milestone that introduces it 
 
 | Check | First milestone | Test | Status |
 | --- | --- | --- | --- |
-| Save and reload keeps everything | 1–2 | | ⬜ |
-| Same seed and actions give the same mechanical results | 1–2 | | ⬜ |
+| Save and reload keeps everything | 1–2 | store.test, e2e | 🟦 M1 part passing |
+| Same seed and actions give the same mechanical results | 1–2 | actions.test, store.test (replay) | 🟦 M1 part passing |
 | AI responses can't grant unapproved items, money or powers | 2 | | ⬜ |
-| A retried action never applies twice | 2 | | ⬜ |
-| The game stays playable with a plain summary when the AI fails | 2 | | ⬜ |
-| Cost per life is tracked and stays within the set limit | 1–2 | | ⬜ |
+| A retried action never applies twice | 2 | store.test | 🟦 M1 part passing |
+| The game stays playable with a plain summary when the AI fails | 2 | ai.test (fallback) | 🟦 adapter part passing |
+| Cost per life is tracked and stays within the set limit | 1–2 | ai.test | 🟦 M1 part passing |
 | Unsupported skill effects become research goals or failures, with a reason | 3 | | ⬜ |
 | The same skill evolves differently with different use | 3 | | ⬜ |
-| NPCs don't know secrets they never learned | 5 | | ⬜ |
+| NPCs don't know secrets they never learned | 5 | lore.test (visibility) | 🟦 lore filter passing |
 | Owner lore is never contradicted | 5 | | ⬜ |
 
 ---
@@ -201,4 +202,6 @@ From the handover. Each check gets a test once the milestone that introduces it 
 | Legacy after death | Later | Open |
 | API budget per life | Milestone 2 | Open |
 | Desktop shell for the Windows app | Milestone 1 | Decided: Electron |
+| Generated NPC tables: trait kind, NPCs per region, promotion to key NPC (O11) | Milestone 2 | Open |
+| Real stats and schools of magic (O12) | Milestone 2 | Open |
 | Final title, world map, regions | Before release | Open |

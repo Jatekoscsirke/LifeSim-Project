@@ -103,8 +103,9 @@ export class GameService {
     }
     const committed = this.store.commitAction(action, state, outcome, [
       {
-        year: before.meta.currentYear,
-        age: before.character.age,
+        // A new year is logged under the year it starts; other actions under the current year.
+        year: action.kind === 'age_up' ? state.meta.currentYear : before.meta.currentYear,
+        age: action.kind === 'age_up' ? state.character.age : before.character.age,
         actionId: action.id,
         kind: action.kind === 'age_up' ? 'year' : 'action',
         summary: outcome.plainSummary,

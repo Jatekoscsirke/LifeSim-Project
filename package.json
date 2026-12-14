@@ -9,7 +9,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json && tsc -p apps/desktop/tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint .",
@@ -17,7 +17,9 @@
     "lore:check": "tsx packages/core/src/lore/cli.ts lore",
     "dev": "pnpm --filter @hollow/desktop dev",
     "build": "pnpm --filter @hollow/desktop build",
-    "dist:win": "pnpm --filter @hollow/desktop dist:win"
+    "dist:win": "pnpm --filter @hollow/desktop dist:win",
+    "e2e": "pnpm --filter @hollow/desktop build && pnpm --filter @hollow/desktop e2e",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm lore:check"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
