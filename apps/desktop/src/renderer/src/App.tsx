@@ -473,6 +473,20 @@ function Settings(props: {
         </div>
       ))}
       <AiModels status={status} run={run} />
+      <label className="row check" data-testid="roll-at-once">
+        <input
+          type="checkbox"
+          checked={status.rollAtOnce}
+          onChange={(e) => {
+            const on = e.target.checked;
+            void run(() => api.setRollAtOnce(on));
+          }}
+        />
+        <span>
+          Always roll at once. Skips the odds card before each reply; your reply still shows every
+          modifier afterwards.
+        </span>
+      </label>
       <p className="quiet small">
         AI: {aiLabel(status.ai.mode)}. Keys are encrypted with Windows' own protection (
         {status.ai.keyStorage}) and never leave this computer except to the AI service you choose.

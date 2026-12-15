@@ -17,6 +17,9 @@ import {
   pathWeights,
   renownHere,
   resolveAction,
+  beatModifiers,
+  beatOdds,
+  beatTarget,
   scoreOptions,
   resolveStats,
   type StatChoice,
@@ -42,6 +45,7 @@ import {
   buildBeatPrompt,
   buildIntentPrompt,
   guessIntent,
+  modifierLabel,
   SCENE_BEAT_SCHEMA_NAME,
   SCENE_INTENT_SCHEMA_NAME,
   SceneNarrationSchema,
@@ -100,6 +104,8 @@ export interface SceneEntryView {
   roll: string | null;
   /** For replies: what the reply was read as, e.g. "Strength, bold". */
   check: string | null;
+  /** For replies: every modifier on the roll (D44). */
+  mods: { label: string; value: number }[];
 }
 
 export interface SceneView {
@@ -117,6 +123,25 @@ export interface SceneView {
   suggestions: string[];
   /** Set when the AI was unavailable and plain text was used. */
   note: string | null;
+}
+
+/** The odds card shown before a reply is rolled (D44). */
+export interface SceneOddsView {
+  text: string;
+  possible: boolean;
+  /** The narrator's one-line reading of the reply. */
+  note: string;
+  attribute: string;
+  boldness: 'cautious' | 'steady' | 'bold';
+  mods: { label: string; value: number }[];
+  bonus: number;
+  target: number;
+  /** Why the target is what it is, in words. */
+  targetWhy: string;
+  /** Percent chance of disaster, failure, mixed, success, triumph. */
+  odds: number[];
+  /** True for suggestion odds read offline, without the AI. */
+  estimate: boolean;
 }
 
 export interface YearCardView {
@@ -155,6 +180,12 @@ export const OmenSchema = z.object({
 export type Omen = z.infer<typeof OmenSchema>;
 
 export class GameService {
+  /** The last reply read per save, so the odds card and its roll share one reading (D44). */
+  private readonly intents = new Map<
+    string,
+    { key: string; read: { intent: SceneIntent; ok: boolean; detail: string | null } }
+  >();
+
   constructor(
     private readonly store: SaveStore,
     private readonly lore: LoreBible,
@@ -312,6 +343,9 @@ export class GameService {
               outcome: (e.data.outcome as string) ?? null,
               roll: (e.data.roll as string) ?? null,
               check: (e.data.check as string) ?? null,
+              mods: Array.isArray(e.data.mods)
+                ? (e.data.mods as { label: string; value: number }[])
+                : [],
             }
           : {
               kind: 'narration' as const,
@@ -319,6 +353,7 @@ export class GameService {
               outcome: null,
               roll: null,
               check: null,
+              mods: [],
             },
       ),
       suggestions: scene
@@ -347,13 +382,20 @@ export class GameService {
   }
 
   /** One reply in the scene: the AI reads the intent, the engine rolls, the AI narrates. */
-  async sceneReply(saveId: string, actionId: string, text: string): Promise<SceneView | null> {
-    const words = text.trim().slice(0, 600);
-    if (!words) throw new Error('Write what you do.');
-    if (this.store.getAction(actionId)) return this.scene(saveId);
-    const state = this.store.loadState(saveId);
-    const scene = state.character.scene;
-    if (!scene) return this.scene(saveId);
+  /**
+   * Reads a reply against the whole character (D44). The reading is kept, so the
+   * odds card and the roll that follows use the same one and cost one AI call.
+   */
+  private async readIntent(
+    saveId: string,
+    actionId: string,
+    state: GameState,
+    scene: SceneState,
+    words: string,
+  ): Promise<{ intent: SceneIntent; ok: boolean; detail: string | null }> {
+    const key = `${scene.year}|${scene.optionId}|${scene.results.length}|${words}`;
+    const kept = this.intents.get(saveId);
+    if (kept && kept.key === key) return kept.read;
     const content = this.lore.yearContent;
     const o = content.options.find((x) => x.id === scene.optionId);
     const beat = scene.plan[scene.results.length]!;
@@ -361,15 +403,105 @@ export class GameService {
       'intent',
       {
         cachedPrefix: buildFixedPrefix(this.lore),
-        prompt: buildIntentPrompt(state, scene, o?.name ?? scene.optionId, this.lore.rules, words),
+        prompt: buildIntentPrompt(state, scene, o?.name ?? scene.optionId, this.lore, words),
         schemaName: SCENE_INTENT_SCHEMA_NAME,
         schema: SceneIntentSchema,
       },
       { saveId, actionId, costLimitUsd: state.meta.costLimitUsd },
     );
-    const intent: SceneIntent = r.ok
-      ? r.value
-      : guessIntent(words, beat.attributes, beat.attributes[0]!);
+    const read = r.ok
+      ? { intent: r.value, ok: true, detail: null }
+      : {
+          intent: guessIntent(words, beat.attributes, beat.attributes[0]!),
+          ok: false,
+          detail: r.detail,
+        };
+    this.intents.set(saveId, { key, read });
+    return read;
+  }
+
+  private oddsView(
+    state: GameState,
+    scene: SceneState,
+    words: string,
+    intent: SceneIntent,
+    estimate: boolean,
+  ): SceneOddsView {
+    const content = this.lore.yearContent;
+    const t = content.scenes.tuning;
+    const beat = scene.plan[scene.results.length]!;
+    const target = beatTarget(state, content, scene);
+    const { attribute, mods, bonus } = beatModifiers(
+      state,
+      content,
+      this.lore.rules,
+      scene,
+      intent,
+    );
+    const age = state.character.age;
+    const hard =
+      beat.difficulty <= -2
+        ? 'an easy moment'
+        : beat.difficulty <= 1
+          ? 'a fair moment'
+          : beat.difficulty <= 4
+            ? 'a hard moment'
+            : 'a very hard moment';
+    return {
+      text: words,
+      possible: intent.possible,
+      note: intent.note,
+      attribute: this.lore.rules.stats.find((s) => s.key === attribute)?.name ?? attribute,
+      boldness: intent.boldness,
+      mods: mods.map((m) => ({ label: modifierLabel(m, state, this.lore), value: m.value })),
+      bonus,
+      target,
+      targetWhy: `age ${age}${age < t.childAgeBelow ? ", a child's ease" : ''} and ${hard}`,
+      odds: intent.possible ? beatOdds(bonus, target, intent.boldness, t.margins) : [0, 0, 0, 0, 0],
+      estimate,
+    };
+  }
+
+  /** The odds card for a reply, before anything is rolled or spent (D44). */
+  async sceneOdds(saveId: string, actionId: string, text: string): Promise<SceneOddsView | null> {
+    const words = text.trim().slice(0, 600);
+    if (!words) throw new Error('Write what you do.');
+    const state = this.store.loadState(saveId);
+    const scene = state.character.scene;
+    if (!scene) return null;
+    const { intent } = await this.readIntent(saveId, actionId, state, scene, words);
+    return this.oddsView(state, scene, words, intent, false);
+  }
+
+  /** Offline odds for the suggested replies, shown on hover. Free: no AI call. */
+  suggestionOdds(saveId: string, texts: string[]): SceneOddsView[] {
+    const state = this.store.loadState(saveId);
+    const scene = state.character.scene;
+    if (!scene) return [];
+    const beat = scene.plan[scene.results.length];
+    if (!beat) return [];
+    return texts.slice(0, 3).map((t) => {
+      const words = t.trim().slice(0, 600);
+      return this.oddsView(
+        state,
+        scene,
+        words,
+        guessIntent(words, beat.attributes, beat.attributes[0]!),
+        true,
+      );
+    });
+  }
+
+  async sceneReply(saveId: string, actionId: string, text: string): Promise<SceneView | null> {
+    const words = text.trim().slice(0, 600);
+    if (!words) throw new Error('Write what you do.');
+    if (this.store.getAction(actionId)) return this.scene(saveId);
+    const state = this.store.loadState(saveId);
+    const scene = state.character.scene;
+    if (!scene) return this.scene(saveId);
+    const read = await this.readIntent(saveId, actionId, state, scene, words);
+    const intent: SceneIntent = read.intent;
+    const r = read.ok ? { ok: true as const } : { ok: false as const, detail: read.detail ?? '' };
     // Impossible here (a phone, a rocket launcher, flying to the moon): refused in-story,
     // with no roll and no beat used up. The player answers the same moment again.
     if (!intent.possible) {
@@ -392,6 +524,7 @@ export class GameService {
       const note = await this.narrateBeat(saveId, state, actionId, '', undefined, false, words);
       return this.scene(saveId, r.ok ? note : (note ?? r.detail));
     }
+    const odds = this.oddsView(state, scene, words, intent, false);
     const done = this.perform(saveId, { id: actionId, kind: 'scene_reply', text: words, intent });
     if (done.outcome.result === 'rejected') throw new Error(done.outcome.reason ?? 'Rejected');
     const roll = done.outcome.rolls[0];
@@ -415,6 +548,8 @@ export class GameService {
         roll: roll ? `${roll.expression}: ${roll.total}` : null,
         // What the reply was read as, so the player sees their words matter.
         check: `${this.lore.rules.stats.find((x) => x.key === intent.attribute)?.name ?? intent.attribute}, ${intent.boldness}`,
+        // Every modifier on the roll, as the odds card showed it (D44).
+        mods: odds.mods,
       },
     });
     const note = await this.narrateBeat(

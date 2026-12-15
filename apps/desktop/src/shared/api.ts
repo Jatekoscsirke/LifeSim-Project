@@ -26,6 +26,8 @@ export interface AppStatus {
     /** Each AI function, the model it uses now and the models it may use (D30). */
     models: AiFunctionView[];
   };
+  /** Skip the odds card and roll at once (D44). */
+  rollAtOnce: boolean;
 }
 
 export interface AiFunctionView {
@@ -89,6 +91,23 @@ export interface SceneEntryView {
   outcome: string | null;
   roll: string | null;
   check: string | null;
+  mods: { label: string; value: number }[];
+}
+
+/** The odds card shown before a reply is rolled (D44). */
+export interface SceneOddsView {
+  text: string;
+  possible: boolean;
+  note: string;
+  attribute: string;
+  boldness: 'cautious' | 'steady' | 'bold';
+  mods: { label: string; value: number }[];
+  bonus: number;
+  target: number;
+  targetWhy: string;
+  /** Percent chance of disaster, failure, mixed, success, triumph. */
+  odds: number[];
+  estimate: boolean;
 }
 
 export interface SceneView {
@@ -150,6 +169,8 @@ export interface HollowApi {
   yearCard(saveId: string): Promise<YearCardView>;
   scene(saveId: string): Promise<SceneView | null>;
   sceneOpen(saveId: string): Promise<SceneView | null>;
+  sceneOdds(saveId: string, actionId: string, text: string): Promise<SceneOddsView | null>;
+  suggestionOdds(saveId: string, texts: string[]): Promise<SceneOddsView[]>;
   sceneReply(saveId: string, actionId: string, text: string): Promise<SceneView | null>;
   sceneLeave(saveId: string, actionId: string): Promise<SceneView | null>;
   eventLog(saveId: string): Promise<EventLogEntry[]>;
@@ -157,6 +178,7 @@ export interface HollowApi {
   verifyReplay(saveId: string): Promise<{ ok: boolean; actions: number }>;
   setApiKey(provider: KeyProvider, key: string | null): Promise<AppStatus>;
   setAiMode(mode: AiMode): Promise<AppStatus>;
+  setRollAtOnce(on: boolean): Promise<AppStatus>;
   setModel(
     job: string,
     choice: { provider: KeyProvider; model: string } | null,
@@ -176,6 +198,8 @@ export const CHANNELS = [
   'yearCard',
   'scene',
   'sceneOpen',
+  'sceneOdds',
+  'suggestionOdds',
   'sceneReply',
   'sceneLeave',
   'eventLog',
@@ -183,5 +207,6 @@ export const CHANNELS = [
   'verifyReplay',
   'setApiKey',
   'setAiMode',
+  'setRollAtOnce',
   'setModel',
 ] as const satisfies readonly (keyof HollowApi)[];

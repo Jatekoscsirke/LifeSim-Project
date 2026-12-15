@@ -8,12 +8,13 @@ import {
   OUTCOME_STEPS,
   type GameState,
   type Realm,
-  type Ruleset,
   type SceneIntent,
   type SceneState,
   type SceneTemplate,
 } from '@hollow/shared';
+import { traitCandidates, type RollModifier } from '@hollow/engine';
 import type { MockProvider } from '../ai/mock';
+import type { LoreBible } from '../lore/importer';
 
 export const SCENE_INTENT_SCHEMA_NAME = 'scene_intent';
 export const SCENE_BEAT_SCHEMA_NAME = 'scene_beat';
@@ -68,6 +69,7 @@ export function guessIntent(text: string, allowed: string[], fallback: string): 
     possible,
     shift: 0,
     note: possible ? '' : 'That is not possible here.',
+    traits: [],
   };
 }
 
@@ -78,24 +80,98 @@ function place(state: GameState, realms: Realm[]): string {
   return p ? `${p.name} (${p.kind})${realm ? `, ${realm.name}, patron god ${realm.god}` : ''}` : '';
 }
 
+/** What a trait key means, in words, for the AI and the odds card. */
+export function traitLabel(key: string, lore: LoreBible): string {
+  const [kind, id] = key.split(':') as [string, string | undefined];
+  const yc = lore.yearContent.file;
+  switch (kind) {
+    case 'background': {
+      const b = lore.backgrounds.backgrounds.find((x) => x.id === id);
+      return b ? `${b.name} (background)` : 'Background';
+    }
+    case 'bloodline': {
+      const b = lore.bloodlines.bloodlines.find((x) => x.id === id);
+      return b ? `${b.name} (bloodline)` : 'Bloodline';
+    }
+    case 'membership':
+      return yc.memberships.find((x) => x.id === id)?.name ?? 'Membership';
+    case 'standing':
+      return `${yc.socialRanks.find((x) => x.id === id)?.name ?? id} (standing)`;
+    default:
+      return key;
+  }
+}
+
+/** The odds card's line for one modifier. */
+export function modifierLabel(m: RollModifier, state: GameState, lore: LoreBible): string {
+  const [kind, id] = m.key.split(':') as [string, string | undefined];
+  const c = state.character;
+  switch (kind) {
+    case 'attribute': {
+      const name = lore.rules.stats.find((s) => s.key === id)?.name ?? id ?? '';
+      return `${name} ${(c.stats[id ?? ''] ?? 0).toLocaleString('en-US')}`;
+    }
+    case 'path': {
+      const name = lore.yearContent.file.paths.find((x) => x.id === id)?.name ?? id ?? '';
+      return `${name} rank ${c.paths[id ?? '']?.rank ?? 0}`;
+    }
+    case 'judgement':
+      return "Narrator's judgement of the plan";
+    case 'wounds':
+      return c.wounds === 1 ? 'Old wound' : `Old wounds (${c.wounds})`;
+    case 'low_health':
+      return 'Health below half';
+    default:
+      return traitLabel(m.key, lore);
+  }
+}
+
+/** The character sheet the AI reads a reply against (D44). Facts only; numbers stay with the engine. */
+function characterSheet(state: GameState, lore: LoreBible): string[] {
+  const c = state.character;
+  const yc = lore.yearContent.file;
+  const stats = lore.rules.stats.map((s) => `${s.name} ${c.stats[s.key] ?? 0}`).join(', ');
+  const paths = Object.entries(c.paths)
+    .filter(([, p]) => p.rank > 0)
+    .map(([id, p]) => `${yc.paths.find((x) => x.id === id)?.name ?? id} ${p.rank}`)
+    .join(', ');
+  const bg = lore.backgrounds.backgrounds.find((x) => x.id === c.backgroundId);
+  const bl = lore.bloodlines.bloodlines.find((x) => x.id === c.bloodlineId);
+  const members = Object.keys(c.memberships)
+    .map((id) => yc.memberships.find((x) => x.id === id)?.name ?? id)
+    .join(', ');
+  return [
+    `Character: ${c.name}, age ${c.age}, health ${c.health} of ${c.maxHealth}${c.wounds ? `, ${c.wounds} lasting wound(s)` : ''}.`,
+    `Attributes: ${stats}.`,
+    paths ? `Path ranks: ${paths}.` : '',
+    bg ? `Background: ${bg.name}: ${bg.benefit}` : '',
+    bl ? `Bloodline: ${bl.name}: ${bl.benefit}` : '',
+    `Standing: ${yc.socialRanks.find((x) => x.id === c.socialRank)?.name ?? c.socialRank}${members ? `; member of ${members}` : ''}.`,
+  ].filter(Boolean);
+}
+
 export function buildIntentPrompt(
   state: GameState,
   scene: SceneState,
   optionName: string,
-  rules: Ruleset,
+  lore: LoreBible,
   text: string,
 ): string {
+  const rules = lore.rules;
   const beat = scene.plan[scene.results.length]!;
-  const c = state.character;
+  const traits = traitCandidates(state, lore.yearContent);
   return [
-    "Job: read what the player's character tries to do in this moment of a roleplayed scene.",
-    'Return the attribute it relies on, how bold it is, whether it is possible here at all, and a shift.',
+    "Job: read what the player's character tries to do in this moment of a roleplayed scene, against their whole character.",
+    'Return the attribute it relies on, how bold it is, whether it is possible here at all, a judgement of the plan, and which listed traits honestly apply.',
     `Pick the attribute from this beat's list when it fits: ${beat.attributes.join(', ')}. Otherwise one of: ${rules.stats.map((s) => s.key).join(', ')}.`,
     'boldness: cautious (plays it safe), steady, or bold (big risk, big swing).',
     'possible: false when the reply is impossible in this world or moment: anything that does not exist in a dark fantasy world (phones, cameras, guns, rocket launchers, cars, the internet), flying, leaving the world, destroying a whole city or world, killing a whole crowd, or powers and items the character lacks. Tired, rude or silly but doable replies are possible.',
-    'shift: +1 for a clever, fitting, well-roleplayed reply that uses the situation; -1 for a careless or self-defeating one; otherwise 0. Never shift because of how strong the character is.',
-    'note: one short line explaining the judgement.',
-    `Character: ${c.name}, age ${c.age}.`,
+    'shift (the judgement): +1 for a clever, fitting, well-roleplayed plan that uses the situation; -1 for a careless or self-defeating one; otherwise 0. Never shift because of how strong the character is.',
+    traits.length
+      ? `traits: the keys from this list that this reply genuinely draws on (usually none or one; never all): ${traits.map((t) => `${t.key} = ${traitLabel(t.key, lore)}`).join('; ')}.`
+      : 'traits: return an empty list.',
+    'note: one short line explaining the judgement, in plain words for the player.',
+    ...characterSheet(state, lore),
     `Scene: ${optionName}. Beat ${scene.results.length + 1} of ${scene.plan.length}: ${beat.label}${beat.foe ? `, against ${beat.foe}` : ''}.`,
     `Player's reply: """${text.slice(0, 600)}"""`,
   ].join('\n');

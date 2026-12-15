@@ -16,6 +16,7 @@ const STEADY: Omit<SceneIntent, 'attribute'> = {
   boldness: 'steady',
   possible: true,
   shift: 0,
+  traits: [],
   note: '',
 };
 
@@ -110,7 +111,7 @@ describe('year scenes: beats and rolls', () => {
     expect(res.roll).toBeNull();
     expect(res.step).toBe(1);
   });
-  it('lets the AI move a result by one step at most', () => {
+  it("turns the narrator's judgement into a visible -3 / +3 on the same roll (D44)", () => {
     const { s, run } = at(16, 'drill_with_the_watch');
     const st = run(s, { id: uid(), kind: 'year_pick', optionId: 'drill_with_the_watch' }).state;
     const id = uid();
@@ -125,9 +126,12 @@ describe('year scenes: beats and rolls', () => {
     const base = go(0);
     const up = go(1);
     const down = go(-1);
-    expect(up.step).toBe(Math.min(4, base.step + 1));
-    expect(down.step).toBe(Math.max(0, base.step - 1));
     expect(up.roll).toBe(base.roll); // same roll, only the judgement moved it
+    expect(up.bonus).toBe(base.bonus + 3);
+    expect(down.bonus).toBe(base.bonus - 3);
+    expect(up.mods.find((m) => m.key === 'judgement')!.value).toBe(3);
+    expect(up.step).toBeGreaterThanOrEqual(base.step);
+    expect(down.step).toBeLessThanOrEqual(base.step);
   });
   it('weighs the last beat double for the whole outcome', () => {
     const r = (step: number) => ({
@@ -141,6 +145,7 @@ describe('year scenes: beats and rolls', () => {
       shift: 0,
       step,
       note: '',
+      mods: [],
     });
     expect(sceneStep([r(1), r(1), r(4)])).toBe(3);
     expect(sceneStep([r(4), r(4), r(0)])).toBe(2);

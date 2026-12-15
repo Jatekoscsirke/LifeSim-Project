@@ -149,6 +149,7 @@ function status(rt: Runtime): AppStatus {
       keyStorage: rt.settings.keyStorage,
       models: modelStatus(rt),
     },
+    rollAtOnce: rt.settings.rollAtOnce,
   };
 }
 
@@ -211,6 +212,17 @@ function registerIpc(rt: Runtime): void {
     yearCard: (saveId: unknown) => rt.game.yearCard(SaveId.parse(saveId)),
     scene: (saveId: unknown) => rt.game.scene(SaveId.parse(saveId)),
     sceneOpen: (saveId: unknown) => rt.game.sceneOpen(SaveId.parse(saveId)),
+    sceneOdds: (saveId: unknown, actionId: unknown, text: unknown) =>
+      rt.game.sceneOdds(
+        SaveId.parse(saveId),
+        z.uuid().parse(actionId),
+        z.string().min(1).max(600).parse(text),
+      ),
+    suggestionOdds: (saveId: unknown, texts: unknown) =>
+      rt.game.suggestionOdds(
+        SaveId.parse(saveId),
+        z.array(z.string().min(1).max(600)).max(3).parse(texts),
+      ),
     sceneReply: (saveId: unknown, actionId: unknown, text: unknown) =>
       rt.game.sceneReply(
         SaveId.parse(saveId),
@@ -230,6 +242,10 @@ function registerIpc(rt: Runtime): void {
         z.string().max(500).nullable().parse(key),
       );
       rt.game = buildGame(rt.store, rt.lore, rt.settings);
+      return status(rt);
+    },
+    setRollAtOnce: (on: unknown) => {
+      rt.settings.rollAtOnce = z.boolean().parse(on);
       return status(rt);
     },
     setModel: (job: unknown, choice: unknown) => {

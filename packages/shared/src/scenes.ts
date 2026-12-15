@@ -117,6 +117,32 @@ export const SceneTuningSchema = z.object({
   minMaxHealth: z.number().int().min(1).max(100),
   legendaryChance: z.number().min(0).max(1),
   personChance: z.number().min(0).max(1),
+  /** Roll modifiers shown on the odds card before you roll (D44). Numbers are Dave's to tune. */
+  modifiers: z
+    .object({
+      /** A background, bloodline, membership or social standing that honestly fits the reply. */
+      background: z.number().int().default(2),
+      bloodline: z.number().int().default(2),
+      standing: z.number().int().default(2),
+      /** The narrator's judgement of the plan: -1, 0 or +1 times this. */
+      judgement: z.number().int().default(3),
+      /** Per lasting wound, on physical attributes. */
+      woundPhysical: z.number().int().default(-1),
+      /** Health below half, on physical attributes. */
+      lowHealthPhysical: z.number().int().default(-2),
+      physicalAttributes: z
+        .array(z.string())
+        .default(['strength', 'agility', 'dexterity', 'endurance']),
+    })
+    .default({
+      background: 2,
+      bloodline: 2,
+      standing: 2,
+      judgement: 3,
+      woundPhysical: -1,
+      lowHealthPhysical: -2,
+      physicalAttributes: ['strength', 'agility', 'dexterity', 'endurance'],
+    }),
 });
 export type SceneTuning = z.infer<typeof SceneTuningSchema>;
 
@@ -168,6 +194,8 @@ export const SceneBeatResultSchema = z.object({
   shift: z.number().int().min(-1).max(1),
   step: z.number().int().min(0).max(4),
   note: z.string().max(200),
+  /** Every modifier added to the roll, by key (D44). Older saves have none. */
+  mods: z.array(z.object({ key: z.string(), value: z.number().int() })).default([]),
 });
 export type SceneBeatResult = z.infer<typeof SceneBeatResultSchema>;
 
@@ -200,5 +228,7 @@ export const SceneIntentSchema = z.object({
   /** The AI's judgement of the roleplay: one step worse, none, or one better. */
   shift: z.number().int().min(-1).max(1),
   note: z.string().max(200),
+  /** Trait keys from the list the engine offered that honestly fit the reply (D44). */
+  traits: z.array(z.string().max(80)).max(8).default([]),
 });
 export type SceneIntent = z.infer<typeof SceneIntentSchema>;

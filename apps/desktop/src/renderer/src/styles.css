@@ -1141,3 +1141,91 @@ body {
   font-style: normal;
   color: var(--gold);
 }
+
+/* Odds before you roll (D44) */
+.odds-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 1px solid var(--gold-dim);
+  background: linear-gradient(180deg, #19141b, #0f0c10);
+}
+.odds-head {
+  font-family: var(--display);
+  font-size: 1.1rem;
+  color: var(--gold);
+}
+.odds-text {
+  margin: 0;
+  font-style: italic;
+}
+.odds-note {
+  margin: 0;
+}
+.odds-mods {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 2px 18px;
+}
+.odds-mods li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px dotted var(--gold-faint);
+}
+.odds-mods li.plus b {
+  color: var(--good);
+}
+.odds-mods li.minus b {
+  color: var(--crimson-bright);
+}
+.odds-target {
+  margin: 0;
+}
+.odds-bar {
+  display: flex;
+  gap: 2px;
+  font-size: 0.8rem;
+}
+.odds-bar .chance {
+  padding: 2px 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: 1px solid var(--gold-faint);
+}
+.odds-bar .s0 {
+  background: rgba(192, 36, 47, 0.35);
+}
+.odds-bar .s1 {
+  background: rgba(143, 28, 38, 0.2);
+}
+.odds-bar .s2 {
+  background: rgba(157, 147, 132, 0.15);
+}
+.odds-bar .s3 {
+  background: rgba(141, 179, 138, 0.18);
+}
+.odds-bar .s4 {
+  background: rgba(201, 180, 138, 0.3);
+}
+.odds-actions {
+  display: flex;
+  gap: 10px;
+}
+.msg.player .mods {
+  display: block;
+  color: var(--quiet);
+  font-size: 0.78rem;
+}
+label.check {
+  gap: 8px;
+  align-items: flex-start;
+}
+.suggestions[hidden] {
+  display: none;
+}

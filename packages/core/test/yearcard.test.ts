@@ -51,7 +51,13 @@ function shaped(
   return s;
 }
 
-const STEADY = { boldness: 'steady' as const, possible: true, shift: 0, note: '' };
+const STEADY = {
+  boldness: 'steady' as const,
+  possible: true,
+  shift: 0,
+  note: '',
+  traits: [] as string[],
+};
 let idn = 0;
 function fixedId(): string {
   idn += 1;

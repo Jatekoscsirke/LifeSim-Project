@@ -120,10 +120,41 @@ try {
     let first = true;
     for (let guard = 0; guard < 8 && (await win.isVisible('[data-testid=scene-bar]')); guard++) {
       const n = (await win.$$('[data-testid=scene-reply]')).length;
-      if (first) await win.click('[data-testid=scene-suggestion] >> nth=0');
-      else {
+      if (first) {
+        // Suggestions show free odds on hover (D44).
+        const hint =
+          (await win.getAttribute('[data-testid=scene-suggestion] >> nth=0', 'title')) ?? '';
+        check(/Success \d+%/.test(hint), 'suggested replies show their odds on hover');
+        await win.click('[data-testid=scene-suggestion] >> nth=0');
+        await win.waitForSelector('[data-testid=odds-card]');
+        // Rethink puts the words back in the box; nothing is rolled or spent.
+        const said = (await win.textContent('[data-testid=odds-card] .odds-text')) ?? '';
+        await win.click('[data-testid=odds-rethink]');
+        await win.waitForSelector('[data-testid=odds-card]', { state: 'detached' });
+        check(
+          said.includes(await win.inputValue('[data-testid=scene-input]')) &&
+            (await win.$$('[data-testid=scene-reply]')).length === n,
+          'Rethink puts the reply back without rolling',
+        );
         await win.fill('[data-testid=scene-input]', 'I watch carefully, then act.');
         await win.click('[data-testid=scene-send]');
+        await win.waitForSelector('[data-testid=odds-card]');
+        const chances = await win.$$eval('[data-testid=odds-chances] .chance', (els) =>
+          els.map((e) => Number(/(\d+)%/.exec(e.textContent ?? '')?.[1] ?? 0)),
+        );
+        check(
+          chances.length === 5 &&
+            chances.reduce((a, b) => a + b, 0) === 100 &&
+            (await win.$$('[data-testid=odds-mods] li')).length >= 1,
+          'the odds card lists the modifiers and the five chances (100% in all)',
+        );
+        if (shots) await win.screenshot({ path: join(shots, 'm2-odds-card.png') });
+        await win.click('[data-testid=odds-roll]');
+      } else {
+        await win.fill('[data-testid=scene-input]', 'I watch carefully, then act.');
+        await win.click('[data-testid=scene-send]');
+        await win.waitForSelector('[data-testid=odds-card]');
+        await win.click('[data-testid=odds-roll]');
       }
       first = false;
       await win.waitForFunction(
@@ -196,6 +227,10 @@ try {
     "each reply shows the beat's result",
   );
   check(
+    /[+\u2212]\d/.test((await win.textContent('[data-testid=reply-mods] >> nth=0')) ?? ''),
+    'each reply lists the modifiers it was rolled with',
+  );
+  check(
     (await win.$$('[data-testid=pick-facts]')).length >= 2,
     "the scene's outcome is written into the story",
   );
@@ -240,7 +275,39 @@ try {
     await win.waitForSelector('[data-testid=year-card]', { state: 'detached' });
     await win.waitForSelector('[data-testid=scene-bar]');
     if (age === 9) await playScene();
-    else {
+    else if (age === 10) {
+      // "Always roll at once" skips the odds card (D44).
+      const setRollAtOnce = async (on: boolean) => {
+        await win.click('button[aria-label="Settings"]');
+        await win.waitForSelector('[data-testid=roll-at-once]');
+        const box = '[data-testid=roll-at-once] input';
+        if ((await win.isChecked(box)) !== on) await win.click(box);
+        await win.waitForFunction(
+          (want) =>
+            (document.querySelector('[data-testid=roll-at-once] input') as HTMLInputElement | null)
+              ?.checked === want,
+          on,
+        );
+        await win.click('button:has-text("Close")');
+      };
+      await setRollAtOnce(true);
+      const n = (await win.$$('[data-testid=scene-reply]')).length;
+      await win.fill('[data-testid=scene-input]', 'I keep my head down and work.');
+      await win.click('[data-testid=scene-send]');
+      await win.waitForFunction(
+        (k) => document.querySelectorAll('[data-testid=scene-reply]').length > k,
+        n,
+      );
+      check(
+        !(await win.isVisible('[data-testid=odds-card]')),
+        'with "Always roll at once" the reply rolls without the odds card',
+      );
+      await setRollAtOnce(false);
+      if (await win.isVisible('[data-testid=scene-leave]')) {
+        await win.click('[data-testid=scene-leave]');
+        await win.waitForSelector('[data-testid=scene-bar]', { state: 'detached' });
+      }
+    } else {
       await win.click('[data-testid=scene-leave]');
       await win.waitForSelector('[data-testid=scene-bar]', { state: 'detached' });
     }

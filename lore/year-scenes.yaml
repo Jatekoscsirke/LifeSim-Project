@@ -275,3 +275,12 @@ tuning:
   minMaxHealth: 50
   legendaryChance: 0.01
   personChance: 0.5
+  # Odds before you roll (D44, Dave's numbers "right for now"). Added to d20 + attribute bonus.
+  modifiers:
+    background: 2 # background that fits the reply
+    bloodline: 2 # bloodline that fits
+    standing: 2 # membership or social standing that fits
+    judgement: 3 # narrator's judgement of the plan: -3, 0 or +3
+    woundPhysical: -1 # per lasting wound, physical attributes only
+    lowHealthPhysical: -2 # health below half, physical attributes only
+    physicalAttributes: [strength, agility, dexterity, endurance]

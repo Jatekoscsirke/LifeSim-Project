@@ -138,6 +138,7 @@ for (let life = 0; life < LIVES; life++) {
               attribute: beat.attributes[0]!,
               boldness: (['steady', 'steady', 'bold', 'cautious'] as const)[choose.int(0, 3)]!,
               possible: true,
+              traits: [],
               shift: choose.int(-1, 1),
               note: '',
             },

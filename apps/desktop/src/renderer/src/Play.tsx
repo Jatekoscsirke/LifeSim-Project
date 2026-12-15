@@ -10,6 +10,7 @@ import type {
   CostSummary,
   YearCardView,
   CreationInfo,
+  SceneOddsView,
   SceneView,
   YearOptionView,
   YearStoryView,
@@ -58,6 +59,9 @@ export function Play(props: {
   const [cardOpen, setCardOpen] = useState(false);
   const [scene, setScene] = useState<SceneView | null>(null);
   const [reply, setReply] = useState('');
+  /** The odds card for the reply about to be rolled, and the id that roll will use (D44). */
+  const [odds, setOdds] = useState<{ id: string; view: SceneOddsView } | null>(null);
+  const [hintOdds, setHintOdds] = useState<Record<string, SceneOddsView>>({});
   const [ageWarn, setAgeWarn] = useState<string | null>(null);
   const feedEnd = useRef<HTMLDivElement>(null);
 
@@ -115,14 +119,13 @@ export function Play(props: {
     }
   };
 
-  /** One reply in the year's scene: the AI reads it, the engine rolls, the story moves on. */
-  const say = async (text: string) => {
-    const words = text.trim();
-    if (!words || busy) return;
+  /** Rolls a reply: the engine rolls with the reading already made, and the story moves on. */
+  const roll = async (id: string, words: string) => {
     setBusy(true);
     try {
-      const v = await api.sceneReply(saveId, crypto.randomUUID(), words);
+      const v = await api.sceneReply(saveId, id, words);
       setReply('');
+      setOdds(null);
       if (v?.note) props.onError(`The narrator is unavailable (${v.note}); playing on plain text.`);
       await refresh();
     } catch (err) {
@@ -131,6 +134,45 @@ export function Play(props: {
       setBusy(false);
     }
   };
+  /**
+   * One reply in the year's scene. The AI reads it against the whole character and
+   * the odds card shows every modifier before anything is rolled (D44). Impossible
+   * replies and "roll at once" go straight on; the story refuses the impossible for free.
+   */
+  const say = async (text: string) => {
+    const words = text.trim();
+    if (!words || busy) return;
+    const id = crypto.randomUUID();
+    if (props.status?.rollAtOnce) return roll(id, words);
+    setBusy(true);
+    let view: SceneOddsView | null = null;
+    try {
+      view = await api.sceneOdds(saveId, id, words);
+    } catch (err) {
+      props.onError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+    if (!view) return;
+    if (!view.possible) return roll(id, words);
+    setOdds({ id, view });
+  };
+  const rethink = () => {
+    if (odds) setReply(odds.view.text);
+    setOdds(null);
+  };
+  // Free, offline odds for the suggested replies, shown on hover.
+  const suggestionKey = scene?.open ? scene.suggestions.join('|') : '';
+  useEffect(() => {
+    if (!suggestionKey) return setHintOdds({});
+    let live = true;
+    void api.suggestionOdds(saveId, suggestionKey.split('|')).then((list) => {
+      if (live) setHintOdds(Object.fromEntries(list.map((o) => [o.text, o])));
+    });
+    return () => {
+      live = false;
+    };
+  }, [saveId, suggestionKey]);
   const leaveScene = async () => {
     setBusy(true);
     try {
@@ -290,6 +332,13 @@ export function Play(props: {
                         {typeof item.e.data.roll === 'string' && <> · {item.e.data.roll}</>}
                       </small>
                     )}
+                    {Array.isArray(item.e.data.mods) && item.e.data.mods.length > 0 && (
+                      <small className="mods" data-testid="reply-mods">
+                        {(item.e.data.mods as { label: string; value: number }[])
+                          .map((m) => `${m.label} ${signed(m.value)}`)
+                          .join(' · ')}
+                      </small>
+                    )}
                   </div>
                 ) : (
                   <Entry key={item.e.seq} e={item.e} count={item.count} />
@@ -392,13 +441,22 @@ export function Play(props: {
                     ({scene.beat} of {scene.beats})
                   </small>
                 </span>
-                <div className="suggestions">
+                {odds && (
+                  <OddsCard
+                    view={odds.view}
+                    busy={busy}
+                    onRoll={() => void roll(odds.id, odds.view.text)}
+                    onRethink={rethink}
+                  />
+                )}
+                <div className="suggestions" hidden={Boolean(odds)}>
                   {scene.suggestions.map((t) => (
                     <button
                       key={t}
                       className="suggestion"
                       data-testid="scene-suggestion"
                       disabled={busy}
+                      title={hintOdds[t] ? oddsLine(hintOdds[t]) : undefined}
                       onClick={() => void say(t)}
                     >
                       {t}
@@ -424,7 +482,7 @@ export function Play(props: {
             >
               <Icon name="pen" />
               <input
-                disabled={!scene?.open || busy}
+                disabled={!scene?.open || busy || Boolean(odds)}
                 aria-label="Write your own action"
                 data-testid="scene-input"
                 maxLength={600}
@@ -441,7 +499,7 @@ export function Play(props: {
                 className="icon-button"
                 aria-label="Send"
                 data-testid="scene-send"
-                disabled={!scene?.open || busy || !reply.trim()}
+                disabled={!scene?.open || busy || Boolean(odds) || !reply.trim()}
               >
                 <Icon name="send" />
               </button>
@@ -780,5 +838,69 @@ function KV({ k, v }: { k: string; v: string }) {
       <dt>{k}</dt>
       <dd>{v}</dd>
     </>
+  );
+}
+
+const OUTCOME_NAMES = ['Disaster', 'Failure', 'Mixed', 'Success', 'Triumph'];
+
+function signed(n: number): string {
+  return n > 0 ? `+${n}` : n < 0 ? `\u2212${-n}` : '0';
+}
+
+/** One line for a hover: the chances in short form. */
+function oddsLine(v: SceneOddsView): string {
+  const head = `${v.attribute}, ${v.boldness} \u00b7 d20 ${signed(v.bonus)} vs ${v.target}`;
+  const chances = v.odds.map((p, i) => `${OUTCOME_NAMES[i]} ${p}%`).join(' \u00b7 ');
+  return `${head}\n${chances}${v.estimate ? '\n(estimate; your exact odds show when you choose it)' : ''}`;
+}
+
+/** The odds card (D44): every modifier, the target and the chances, then Roll or Rethink. */
+function OddsCard(props: {
+  view: SceneOddsView;
+  busy: boolean;
+  onRoll: () => void;
+  onRethink: () => void;
+}) {
+  const v = props.view;
+  return (
+    <div className="odds-card" data-testid="odds-card">
+      <div className="odds-head">
+        <b>Your odds</b> · {v.attribute}, {v.boldness}
+      </div>
+      <p className="odds-text">“{v.text}”</p>
+      {v.note && <p className="odds-note quiet small">{v.note}</p>}
+      <ul className="odds-mods" data-testid="odds-mods">
+        {v.mods.map((m) => (
+          <li key={m.label} className={m.value < 0 ? 'minus' : m.value > 0 ? 'plus' : ''}>
+            <span>{m.label}</span>
+            <b>{signed(m.value)}</b>
+          </li>
+        ))}
+      </ul>
+      <p className="odds-target">
+        d20 <b>{signed(v.bonus)}</b> against <b>{v.target}</b>{' '}
+        <small className="quiet">({v.targetWhy})</small>
+      </p>
+      <div className="odds-bar" data-testid="odds-chances">
+        {v.odds.map((p, i) => (
+          <span key={i} className={`chance s${i}`} style={{ flexGrow: Math.max(p, 4) }}>
+            {OUTCOME_NAMES[i]} {p}%
+          </span>
+        ))}
+      </div>
+      <div className="odds-actions">
+        <button data-testid="odds-roll" disabled={props.busy} onClick={props.onRoll}>
+          Roll
+        </button>
+        <button
+          className="ghost"
+          data-testid="odds-rethink"
+          disabled={props.busy}
+          onClick={props.onRethink}
+        >
+          Rethink
+        </button>
+      </div>
+    </div>
   );
 }

@@ -22,6 +22,14 @@ Section types used in each release:
 ## [Unreleased] — Milestone 2b: The year (finishing pass for the year card)
 
 ### Added
+- Odds before you roll (D44): the AI reads your reply against your whole character sheet and picks which of your traits (background, bloodline, memberships, standing) honestly apply, but only from a list the engine offers. The engine sets every number from a modifier table in `lore/year-scenes.yaml` and shows a Your odds card with each modifier, the target and the five chances. Roll rolls; Rethink puts your words back with nothing spent. Suggested replies show free offline odds on hover. Settings has "Always roll at once". Each reply lists the modifiers it was rolled with.
+- The narrator's voice (`lore/narrator.txt`, v2, approved): dark fantasy anime feel.
+
+### Changed
+- The narrator's judgement of a plan is now a visible -3 / 0 / +3 on the roll instead of a hidden one-step shift.
+- Wounds (-1 each) and health below half (-2) now count against physical attributes.
+- Scene_reply results store their modifiers (`mods`); older saves load with none.
+
 - Year scenes (D34, D36): the year's pick plays out as a short scene of 3 to 5 beats. You answer each beat in your own words or with a suggestion; the AI reads your intent, the engine rolls, and the AI narrates. Rule sheets cap what one scene can give or take. "Walk away" ends a scene early.
 - The arena: tiers Pit (3 bouts), Sand (4), Blood and Crown (5), with purses per win. Hunts pick their quarry by place and age.
 - Lasting wounds from age 12, on a disaster only: -5 max health each.

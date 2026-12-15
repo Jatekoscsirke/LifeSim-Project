@@ -22,6 +22,8 @@ interface SettingsFile {
   keys: Partial<Record<RealProviderName, string>>;
   /** The player's model per AI function (D30). Missing = the service's cheapest model. */
   models: Partial<Record<AiJob, ModelChoice>>;
+  /** Skip the odds card and roll at once (D44). The odds still show on the reply. */
+  rollAtOnce: boolean;
 }
 
 /** Development-only keys from a git-ignored .env; they win over stored keys. */
@@ -32,7 +34,7 @@ const ENV_KEYS: Record<RealProviderName, string> = {
 };
 
 function readFile(path: string): SettingsFile {
-  if (!existsSync(path)) return { aiMode: 'mock', keys: {}, models: {} };
+  if (!existsSync(path)) return { aiMode: 'mock', keys: {}, models: {}, rollAtOnce: false };
   const raw = JSON.parse(readFileSync(path, 'utf8')) as Partial<SettingsFile> & {
     anthropicKey?: string;
   };
@@ -46,7 +48,7 @@ function readFile(path: string): SettingsFile {
   for (const [job, c] of Object.entries(raw.models ?? {}))
     if (AI_JOBS.includes(job as AiJob) && c && isListedModel(c.provider, c.model))
       models[job as AiJob] = c;
-  return { aiMode, keys, models };
+  return { aiMode, keys, models, rollAtOnce: raw.rollAtOnce === true };
 }
 
 export class Settings {
@@ -68,6 +70,15 @@ export class Settings {
 
   set aiMode(mode: AiProviderName) {
     this.data.aiMode = mode;
+    this.save();
+  }
+
+  get rollAtOnce(): boolean {
+    return this.data.rollAtOnce;
+  }
+
+  set rollAtOnce(on: boolean) {
+    this.data.rollAtOnce = on;
     this.save();
   }
 

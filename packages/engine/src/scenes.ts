@@ -107,6 +107,130 @@ export function beatTarget(state: GameState, content: YearContent, scene: SceneS
   return t.baseDifficulty + beat.difficulty + ageStage - childEase;
 }
 
+/** A trait the AI may say fits a reply. The engine sets its value (D44). */
+export interface TraitCandidate {
+  key: string;
+  kind: 'background' | 'bloodline' | 'membership' | 'standing';
+  id: string;
+  value: number;
+}
+
+/** The traits on this character that a reply could honestly draw on. */
+export function traitCandidates(state: GameState, content: YearContent): TraitCandidate[] {
+  const m = content.scenes.tuning.modifiers;
+  const c = state.character;
+  const out: TraitCandidate[] = [];
+  if (c.backgroundId)
+    out.push({
+      key: `background:${c.backgroundId}`,
+      kind: 'background',
+      id: c.backgroundId,
+      value: m.background,
+    });
+  if (c.bloodlineId)
+    out.push({
+      key: `bloodline:${c.bloodlineId}`,
+      kind: 'bloodline',
+      id: c.bloodlineId,
+      value: m.bloodline,
+    });
+  for (const id of Object.keys(c.memberships).sort())
+    out.push({ key: `membership:${id}`, kind: 'membership', id, value: m.standing });
+  if (c.socialRank !== content.file.startingSocialRank)
+    out.push({
+      key: `standing:${c.socialRank}`,
+      kind: 'standing',
+      id: c.socialRank,
+      value: m.standing,
+    });
+  return out;
+}
+
+/** One modifier on a roll. Keys: attribute:<id>, path:<id>, judgement, wounds, low_health, or a trait key. */
+export interface RollModifier {
+  key: string;
+  value: number;
+}
+
+/**
+ * Everything added to d20 for this reply: the attribute, the main path's rank,
+ * traits the AI said fit (only from the offered list), the narrator's judgement,
+ * and wounds and low health on physical attributes. Pure and deterministic.
+ */
+export function beatModifiers(
+  state: GameState,
+  content: YearContent,
+  rules: Ruleset,
+  scene: SceneState,
+  intent: SceneIntent,
+): { attribute: string; mods: RollModifier[]; bonus: number } {
+  const t = content.scenes.tuning;
+  const m = t.modifiers;
+  const c = state.character;
+  const beat = scene.plan[scene.results.length]!;
+  const known = rules.stats.some((s) => s.key === intent.attribute);
+  const attribute = known ? intent.attribute : beat.attributes[0]!;
+  const mods: RollModifier[] = [
+    { key: `attribute:${attribute}`, value: attributeBonus(c.stats[attribute] ?? 0) },
+  ];
+  const option = content.options.find((o) => o.id === scene.optionId);
+  if (option) {
+    const rank = Math.floor(pathRank(state, option.paths[0]!) * t.rankRollShare);
+    if (rank) mods.push({ key: `path:${option.paths[0]!}`, value: rank });
+  }
+  const offered = traitCandidates(state, content);
+  const picked = new Set(intent.traits ?? []);
+  for (const tr of offered)
+    if (picked.has(tr.key) && tr.value) mods.push({ key: tr.key, value: tr.value });
+  const judgement = Math.max(-1, Math.min(1, intent.shift)) * m.judgement;
+  if (judgement) mods.push({ key: 'judgement', value: judgement });
+  if (m.physicalAttributes.includes(attribute)) {
+    if (c.wounds && m.woundPhysical)
+      mods.push({ key: 'wounds', value: c.wounds * m.woundPhysical });
+    if (c.health * 2 < c.maxHealth && m.lowHealthPhysical)
+      mods.push({ key: 'low_health', value: m.lowHealthPhysical });
+  }
+  return { attribute, mods, bonus: mods.reduce((a, x) => a + x.value, 0) };
+}
+
+/** The outcome step for one d20 face. Shared by the roll and the odds, so they always agree. */
+export function stepForRoll(
+  roll: number,
+  bonus: number,
+  target: number,
+  boldness: SceneIntent['boldness'],
+  margins: { disaster: number; success: number; triumph: number },
+): number {
+  const margin = roll + bonus - target;
+  let step =
+    margin < margins.disaster
+      ? 0
+      : margin < 0
+        ? 1
+        : margin < margins.success
+          ? 2
+          : margin < margins.triumph
+            ? 3
+            : 4;
+  if (roll === 20) step += 1;
+  if (roll === 1) step -= 1;
+  if (boldness === 'bold') step += step >= 3 ? 1 : step <= 1 ? -1 : 0;
+  if (boldness === 'cautious') step = step >= 4 ? 3 : step <= 0 ? 1 : step;
+  return Math.max(0, Math.min(4, step));
+}
+
+/** Exact chance of each outcome step (disaster..triumph), in whole percent of 20 faces x5. */
+export function beatOdds(
+  bonus: number,
+  target: number,
+  boldness: SceneIntent['boldness'],
+  margins: { disaster: number; success: number; triumph: number },
+): number[] {
+  const out = [0, 0, 0, 0, 0];
+  for (let r = 1; r <= 20; r++) out[stepForRoll(r, bonus, target, boldness, margins)]! += 5;
+  return out;
+}
+
 /** Resolves one beat from the intent the AI read. Pure apart from the rolls. */
 export function resolveBeat(
   state: GameState,
@@ -118,14 +242,10 @@ export function resolveBeat(
   rng: Rng,
 ): SceneBeatResult {
   const t = content.scenes.tuning;
-  const beat = scene.plan[scene.results.length]!;
-  const known = rules.stats.some((s) => s.key === intent.attribute);
-  const attribute = known ? intent.attribute : beat.attributes[0]!;
   const target = beatTarget(state, content, scene);
-  const option = content.options.find((o) => o.id === scene.optionId);
-  const rank = option ? pathRank(state, option.paths[0]!) : 0;
-  const bonus =
-    attributeBonus(state.character.stats[attribute] ?? 0) + Math.floor(rank * t.rankRollShare);
+  const { attribute, mods, bonus } = beatModifiers(state, content, rules, scene, intent);
+  // The narrator's judgement is now a visible roll modifier (D44), not a hidden step.
+  const shift = 0;
   if (!intent.possible) {
     return {
       reply: text,
@@ -135,29 +255,14 @@ export function resolveBeat(
       roll: null,
       bonus,
       target,
-      shift: 0,
+      shift,
       step: 1,
       note: intent.note,
+      mods,
     };
   }
   const roll = rng.int(1, 20);
-  const margin = roll + bonus - target;
-  let step =
-    margin < t.margins.disaster
-      ? 0
-      : margin < 0
-        ? 1
-        : margin < t.margins.success
-          ? 2
-          : margin < t.margins.triumph
-            ? 3
-            : 4;
-  if (roll === 20) step += 1;
-  if (roll === 1) step -= 1;
-  if (intent.boldness === 'bold') step += step >= 3 ? 1 : step <= 1 ? -1 : 0;
-  if (intent.boldness === 'cautious') step = step >= 4 ? 3 : step <= 0 ? 1 : step;
-  const shift = Math.max(-1, Math.min(1, intent.shift));
-  step = Math.max(0, Math.min(4, step + shift));
+  const step = stepForRoll(roll, bonus, target, intent.boldness, t.margins);
   return {
     reply: text,
     attribute,
@@ -169,6 +274,7 @@ export function resolveBeat(
     shift,
     step,
     note: intent.note,
+    mods,
   };
 }
 
