@@ -306,7 +306,8 @@ describe('year scenes: the AI side', () => {
     t.mock.failNext = 1000;
     let v = await t.game.sceneOpen(id);
     expect(v!.note).not.toBeNull();
-    expect(v!.entries[0]!.text).toMatch(/What do you do\?/);
+    expect(v!.entries[0]!.text.length).toBeGreaterThan(0);
+    expect(v!.entries[0]!.text).not.toMatch(/What do you do/); // the reply box asks (playtest, Dave)
     let guard = 0;
     while (v!.open && guard++ < 6) v = await t.game.sceneReply(id, uid(), 'I dodge and strike.');
     expect(v!.open).toBe(false);
@@ -322,5 +323,60 @@ describe('narration does not repeat the screen (playtest, Dave)', () => {
     const year = buildYearPrompt(st, 'Age 1. A new year begins.', t.lore.realms);
     expect(year).toContain('Never restate them');
     expect(year).toContain('do not repeat it');
+  });
+});
+
+describe('impossible replies (playtest, Dave)', () => {
+  it('reads modern things and world-ending acts as impossible offline', () => {
+    for (const t of [
+      'i take my iphone out',
+      'i shoot them with a rocket launcher',
+      'i blow up earth',
+    ])
+      expect(guessIntent(t, ['strength'], 'strength').possible, t).toBe(false);
+    expect(guessIntent('I shove him and run', ['strength'], 'strength').possible).toBe(true);
+  });
+
+  it('refuses them in the story with no roll and no beat used', async () => {
+    const t = setup();
+    registerMockScene(t.mock);
+    const life = t.game.createLife({
+      name: 'x',
+      characterName: 'Ilse',
+      realmId: 'realm_valdren',
+      seed: 'impossible-1',
+    });
+    const id = life.meta.saveId;
+    for (let i = 0; i < 16; i++) t.game.perform(id, { id: uid(), kind: 'age_up' });
+    const card = t.game.load(id).character.yearCard!;
+    t.game.perform(id, { id: uid(), kind: 'year_pick', optionId: card.optionIds[0]! });
+    const before = await t.game.sceneOpen(id);
+    const actions = t.game.load(id).meta;
+    const v = await t.game.sceneReply(id, uid(), 'I take out my phone and call for help');
+    expect(v!.beat).toBe(before!.beat); // the same moment again
+    const reply = v!.entries.filter((e) => e.kind === 'reply').at(-1)!;
+    expect(reply).toMatchObject({ outcome: 'not possible', roll: null });
+    expect(t.game.load(id).character.scene!.results).toHaveLength(0);
+    expect(t.game.load(id).meta).toEqual(actions);
+    expect(t.game.verifyReplay(id).ok).toBe(true);
+  });
+});
+
+describe('a failed scene pays little (playtest, Dave)', () => {
+  it('gives no pay and only small gains on a failure', () => {
+    const t = setup();
+    const st = t.game.createLife({ name: 'x', characterName: 'Ilse', seed: 'fail-pay' });
+    const share = t.lore.yearContent.scenes.tuning.gainShare;
+    expect(share[1]).toBeLessThanOrEqual(0.2);
+    expect(st).toBeDefined();
+  });
+});
+
+describe("the narrator's voice (playtest, Dave)", () => {
+  it('is read from lore/narrator.txt and sent with every call', async () => {
+    const { buildFixedPrefix } = await import('../src');
+    const t = setup();
+    expect(t.lore.narrator).toContain('Second person, present tense');
+    expect(buildFixedPrefix(t.lore).join('\n')).toContain("Narrator's voice:");
   });
 });

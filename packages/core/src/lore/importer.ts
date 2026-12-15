@@ -3,7 +3,7 @@
  * (ruleset) and one Markdown file per entry with YAML front matter.
  * Broken entries are rejected with a clear error naming the file and field.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import {
@@ -42,6 +42,8 @@ export interface LoreBible {
   /** The year card: paths, standing, tuning and all options (D31, D32). */
   yearContent: YearContent;
   entries: Map<string, LoreEntry>;
+  /** The narrator's voice (lore/narrator.txt), sent with every AI call. Empty if missing. */
+  narrator: string;
 }
 
 export class LoreImportError extends Error {
@@ -263,6 +265,9 @@ export function importLore(dir: string): LoreBible {
     backgrounds: bgParsed.data,
     yearContent: { file: cardParsed.data, options: yearOptions, scenes: scenesParsed.data },
     entries,
+    narrator: existsSync(join(dir, 'narrator.txt'))
+      ? readFileSync(join(dir, 'narrator.txt'), 'utf8').trim()
+      : '',
   };
 }
 

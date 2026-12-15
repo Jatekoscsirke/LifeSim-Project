@@ -33,10 +33,15 @@ Section types used in each release:
 
 ### Changed
 - Balance pass (Dave approved fixes 1 to 4 and 6): path rank adds half its value to rolls; targets rise +1 every 5 years of age; fresh-start doubling only below rank 2; success and triumph grow paths x1.1 and x1.3; caps grow by 20% of the attribute; path weight per rank 0.05; repeating a main path costs -3 per recent pick; big options rest 2 to 5 years after you pick them; paid scenes, arena purses and hunt bounties pay about 25% more.
+- Scenes read like an interactive book: 2-4 paragraphs per beat with named people and dialogue, continuing the story instead of restarting it, and never ending with "What do you do?". The narrator's voice is in lore/narrator.txt for Dave to edit (D43).
+- Impossible replies (phones, rocket launchers, flying to the moon) are refused in the story, with no roll and no beat used up.
+- Repeated action lines show once with a count (×3).
 - Each scene reply shows what it was read as (the attribute tested and how bold), next to the outcome and roll, so you can see your words matter.
 - No recap of last year when a new year starts: after birth, a year begins straight with the year card (D41).
 - The AI no longer restates the year, age, health, gold, place or last year's results that the screen already shows (D41).
 - Small windows: the story scrolls and the scene controls, panels and write box stay visible above the bottom bar.
+- A failed scene pays nothing and gives only small gains.
+- Year card options no longer move or thicken their border on hover.
 - Gold, name and renown losses and failed tests from option risks are now real.
 
 ### Tests

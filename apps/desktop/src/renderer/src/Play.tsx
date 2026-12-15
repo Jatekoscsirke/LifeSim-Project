@@ -292,7 +292,7 @@ export function Play(props: {
                     )}
                   </div>
                 ) : (
-                  <Entry key={item.e.seq} e={item.e} />
+                  <Entry key={item.e.seq} e={item.e} count={item.count} />
                 ),
               )}
               {story?.source === 'plain' && (
@@ -710,7 +710,7 @@ function ChoiceCard(props: {
 }
 
 type FeedItem =
-  | { kind: 'entry'; e: EventLogEntry }
+  | { kind: 'entry'; e: EventLogEntry; count?: number }
   | { kind: 'reply'; e: EventLogEntry }
   | { kind: 'facts'; e: EventLogEntry; text: string };
 
@@ -734,6 +734,17 @@ function feedItems(log: EventLogEntry[]): FeedItem[] {
       const i = e.summary.indexOf('This year:');
       if (i >= 0) held = { kind: 'facts', e, text: e.summary.slice(i) };
     } else {
+      // The same action line again and again ("You train agility...") shows once, with a count.
+      const last = out.at(-1);
+      if (
+        e.kind === 'action' &&
+        last?.kind === 'entry' &&
+        last.e.kind === 'action' &&
+        last.e.summary === e.summary
+      ) {
+        last.count = (last.count ?? 1) + 1;
+        continue;
+      }
       out.push({ kind: 'entry', e });
       if (held && e.kind === 'scene' && e.data.beat === 'end') {
         out.push(held);
@@ -745,7 +756,7 @@ function feedItems(log: EventLogEntry[]): FeedItem[] {
   return out;
 }
 
-function Entry({ e }: { e: EventLogEntry }) {
+function Entry({ e, count }: { e: EventLogEntry; count?: number }) {
   if (e.kind === 'year')
     return (
       <div className="divider">
@@ -754,7 +765,13 @@ function Entry({ e }: { e: EventLogEntry }) {
         </span>
       </div>
     );
-  return <div className={`msg ${e.kind}`}>{e.summary}</div>;
+  const text = typeof e.data.text === 'string' ? e.data.text : e.summary;
+  return (
+    <div className={`msg ${e.kind}`}>
+      {text}
+      {count && count > 1 ? <span className="times"> ×{count}</span> : null}
+    </div>
+  );
 }
 
 function KV({ k, v }: { k: string; v: string }) {

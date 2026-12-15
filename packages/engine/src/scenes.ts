@@ -265,7 +265,8 @@ export function finishScene(
   let gold = 0;
   if (o.gains.gold) {
     const g = Math.floor(rng.int(o.gains.gold[0], o.gains.gold[1]) * boost);
-    gold += g < 0 ? g : Math.floor(g * share);
+    // Costs always apply; pay only comes with at least a mixed result (a failed contract pays nothing).
+    gold += g < 0 ? g : step >= 2 ? Math.floor(g * share) : 0;
   }
   const won = scene.results.filter((r, i) => scene.plan[i]!.fight && r.step >= 3).length;
   const sc = content.scenes;

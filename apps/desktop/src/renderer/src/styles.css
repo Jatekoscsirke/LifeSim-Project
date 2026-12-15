@@ -523,6 +523,7 @@ select:focus {
 .msg.scene {
   font-size: 18px;
   color: #efe5d2;
+  white-space: pre-line;
 }
 .msg.action {
   color: var(--quiet);
@@ -936,15 +937,15 @@ body {
   font-family: var(--body);
   cursor: pointer;
   transition:
-    transform 120ms ease,
     border-color 120ms ease,
     box-shadow 120ms ease;
 }
 .yc-option:hover:not(:disabled),
 .yc-option:focus-visible {
-  transform: translateY(-2px);
+  /* No movement and no thicker border on hover: only the colour and a soft glow
+     change, so nothing shifts (playtest, Dave). */
   border-color: var(--gold);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 14px rgba(201, 180, 138, 0.18);
   outline: none;
 }
 .yc-option:disabled {
@@ -1133,4 +1134,10 @@ body {
 .ai-model-row select {
   width: 400px;
   flex: 0 0 400px;
+}
+
+/* A repeated action line shows once with a count. */
+.msg .times {
+  font-style: normal;
+  color: var(--gold);
 }

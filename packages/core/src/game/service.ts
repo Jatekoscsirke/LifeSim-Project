@@ -313,7 +313,13 @@ export class GameService {
               roll: (e.data.roll as string) ?? null,
               check: (e.data.check as string) ?? null,
             }
-          : { kind: 'narration' as const, text: e.summary, outcome: null, roll: null, check: null },
+          : {
+              kind: 'narration' as const,
+              text: typeof e.data.text === 'string' ? e.data.text : e.summary,
+              outcome: null,
+              roll: null,
+              check: null,
+            },
       ),
       suggestions: scene
         ? ((last?.data.suggestions as string[] | undefined) ?? tpl?.suggestions ?? [])
@@ -364,6 +370,28 @@ export class GameService {
     const intent: SceneIntent = r.ok
       ? r.value
       : guessIntent(words, beat.attributes, beat.attributes[0]!);
+    // Impossible here (a phone, a rocket launcher, flying to the moon): refused in-story,
+    // with no roll and no beat used up. The player answers the same moment again.
+    if (!intent.possible) {
+      this.store.appendEvent(saveId, {
+        year: state.meta.currentYear,
+        age: state.character.age,
+        actionId: null,
+        kind: 'scene',
+        summary: words.slice(0, 600),
+        importance: 1,
+        data: {
+          job: 'scene_reply',
+          optionId: scene.optionId,
+          text: words,
+          outcome: 'not possible',
+          roll: null,
+          check: 'no roll',
+        },
+      });
+      const note = await this.narrateBeat(saveId, state, actionId, '', undefined, false, words);
+      return this.scene(saveId, r.ok ? note : (note ?? r.detail));
+    }
     const done = this.perform(saveId, { id: actionId, kind: 'scene_reply', text: words, intent });
     if (done.outcome.result === 'rejected') throw new Error(done.outcome.reason ?? 'Rejected');
     const roll = done.outcome.rolls[0];
@@ -386,9 +414,7 @@ export class GameService {
         outcome: step === null ? null : OUTCOME_STEPS[step],
         roll: roll ? `${roll.expression}: ${roll.total}` : null,
         // What the reply was read as, so the player sees their words matter.
-        check: intent.possible
-          ? `${this.lore.rules.stats.find((x) => x.key === intent.attribute)?.name ?? intent.attribute}, ${intent.boldness}`
-          : 'not possible',
+        check: `${this.lore.rules.stats.find((x) => x.key === intent.attribute)?.name ?? intent.attribute}, ${intent.boldness}`,
       },
     });
     const note = await this.narrateBeat(
@@ -428,6 +454,7 @@ export class GameService {
     facts: string,
     ended?: SceneState,
     left = false,
+    impossible: string | null = null,
   ): Promise<string | null> {
     const content = this.lore.yearContent;
     const scene = state.character.scene;
@@ -438,6 +465,17 @@ export class GameService {
     const done = !scene;
     // For the end, narrate against the scene as it stood before the last action.
     const view = scene ?? ended!;
+    // This scene's narration so far, so the story continues instead of starting over.
+    const earlier = this.store
+      .eventLog(saveId)
+      .filter(
+        (e) =>
+          e.kind === 'scene' &&
+          e.year === state.meta.currentYear &&
+          e.data.job === 'scene' &&
+          e.data.optionId === optionId,
+      )
+      .map((e) => (typeof e.data.text === 'string' ? e.data.text : e.summary));
     const r = await this.ai.run(
       'followup',
       {
@@ -450,6 +488,8 @@ export class GameService {
           this.lore.realms,
           left ? `You walk away. ${facts}` : facts,
           done,
+          earlier,
+          impossible,
         ),
         schemaName: SCENE_BEAT_SCHEMA_NAME,
         schema: SceneNarrationSchema,
@@ -459,7 +499,7 @@ export class GameService {
     const beat = scene?.plan[scene.results.length];
     const plain = done
       ? facts
-      : `${facts ? `${facts} ` : ''}${beat?.label ?? ''}${beat?.foe ? `: ${beat.foe}` : ''}. What do you do?`;
+      : `${facts ? `${facts} ` : ''}${beat?.label ?? ''}${beat?.foe ? `: ${beat.foe}` : ''}.`;
     const narration = r.ok ? r.value.narration : plain;
     this.store.appendEvent(saveId, {
       year: state.meta.currentYear,
@@ -470,6 +510,7 @@ export class GameService {
       importance: done ? 3 : 1,
       data: {
         job: 'scene',
+        text: narration,
         optionId,
         beat: scene ? scene.results.length : 'end',
         suggestions: done

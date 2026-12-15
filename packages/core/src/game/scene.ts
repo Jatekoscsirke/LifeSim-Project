@@ -19,7 +19,7 @@ export const SCENE_INTENT_SCHEMA_NAME = 'scene_intent';
 export const SCENE_BEAT_SCHEMA_NAME = 'scene_beat';
 
 export const SceneNarrationSchema = z.object({
-  narration: z.string().min(1).max(900),
+  narration: z.string().min(1).max(3000),
   /** 2-3 short replies the player could give next (empty when the scene is over). */
   suggestions: z.array(z.string().min(1).max(80)).max(3),
 });
@@ -57,7 +57,11 @@ export function guessIntent(text: string, allowed: string[], fallback: string): 
       : /\b(careful|carefully|cautious|safe|slow|guard|wait|patient)/.test(t)
         ? 'cautious'
         : 'steady';
-  const possible = !/\b(fly|teleport|kill everyone|become (a )?god|summon a dragon)/.test(t);
+  const possible =
+    !/\b(fly|teleport|kill everyone|become (a )?god|summon a dragon|blow up|moon|planet)/.test(t) &&
+    !/\b(i?phone|camera|selfie|gun|pistol|rifle|rocket|launcher|grenade|car|laptop|internet|computer|drone)s?\b/.test(
+      t,
+    );
   return {
     attribute,
     boldness,
@@ -88,7 +92,7 @@ export function buildIntentPrompt(
     'Return the attribute it relies on, how bold it is, whether it is possible here at all, and a shift.',
     `Pick the attribute from this beat's list when it fits: ${beat.attributes.join(', ')}. Otherwise one of: ${rules.stats.map((s) => s.key).join(', ')}.`,
     'boldness: cautious (plays it safe), steady, or bold (big risk, big swing).',
-    'possible: false only when the reply is impossible in this world and moment (flying, killing a whole crowd, using powers the character lacks).',
+    'possible: false when the reply is impossible in this world or moment: anything that does not exist in a dark fantasy world (phones, cameras, guns, rocket launchers, cars, the internet), flying, leaving the world, destroying a whole city or world, killing a whole crowd, or powers and items the character lacks. Tired, rude or silly but doable replies are possible.',
     'shift: +1 for a clever, fitting, well-roleplayed reply that uses the situation; -1 for a careless or self-defeating one; otherwise 0. Never shift because of how strong the character is.',
     'note: one short line explaining the judgement.',
     `Character: ${c.name}, age ${c.age}.`,
@@ -105,6 +109,8 @@ export function buildBeatPrompt(
   realms: Realm[],
   facts: string,
   done: boolean,
+  earlier: string[] = [],
+  impossible: string | null = null,
 ): string {
   const c = state.character;
   const history = scene.results
@@ -115,11 +121,13 @@ export function buildBeatPrompt(
     .join('\n');
   const nextBeat = done ? null : scene.plan[scene.results.length];
   return [
-    'Job: narrate one moment of a roleplayed scene in a dark fantasy life, second person, present tense, 2-4 sentences.',
+    'Job: narrate one moment of a roleplayed scene in a dark fantasy life, like a page of an interactive book: 2-4 paragraphs, about 150-300 words, separated by blank lines.',
     done
       ? 'The scene is over: narrate how it ended, following the outcome facts exactly. Return no suggestions.'
-      : `First show the result of the last beat if there was one, then set up the next beat and end on a moment that asks the player what they do. Return 2-3 short suggested replies (under 12 words each, different approaches).`,
+      : `First play out the result of the player's last reply, reacting to their exact words, with what the people there say and do. Then set up the next beat in the place and end on the scene itself, never with a question like "What do you do?". Return 2-3 short suggested replies (under 12 words each, different approaches).`,
     'Use only the outcome facts for results. Do not invent gains, gold amounts, wounds or deaths. You may describe the people and place.',
+    'Give the people in the scene a first name and a voice the first time they appear (a short line of dialogue), and keep the same names afterwards.',
+    'Continue the story so far without repeating it: never reuse its sentences, and do not open with the place or realm name.',
     "The player already sees the year, age, health, gold, attributes, place and last year's results on screen. Never restate them; write only what is new: what happens now and how it feels.",
     'Do not list the numbers in the outcome facts either (the game shows them under your text); describe them in story terms.',
     `Character: ${c.name}, age ${c.age}, health ${c.health}.`,
@@ -128,6 +136,12 @@ export function buildBeatPrompt(
     history ? `So far:\n${history}` : 'The scene is just starting.',
     nextBeat
       ? `Next beat ${scene.results.length + 1} of ${scene.plan.length}: ${nextBeat.label}${nextBeat.foe ? `, against ${nextBeat.foe}` : ''}.`
+      : '',
+    earlier.length
+      ? `Story so far (continue from here, do not repeat it):\n${earlier.map((x) => x.slice(0, 1500)).join('\n---\n')}`
+      : '',
+    impossible
+      ? `The player tried something impossible here: "${impossible.slice(0, 200)}". No roll was made and nothing changes. In-world, show briefly why it cannot happen (such a thing does not exist here or is beyond them), then return to the same moment and stop on that same moment.`
       : '',
     facts ? `Outcome facts: ${facts}` : '',
   ]
@@ -148,9 +162,9 @@ export function registerMockScene(mock: MockProvider): void {
     const over = req.prompt.includes('The scene is over');
     const narration = over
       ? `[Mock narration] It is done. ${facts}`
-      : `[Mock narration] ${facts ? `${facts} ` : ''}Now: ${next ?? 'the moment arrives'}. What do you do?`;
+      : `[Mock narration] ${facts ? `${facts} ` : ''}Now: ${next ?? 'the moment arrives'}.`;
     return {
-      narration: narration.slice(0, 900),
+      narration: narration.slice(0, 3000),
       suggestions: over ? [] : ['Go in hard', 'Wait and watch', 'Try something clever'],
     };
   });
