@@ -1,0 +1,174 @@
+# Year-card options, batch 2: childhood, ages 3 to 13 (drafted 2026-12-15, awaiting Dave's approval).
+# Risks are small on purpose: these are children.
+options:
+  - {
+      id: follow_a_parent,
+      name: Follow a parent at work,
+      ages: { min: 3, max: 9 },
+      where: [home],
+      paths: [craft, hearth],
+      gains: { stats: [dexterity, endurance] },
+    }
+  - {
+      id: bedtime_stories,
+      name: Listen to bedtime stories,
+      ages: { min: 3, max: 8 },
+      where: [home],
+      paths: [scholar, hearth],
+      gains: { stats: [intellect, intuition] },
+    }
+  - {
+      id: chase_animals,
+      name: Chase animals in the yard,
+      ages: { min: 3, max: 8 },
+      where: [anywhere],
+      paths: [wilds],
+      gains: { stats: [agility, perception] },
+      risk: { label: Bitten, chance: 10, health: [1, 3] },
+    }
+  - {
+      id: shrine_candles,
+      name: Light candles at the shrine,
+      ages: { min: 3, max: 9 },
+      where: [temple],
+      paths: [faith],
+      gains: { stats: [willpower, intuition] },
+    }
+  - {
+      id: make_a_friend,
+      name: Make a friend,
+      ages: { min: 3, max: 10 },
+      where: [anywhere],
+      paths: [hearth, court],
+      gains: { stats: [charisma] },
+    }
+  - {
+      id: climb_everything,
+      name: Climb everything,
+      ages: { min: 4, max: 10 },
+      where: [anywhere],
+      paths: [warrior, wanderer],
+      gains: { stats: [strength, agility] },
+      risk: { label: A bad fall, chance: 15, health: [2, 5] },
+    }
+  - {
+      id: watch_the_grownups,
+      name: Hide and watch the grown-ups,
+      ages: { min: 4, max: 10 },
+      where: [anywhere],
+      paths: [shadow, court],
+      gains: { stats: [perception, intuition] },
+    }
+  - {
+      id: wander_past_the_edge,
+      name: Wander past the village edge,
+      ages: { min: 5, max: 11 },
+      where: [anywhere],
+      paths: [wanderer, wilds],
+      gains: { stats: [endurance, perception] },
+      risk: { label: Getting lost, chance: 15, health: [1, 4] },
+    }
+  - {
+      id: stick_swords,
+      name: Play at swords with sticks,
+      ages: { min: 5, max: 11 },
+      where: [anywhere],
+      paths: [warrior],
+      gains: { stats: [strength, agility] },
+      risk: { label: Bruises, chance: 20, health: [1, 3] },
+    }
+  - {
+      id: help_in_the_kitchen,
+      name: Help in the kitchen,
+      ages: { min: 5, max: 12 },
+      where: [home, tavern],
+      paths: [hearth, trade],
+      gains: { stats: [dexterity], gold: [0, 2] },
+      risk: { label: Burns, chance: 10, health: [1, 3] },
+    }
+  - {
+      id: gather_herbs,
+      name: Gather herbs with the healer,
+      ages: { min: 6, max: 12 },
+      where: [wilds, temple, healer],
+      paths: [healer, wilds],
+      gains: { stats: [intuition, perception] },
+      risk: { label: A poisonous leaf, chance: 10, health: [1, 4] },
+    }
+  - {
+      id: watch_the_smith,
+      name: Watch the smith at work,
+      ages: { min: 6, max: 12 },
+      where: [anywhere],
+      paths: [craft],
+      gains: { stats: [dexterity, perception] },
+      risk: { label: Sparks, chance: 10, health: [1, 3] },
+    }
+  - {
+      id: trade_trinkets,
+      name: Trade trinkets with other children,
+      ages: { min: 6, max: 12 },
+      where: [anywhere],
+      paths: [trade],
+      gains: { stats: [charisma, intellect], gold: [0, 3] },
+    }
+  - {
+      id: temple_choir,
+      name: Sing in the temple choir,
+      ages: { min: 6, max: 13 },
+      where: [temple],
+      paths: [faith, court],
+      gains: { stats: [charisma, willpower] },
+    }
+  - {
+      id: stare_at_the_stars,
+      name: Stare at the stars and wonder,
+      ages: { min: 6, max: 13 },
+      where: [anywhere],
+      paths: [arcane, scholar],
+      gains: { stats: [intuition, intellect] },
+    }
+  - {
+      id: steal_sweets,
+      name: Steal sweets from the market,
+      ages: { min: 6, max: 12 },
+      where: [market, tavern],
+      paths: [shadow],
+      gains: { stats: [dexterity, agility], name: -1 },
+      risk: { label: Caught and scolded, chance: 20, health: [1, 2] },
+    }
+  - {
+      id: tend_the_animals,
+      name: Tend the family animals,
+      ages: { min: 6, max: 13 },
+      where: [home, wilds],
+      paths: [hearth, wilds],
+      gains: { stats: [endurance, vitality] },
+      risk: { label: Kicked by a mule, chance: 10, health: [1, 4] },
+    }
+  - {
+      id: spar_with_older_children,
+      name: Spar with older children,
+      ages: { min: 8, max: 13 },
+      where: [anywhere],
+      paths: [warrior, mercenary],
+      gains: { stats: [strength, endurance] },
+      risk: { label: Beaten, chance: 25, health: [2, 6] },
+    }
+  - {
+      id: run_errands,
+      name: Run errands for coin,
+      ages: { min: 8, max: 13 },
+      where: [anywhere],
+      paths: [trade, wanderer],
+      gains: { stats: [agility], gold: [1, 5] },
+    }
+  - {
+      id: hedge_witch_charm,
+      name: Learn a small charm from a hedge witch,
+      ages: { min: 9, max: 13 },
+      where: [wilds],
+      paths: [arcane, healer],
+      gains: { stats: [willpower, intuition] },
+      risk: { label: Strange side effects, chance: 10, health: [1, 4] },
+    }

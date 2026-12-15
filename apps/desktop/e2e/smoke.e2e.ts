@@ -118,8 +118,8 @@ try {
   await win.waitForSelector('[data-testid=year-card]');
   const cardOptions = await win.$$('[data-testid=year-card] .yc-option');
   check(
-    cardOptions.length >= 1,
-    `the year card opens after Age Up (${cardOptions.length} options at age 3)`,
+    cardOptions.length === 6,
+    `the year card opens after Age Up, full at age 3 (${cardOptions.length} options at age 3)`,
   );
   check(
     (await win.$$('[data-testid=year-card] .yc-option.wild')).length <= 1,

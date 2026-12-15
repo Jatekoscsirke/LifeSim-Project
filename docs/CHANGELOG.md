@@ -26,7 +26,7 @@ Section types used in each release:
 - Paths: 13 paths (Faith, Warrior, Mercenary, Scholar, Arcane, Craft, Trade, Wilds, Healer, Shadow, Court, Wanderer, Hearth) with ranks 0 to 10. Picks grow them (+2 while below rank 3), unused paths fade 1 rank every 3 years from age 12, never below half their peak. Each rank gives +10% gains and -5% risk.
 - No classes: a weight per path is read from the whole character and drives the matching (D32).
 - Standing: social rank (Outcast to Royal), memberships (Army, Clergy, Guild, Academy, Court, Underworld) and renown and name per realm. Options can need or suit them.
-- 40 options from Dave's approved first batch, in lore/year-options/, with every tuning number in lore/year-card.yaml.
+- 40 options from Dave's approved first batch and 20 childhood options (ages 3 to 13, batch 2), in lore/year-options/, with every tuning number in lore/year-card.yaml.
 - Character panel: Paths & Standing section.
 
 ## [Unreleased] — Milestone 2b: The year (step 1, new interface)

@@ -50,11 +50,11 @@ function shaped(
 }
 
 describe('year card: lore', () => {
-  it('loads the 13 paths, 6 memberships and 40 options', () => {
+  it('loads the 13 paths, 6 memberships and 60 options', () => {
     const lore = importLore(LORE_DIR);
     expect(lore.yearContent.file.paths).toHaveLength(13);
     expect(lore.yearContent.file.memberships).toHaveLength(6);
-    expect(lore.yearContent.options).toHaveLength(40);
+    expect(lore.yearContent.options).toHaveLength(60);
   });
   it('rejects an option that points at a path that does not exist', () => {
     const dir = tempDir();
@@ -102,6 +102,12 @@ describe('year card: building the card', () => {
       const o = lore.yearContent.options.find((x) => x.id === id)!;
       expect(ineligibleReason(state, lore.yearContent, o)).toBeNull();
     }
+  });
+  it('gives a child at home a full card from age 3 (childhood batch)', () => {
+    const { game, saveId } = life();
+    for (let i = 0; i < 3; i++) game.perform(saveId, { id: uid(), kind: 'age_up' });
+    const view = game.yearCard(saveId);
+    expect(view.options).toHaveLength(6);
   });
   it('builds no card for a baby, since no option fits age 1', () => {
     const { game, saveId } = life();
