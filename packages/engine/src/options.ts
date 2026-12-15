@@ -18,6 +18,8 @@ export interface YearOption {
   group: 'rest' | 'train' | 'work' | 'travel';
   label: string;
   months: number;
+  /** risky = the roll can hurt you (shown as a RISKY tag). */
+  risk: 'safe' | 'risky';
   action: OptionAction;
   /** Why it can't be chosen now, or null. */
   blocked: string | null;
@@ -65,6 +67,7 @@ export function listOptions(state: GameState, rules: Ruleset): YearOption[] {
         : action.kind === 'travel'
           ? `travel:${action.placeId}`
           : action.kind;
-    return { key, group, label, months, action, blocked };
+    const risk: YearOption['risk'] = action.kind === 'train_stat' ? 'risky' : 'safe';
+    return { key, group, label, months, risk, action, blocked };
   });
 }

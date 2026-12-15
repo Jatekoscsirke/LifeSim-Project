@@ -36,7 +36,7 @@ try {
   win.on('console', (m) => {
     if (m.type() === 'error') console.error(`console: ${m.text()}`);
   });
-  await win.waitForSelector('text=THE HOLLOW AGE');
+  await win.waitForSelector('text=HOLLOW AGE');
   check(await win.isVisible('text=Placeholder content.'), 'placeholder content banner is shown');
 
   const nodeVisible = await win.evaluate(
@@ -60,7 +60,7 @@ try {
   }
   check(await win.isVisible('text=AI: Mock (free, offline)'), 'the mock AI is the default');
   if (shots) await win.screenshot({ path: join(shots, 'm2-settings.png') });
-  await win.click('button:has-text("Settings")');
+  await win.click('button:has-text("Close")');
 
   // Character creation.
   await win.click('text=Begin a new life');
@@ -91,23 +91,24 @@ try {
     'the character is born with a bloodline',
   );
 
-  await win.click('button:has-text("Rest · 1 mo")');
+  await win.click('[data-testid="option-rest"]');
   await win.waitForSelector('[data-testid=months] >> text=11');
   check(true, 'resting uses 1 of the 12 months');
 
   const nextYear = async (age: number) => {
-    await win.click('button:has-text("Next year")');
+    await win.click('button.g-ageup');
     await win.waitForSelector(`[data-testid=age] >> text=${age}`);
   };
   for (let age = 1; age <= 3; age++) await nextYear(age);
   check(await win.isVisible('[data-testid=months] >> text=12'), 'a new year starts with 12 months');
-  await win.click('button:has-text("Train · 3 mo")');
+  await win.click('[data-testid="option-train"]');
   await win.waitForSelector('[data-testid=months] >> text=9');
   check(true, 'training opens at age 3 and uses 3 months');
 
   for (let age = 4; age <= 8; age++) await nextYear(age);
   const before = await win.textContent('[data-testid=location]');
-  await win.click('button:has-text("Travel · 1 mo")');
+  await win.click('.g-bottom button:has-text("Travel")');
+  await win.click('[data-testid="option-travel"]');
   await win.waitForFunction(
     (b) => document.querySelector('[data-testid=location]')?.textContent !== b,
     before,

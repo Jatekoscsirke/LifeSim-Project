@@ -85,7 +85,7 @@ Goal: a 15–20 minute life that feels alive.
 | Save and load | ⬜ | | |
 | Death and epitaph | ⬜ | | |
 | One starting region from the lore | ⬜ | | Owner lore needed |
-| Chat-style story feed UI with top bar, category buttons, Age up, option buttons | 🟨 | e2e | 2a: working screen. 2b step 1: restyle to Dave's mockup (crimson and gold, left menu, story centre with choice cards, character panel right, bottom bar, Age Up) |
+| Chat-style story feed UI with top bar, category buttons, Age up, option buttons | 🟨 | e2e | 2a: working screen. 2b step 1 built: Dave's mockup layout (crimson and gold, left menu, story centre with choice cards, character panel right, bottom bar, Age Up); awaiting Dave's review |
 
 ## Milestone 3 — Skills
 
