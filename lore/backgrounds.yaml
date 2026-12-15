@@ -119,7 +119,6 @@ backgrounds:
       name: 'Skyfarer',
       playstyle: 'Explorer, trader',
       benefit: 'Discounted airship travel and access to exclusive trade routes.',
-      pending: true,
     }
   - {
       id: background_beastkeeper,
