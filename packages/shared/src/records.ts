@@ -4,6 +4,7 @@
  * AI response is validated before it can become a record.
  */
 import { z } from 'zod';
+import { SceneStateSchema, StoryHookSchema } from './scenes';
 import { ConditionInstanceSchema, ConditionSchema, EffectSchema } from './effects';
 import { ActionIdSchema, IdSchema } from './ids';
 import { PathProgressSchema, YearCardStateSchema, YearPickSchema } from './yearcard';
@@ -76,6 +77,15 @@ export const CharacterSchema = BeingCoreSchema.extend({
   yearCard: YearCardStateSchema.nullable().default(null),
   /** Past year-card picks, oldest first. */
   yearPicks: z.array(YearPickSchema).default([]),
+  // --- Year scenes (D34, D36). ---
+  /** The scene this year's pick started, while it is being played. */
+  scene: SceneStateSchema.nullable().default(null),
+  /** Lasting wounds: each lowers max health (D36). */
+  wounds: z.number().int().min(0).default(0),
+  maxHealth: z.number().int().min(1).max(100).default(100),
+  arenaWins: z.number().int().min(0).default(0),
+  /** People met and legendary turns, kept for Milestone 2.5. */
+  hooks: z.array(StoryHookSchema).default([]),
 });
 export type Character = z.infer<typeof CharacterSchema>;
 

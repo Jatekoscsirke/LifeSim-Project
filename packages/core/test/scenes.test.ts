@@ -1,0 +1,308 @@
+import { cpSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { arenaTier, resolveAction, sceneStep } from '@hollow/engine';
+import { type ActionRequest, type GameState, type SceneIntent } from '@hollow/shared';
+import { guessIntent, importLore, LoreImportError, registerMockScene } from '../src';
+import { LORE_DIR, setup, tempDir, uid } from './helpers';
+
+const STEADY: Omit<SceneIntent, 'attribute'> = {
+  boldness: 'steady',
+  possible: true,
+  shift: 0,
+  note: '',
+};
+
+/** A fresh life shaped to an age and place, with one option on its card. */
+function at(age: number, optionId: string, kind: 'town' | 'capital' | 'village' = 'town') {
+  const t = setup();
+  const life = t.game.createLife({
+    name: 'x',
+    characterName: 'Ilse',
+    realmId: 'realm_valdren',
+    seed: `scene-${optionId}-${age}`,
+  });
+  const s = structuredClone(t.game.load(life.meta.saveId));
+  s.character.age = age;
+  s.character.locationId = Object.values(s.places).find(
+    (p) => p.kind === kind && p.regionId === 'realm_valdren',
+  )!.id;
+  s.character.yearCard = {
+    year: s.meta.currentYear,
+    optionIds: [optionId],
+    wildcardId: null,
+    pickedId: null,
+  };
+  const run = (st: GameState, a: ActionRequest) =>
+    resolveAction(st, a, t.lore.rules, { allowDebug: false, content: t.lore.yearContent });
+  return { ...t, s, run };
+}
+
+function reply(run: ReturnType<typeof at>['run'], s: GameState, intent: Partial<SceneIntent> = {}) {
+  const beat = s.character.scene!.plan[s.character.scene!.results.length]!;
+  return run(s, {
+    id: uid(),
+    kind: 'scene_reply',
+    text: 'I do it.',
+    intent: { ...STEADY, attribute: beat.attributes[0]!, ...intent },
+  });
+}
+
+describe('year scenes: lore', () => {
+  it('gives every one of the 60 options a template and a path impact', () => {
+    const lore = importLore(LORE_DIR);
+    const sc = lore.yearContent.scenes;
+    expect(sc.templates.map((t) => t.id)).toEqual([
+      'contest',
+      'hunt',
+      'study',
+      'work',
+      'service',
+      'journey',
+      'social',
+      'shadow',
+      'quiet',
+    ]);
+    for (const o of lore.yearContent.options) expect(sc.options[o.id]).toBeDefined();
+    expect(sc.options.take_holy_orders!.impact).toBe('defining');
+    expect(sc.options.stick_swords!.impact).toBe('trivial');
+  });
+  it('rejects a scene template that uses an unknown attribute', () => {
+    const dir = tempDir();
+    cpSync(LORE_DIR, dir, { recursive: true });
+    const f = join(dir, 'year-scenes.yaml');
+    writeFileSync(
+      f,
+      readFileSync(f, 'utf8').replace(
+        'attributes: [perception, intuition] }',
+        'attributes: [wisdom] }',
+      ),
+    );
+    expect(() => importLore(dir)).toThrow(LoreImportError);
+    expect(() => importLore(dir)).toThrow(/unknown attribute "wisdom"/);
+  });
+});
+
+describe('year scenes: beats and rolls', () => {
+  it('starts a scene on the pick, one beat at a time, and ends it after the last beat', () => {
+    const { s, run } = at(16, 'drill_with_the_watch');
+    let st = run(s, { id: uid(), kind: 'year_pick', optionId: 'drill_with_the_watch' }).state;
+    const beats = st.character.scene!.plan.length;
+    expect(beats).toBe(4); // service: duty, loyalty, crisis, recognition
+    for (let i = 0; i < beats; i++) {
+      expect(st.character.scene!.results).toHaveLength(i);
+      st = reply(run, st).state;
+    }
+    expect(st.character.scene).toBeNull();
+    expect(st.character.paths.warrior!.rank).toBeGreaterThan(0);
+  });
+  it('fails an impossible reply without a roll', () => {
+    const { s, run } = at(16, 'drill_with_the_watch');
+    const st = run(s, { id: uid(), kind: 'year_pick', optionId: 'drill_with_the_watch' }).state;
+    const r = reply(run, st, { possible: false, note: 'You cannot fly.' });
+    const res = r.state.character.scene!.results[0]!;
+    expect(res.roll).toBeNull();
+    expect(res.step).toBe(1);
+  });
+  it('lets the AI move a result by one step at most', () => {
+    const { s, run } = at(16, 'drill_with_the_watch');
+    const st = run(s, { id: uid(), kind: 'year_pick', optionId: 'drill_with_the_watch' }).state;
+    const id = uid();
+    const beat = st.character.scene!.plan[0]!;
+    const go = (shift: number) =>
+      run(st, {
+        id,
+        kind: 'scene_reply',
+        text: 'x',
+        intent: { ...STEADY, attribute: beat.attributes[0]!, shift },
+      }).state.character.scene!.results[0]!;
+    const base = go(0);
+    const up = go(1);
+    const down = go(-1);
+    expect(up.step).toBe(Math.min(4, base.step + 1));
+    expect(down.step).toBe(Math.max(0, base.step - 1));
+    expect(up.roll).toBe(base.roll); // same roll, only the judgement moved it
+  });
+  it('weighs the last beat double for the whole outcome', () => {
+    const r = (step: number) => ({
+      reply: '',
+      attribute: 'strength',
+      boldness: 'steady' as const,
+      possible: true,
+      roll: 10,
+      bonus: 0,
+      target: 10,
+      shift: 0,
+      step,
+      note: '',
+    });
+    expect(sceneStep([r(1), r(1), r(4)])).toBe(3);
+    expect(sceneStep([r(4), r(4), r(0)])).toBe(2);
+  });
+});
+
+describe('year scenes: the arena (D36)', () => {
+  it('puts a first-timer in the Pit for 3 bouts against named opponents', () => {
+    const { s, run, lore } = at(18, 'enter_the_arena', 'capital');
+    const st = run(s, { id: uid(), kind: 'year_pick', optionId: 'enter_the_arena' }).state;
+    const plan = st.character.scene!.plan;
+    expect(plan).toHaveLength(3);
+    expect(plan.every((b) => b.fight && b.foe)).toBe(true);
+    const pit = lore.yearContent.scenes.arena.tiers[0]!;
+    expect(pit.opponents).toContain(plan[0]!.foe);
+  });
+  it('moves up to the Sand (4 bouts) after 3 wins', () => {
+    const { s, run, lore } = at(18, 'enter_the_arena', 'capital');
+    s.character.arenaWins = 3;
+    expect(arenaTier(s, lore.yearContent).id).toBe('sand');
+    const st = run(s, { id: uid(), kind: 'year_pick', optionId: 'enter_the_arena' }).state;
+    expect(st.character.scene!.plan).toHaveLength(4);
+  });
+  it('counts bouts won and pays the purse', () => {
+    const { s, run } = at(18, 'enter_the_arena', 'capital');
+    s.character.stats.strength = 400; // a giant in the Pit
+    let st = run(s, { id: uid(), kind: 'year_pick', optionId: 'enter_the_arena' }).state;
+    while (st.character.scene) st = reply(run, st).state;
+    expect(st.character.arenaWins).toBeGreaterThanOrEqual(2);
+    expect(st.character.money).toBeGreaterThan(s.character.money);
+  });
+});
+
+describe('year scenes: rule sheets and penalties', () => {
+  it('never gives more than the cap, which grows with the attribute', () => {
+    for (const strength of [5, 50, 500]) {
+      const { s, run, lore } = at(18, 'tavern_brawl');
+      s.character.stats.strength = strength;
+      let st = run(s, { id: uid(), kind: 'year_pick', optionId: 'tavern_brawl' }).state;
+      while (st.character.scene) st = reply(run, st, { shift: 1 }).state;
+      const caps = lore.yearContent.scenes.templates.find((t) => t.id === 'contest')!.caps;
+      const cap = Math.ceil((caps.stats + Math.floor(0.1 * strength)) * 1.5); // legendary at most
+      expect(st.character.stats.strength! - strength).toBeLessThanOrEqual(cap);
+    }
+  });
+  it('gives no lasting wound to a child, even on a disaster', () => {
+    const { s, run } = at(9, 'spar_with_older_children', 'village');
+    s.character.stats.strength = 1;
+    s.character.stats.agility = 1;
+    let st = run(s, { id: uid(), kind: 'year_pick', optionId: 'spar_with_older_children' }).state;
+    while (st.character.scene) st = reply(run, st, { possible: false }).state;
+    expect(st.character.wounds).toBe(0);
+    expect(st.character.maxHealth).toBe(100);
+  });
+  it('can leave an adult with a lasting wound after a disaster in a fight', () => {
+    const { s, run } = at(20, 'enter_the_arena', 'capital');
+    s.character.arenaWins = 25;
+    s.character.renown = { realm_valdren: 40 }; // the Crown tier, far beyond her
+    for (const k of Object.keys(s.character.stats)) s.character.stats[k] = 1;
+    let st = run(s, { id: uid(), kind: 'year_pick', optionId: 'enter_the_arena' }).state;
+    while (st.character.scene) st = reply(run, st, { boldness: 'bold', shift: -1 }).state;
+    expect(st.character.wounds).toBe(1);
+    expect(st.character.maxHealth).toBe(95);
+    expect(st.character.health).toBeLessThanOrEqual(95);
+  });
+  it('moves trivial options far less than life-defining ones', () => {
+    const a = at(9, 'stick_swords', 'village');
+    let st = a.run(a.s, { id: uid(), kind: 'year_pick', optionId: 'stick_swords' }).state;
+    while (st.character.scene) st = reply(a.run, st).state;
+    const small = st.character.paths.warrior!.rank;
+    const b = at(20, 'swear_to_a_lord', 'capital');
+    b.s.character.renown = { realm_valdren: 25 };
+    let st2 = b.run(b.s, { id: uid(), kind: 'year_pick', optionId: 'swear_to_a_lord' }).state;
+    while (st2.character.scene) st2 = reply(b.run, st2).state;
+    expect(st2.character.paths.court!.rank).toBeGreaterThan(small * 5);
+  });
+});
+
+describe('year scenes: walking away', () => {
+  it('ends early at no better than mixed', () => {
+    const { s, run } = at(18, 'enter_the_arena', 'capital');
+    s.character.stats.strength = 400;
+    let st = run(s, { id: uid(), kind: 'year_pick', optionId: 'enter_the_arena' }).state;
+    st = reply(run, st).state;
+    const r = run(st, { id: uid(), kind: 'scene_leave' });
+    expect(r.state.character.scene).toBeNull();
+    expect(r.outcome.plainSummary).toMatch(/left early, (disaster|failure|mixed)/);
+  });
+  it('gives nothing when you walk away before it begins', () => {
+    const { s, run } = at(18, 'copy_texts', 'capital');
+    const st = run(s, { id: uid(), kind: 'year_pick', optionId: 'copy_texts' }).state;
+    const r = run(st, { id: uid(), kind: 'scene_leave' });
+    expect(r.outcome.plainSummary).toMatch(/walk away before it begins/);
+    expect(r.state.character.stats).toEqual(st.character.stats);
+  });
+  it('closes an unfinished scene at Age Up', () => {
+    const { s, run } = at(18, 'copy_texts', 'capital');
+    let st = run(s, { id: uid(), kind: 'year_pick', optionId: 'copy_texts' }).state;
+    st = reply(run, st).state;
+    const r = run(st, { id: uid(), kind: 'age_up' });
+    expect(r.state.character.scene).toBeNull();
+    expect(r.outcome.plainSummary).toMatch(/left early.*Age 19/);
+  });
+});
+
+describe('year scenes: the AI side', () => {
+  it('reads intent from plain words', () => {
+    const i = guessIntent(
+      'I wait carefully, then dodge his swing',
+      ['strength', 'agility'],
+      'strength',
+    );
+    expect(i.attribute).toBe('agility');
+    expect(i.boldness).toBe('cautious');
+    expect(guessIntent('I fly over the walls', [], 'strength').possible).toBe(false);
+    expect(guessIntent('I charge in, all in!', [], 'strength').boldness).toBe('bold');
+  });
+  it('plays a scene end to end through the service, narrated and replayable', async () => {
+    const t = setup();
+    registerMockScene(t.mock);
+    const life = t.game.createLife({
+      name: 'x',
+      characterName: 'Ilse',
+      realmId: 'realm_valdren',
+      seed: 'svc-1',
+    });
+    const id = life.meta.saveId;
+    for (let i = 0; i < 16; i++) t.game.perform(id, { id: uid(), kind: 'age_up' });
+    const card = t.game.load(id).character.yearCard!;
+    t.game.perform(id, { id: uid(), kind: 'year_pick', optionId: card.optionIds[0]! });
+    let v = await t.game.sceneOpen(id);
+    expect(v!.open).toBe(true);
+    expect(v!.entries).toHaveLength(1);
+    expect(v!.entries[0]!.text).toMatch(/Mock narration/);
+    expect(v!.suggestions.length).toBeGreaterThanOrEqual(2);
+    // Opening twice narrates once.
+    expect((await t.game.sceneOpen(id))!.entries).toHaveLength(1);
+    let guard = 0;
+    while (v!.open && guard++ < 6)
+      v = await t.game.sceneReply(id, uid(), 'I watch closely, then act.');
+    expect(v!.open).toBe(false);
+    const replies = v!.entries.filter((e) => e.kind === 'reply');
+    expect(replies.length).toBeGreaterThanOrEqual(2);
+    expect(replies[0]!.outcome).toMatch(/disaster|failure|mixed|success|triumph/);
+    expect(replies[0]!.roll).toMatch(/1d20/);
+    expect(v!.entries.at(-1)!.text).toMatch(/It is done/);
+    expect(t.game.verifyReplay(id).ok).toBe(true);
+  });
+  it('still plays when the AI is down, from keywords and plain text', async () => {
+    const t = setup();
+    const life = t.game.createLife({
+      name: 'x',
+      characterName: 'Ilse',
+      realmId: 'realm_valdren',
+      seed: 'svc-2',
+    });
+    const id = life.meta.saveId;
+    for (let i = 0; i < 16; i++) t.game.perform(id, { id: uid(), kind: 'age_up' });
+    const card = t.game.load(id).character.yearCard!;
+    t.game.perform(id, { id: uid(), kind: 'year_pick', optionId: card.optionIds[0]! });
+    t.mock.failNext = 1000;
+    let v = await t.game.sceneOpen(id);
+    expect(v!.note).not.toBeNull();
+    expect(v!.entries[0]!.text).toMatch(/What do you do\?/);
+    let guard = 0;
+    while (v!.open && guard++ < 6) v = await t.game.sceneReply(id, uid(), 'I dodge and strike.');
+    expect(v!.open).toBe(false);
+    expect(v!.entries.at(-1)!.text).toMatch(/^.*This year: /);
+    expect(t.game.verifyReplay(id).ok).toBe(true);
+  });
+});

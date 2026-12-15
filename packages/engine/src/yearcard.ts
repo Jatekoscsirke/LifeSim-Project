@@ -230,11 +230,14 @@ export function growPath(
   amount: number,
   age: number,
   content: YearContent,
+  /** Use the amount as given (scenes apply their own fresh-start rule). */
+  exact = false,
 ): { before: number; after: number } {
   const g = content.file.tuning.growth;
   const cur = paths[pathId] ?? { rank: 0, peak: 0, lastGrownAge: null };
-  const step = amount === g.main && cur.rank < g.freshStartBelow ? g.freshStartGrowth : amount;
-  const rank = Math.min(content.file.tuning.maxRank, cur.rank + step);
+  const step =
+    !exact && amount === g.main && cur.rank < g.freshStartBelow ? g.freshStartGrowth : amount;
+  const rank = Math.min(content.file.tuning.maxRank, Math.round((cur.rank + step) * 100) / 100);
   paths[pathId] = { rank, peak: Math.max(cur.peak, rank), lastGrownAge: age };
   return { before: cur.rank, after: rank };
 }

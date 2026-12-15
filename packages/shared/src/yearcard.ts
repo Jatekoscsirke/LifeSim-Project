@@ -5,6 +5,7 @@
  * Every name and number in those files is Dave's to decide (D18).
  */
 import { z } from 'zod';
+import type { SceneFile } from './scenes';
 
 const Key = z
   .string()
@@ -174,6 +175,8 @@ export const YearOptionFileSchema = z.object({ options: z.array(YearOptionDefSch
 export interface YearContent {
   file: YearCardFile;
   options: YearOptionDef[];
+  /** Year scenes (D34): templates, rule sheets, arena, quarry. */
+  scenes: SceneFile;
 }
 
 // --- Character-side records (stored on the character, D31) -----------------

@@ -24,7 +24,11 @@ import {
 } from '@hollow/engine';
 import {
   ActionRequestSchema,
+  OUTCOME_STEPS,
   Rng,
+  SceneIntentSchema,
+  type SceneIntent,
+  type SceneState,
   type ActionOutcome,
   type YearOptionDef,
   type GameState,
@@ -35,9 +39,14 @@ import { buildFixedPrefix } from '../ai/prefix';
 import type { SaveStore } from '../db/store';
 import type { LoreBible } from '../lore/importer';
 import {
-  buildPickPrompt,
-  PICK_STORY_SCHEMA_NAME,
-  PickStorySchema,
+  buildBeatPrompt,
+  buildIntentPrompt,
+  guessIntent,
+  SCENE_BEAT_SCHEMA_NAME,
+  SCENE_INTENT_SCHEMA_NAME,
+  SceneNarrationSchema,
+} from './scene';
+import {
   buildYearPrompt,
   plainYearSummary,
   YEAR_STORY_SCHEMA_NAME,
@@ -80,10 +89,28 @@ export interface YearCardOptionView {
   reasons: string[];
 }
 
-export interface PickStoryView {
-  actionId: string;
-  story: string;
-  source: 'provider' | 'recorded' | 'stored' | 'plain';
+export interface SceneEntryView {
+  kind: 'narration' | 'reply';
+  text: string;
+  /** For replies: the beat's result word and the roll, e.g. "success" and "1d20+7 vs 12: 19". */
+  outcome: string | null;
+  roll: string | null;
+}
+
+export interface SceneView {
+  year: number;
+  optionId: string;
+  optionName: string;
+  templateName: string;
+  open: boolean;
+  /** Beat being played (1-based) and the number of beats. */
+  beat: number;
+  beats: number;
+  beatLabel: string | null;
+  foe: string | null;
+  entries: SceneEntryView[];
+  suggestions: string[];
+  /** Set when the AI was unavailable and plain text was used. */
   note: string | null;
 }
 
@@ -235,59 +262,211 @@ export class GameService {
     return { year, age, story: r.value.story, mood: r.value.mood, source: r.source, note: null };
   }
 
-  /**
-   * Narration of this year's pick (year card). Narrated once and stored as a
-   * scene linked to the pick; never fails, falling back to the plain facts.
-   */
-  async pickStory(saveId: string): Promise<PickStoryView | null> {
+  // --- Year scenes (D34) ----------------------------------------------------
+
+  /** This year's scene, open or finished, ready to show. Null when there is none. */
+  scene(saveId: string, note: string | null = null): SceneView | null {
     const state = this.store.loadState(saveId);
+    const c = state.character;
     const year = state.meta.currentYear;
-    const pickedId =
-      state.character.yearCard?.year === year ? state.character.yearCard.pickedId : null;
-    if (!pickedId) return null;
-    const pickAction = [...this.store.listActions(saveId)]
-      .reverse()
-      .find((a) => a.kind === 'year_pick');
-    if (!pickAction) return null;
-    const log = this.store.eventLog(saveId);
-    const stored = log.find((e) => e.kind === 'scene' && e.data.pickActionId === pickAction.id);
-    if (stored)
-      return { actionId: pickAction.id, story: stored.summary, source: 'stored', note: null };
-    const factsEntry = log.find((e) => e.actionId === pickAction.id && e.kind === 'action');
-    const facts = factsEntry?.summary ?? '';
-    const o = this.lore.yearContent.options.find((x) => x.id === pickedId);
-    const pathName = (id: string) =>
-      this.lore.yearContent.file.paths.find((p) => p.id === id)?.name ?? id;
+    const log = this.store
+      .eventLog(saveId)
+      .filter(
+        (e) =>
+          e.year === year &&
+          e.kind === 'scene' &&
+          (e.data.job === 'scene' || e.data.job === 'scene_reply'),
+      );
+    const optionId = c.scene?.optionId ?? (log[0]?.data.optionId as string | undefined);
+    if (!optionId) return null;
+    const content = this.lore.yearContent;
+    const o = content.options.find((x) => x.id === optionId);
+    const m = content.scenes.options[optionId];
+    const tpl = content.scenes.templates.find((t) => t.id === m?.template);
+    const scene = c.scene;
+    const beat = scene ? scene.plan[scene.results.length] : undefined;
+    const last = [...log].reverse().find((e) => e.data.job === 'scene');
+    return {
+      year,
+      optionId,
+      optionName: o?.name ?? optionId,
+      templateName: tpl?.name ?? '',
+      open: !!scene,
+      beat: scene ? scene.results.length + 1 : 0,
+      beats: scene ? scene.plan.length : 0,
+      beatLabel: beat?.label ?? null,
+      foe: beat?.foe ?? null,
+      entries: log.map((e) =>
+        e.data.job === 'scene_reply'
+          ? {
+              kind: 'reply' as const,
+              text: String(e.data.text ?? ''),
+              outcome: (e.data.outcome as string) ?? null,
+              roll: (e.data.roll as string) ?? null,
+            }
+          : { kind: 'narration' as const, text: e.summary, outcome: null, roll: null },
+      ),
+      suggestions: scene
+        ? ((last?.data.suggestions as string[] | undefined) ?? tpl?.suggestions ?? [])
+        : [],
+      note,
+    };
+  }
+
+  /** Narrates the opening of this year's scene, once. Call after the pick. */
+  async sceneOpen(saveId: string): Promise<SceneView | null> {
+    const state = this.store.loadState(saveId);
+    const scene = state.character.scene;
+    if (!scene) return this.scene(saveId);
+    const year = state.meta.currentYear;
+    const has = this.store
+      .eventLog(saveId)
+      .some((e) => e.year === year && e.kind === 'scene' && e.data.job === 'scene');
+    if (has) return this.scene(saveId);
+    const pick = [...this.store.listActions(saveId)].reverse().find((a) => a.kind === 'year_pick');
+    const facts =
+      this.store.eventLog(saveId).find((e) => e.actionId === pick?.id && e.kind === 'action')
+        ?.summary ?? '';
+    const note = await this.narrateBeat(saveId, state, pick?.id ?? randomUUID(), facts);
+    return this.scene(saveId, note);
+  }
+
+  /** One reply in the scene: the AI reads the intent, the engine rolls, the AI narrates. */
+  async sceneReply(saveId: string, actionId: string, text: string): Promise<SceneView | null> {
+    const words = text.trim().slice(0, 600);
+    if (!words) throw new Error('Write what you do.');
+    if (this.store.getAction(actionId)) return this.scene(saveId);
+    const state = this.store.loadState(saveId);
+    const scene = state.character.scene;
+    if (!scene) return this.scene(saveId);
+    const content = this.lore.yearContent;
+    const o = content.options.find((x) => x.id === scene.optionId);
+    const beat = scene.plan[scene.results.length]!;
+    const r = await this.ai.run(
+      'intent',
+      {
+        cachedPrefix: buildFixedPrefix(this.lore),
+        prompt: buildIntentPrompt(state, scene, o?.name ?? scene.optionId, this.lore.rules, words),
+        schemaName: SCENE_INTENT_SCHEMA_NAME,
+        schema: SceneIntentSchema,
+      },
+      { saveId, actionId, costLimitUsd: state.meta.costLimitUsd },
+    );
+    const intent: SceneIntent = r.ok
+      ? r.value
+      : guessIntent(words, beat.attributes, beat.attributes[0]!);
+    const done = this.perform(saveId, { id: actionId, kind: 'scene_reply', text: words, intent });
+    if (done.outcome.result === 'rejected') throw new Error(done.outcome.reason ?? 'Rejected');
+    const roll = done.outcome.rolls[0];
+    const res =
+      done.state.character.scene?.results.at(-1) ??
+      // The scene just ended: the last result is in the stored action's outcome.
+      null;
+    const step = res?.step ?? stepFromSummary(done.outcome.plainSummary);
+    this.store.appendEvent(saveId, {
+      year: state.meta.currentYear,
+      age: state.character.age,
+      actionId: null,
+      kind: 'scene',
+      summary: words.slice(0, 600),
+      importance: 1,
+      data: {
+        job: 'scene_reply',
+        optionId: scene.optionId,
+        text: words,
+        outcome: step === null ? null : OUTCOME_STEPS[step],
+        roll: roll ? `${roll.expression}: ${roll.total}` : null,
+      },
+    });
+    const note = await this.narrateBeat(
+      saveId,
+      done.state,
+      actionId,
+      done.outcome.plainSummary,
+      scene,
+    );
+    return this.scene(saveId, r.ok ? note : (note ?? r.detail));
+  }
+
+  /** Walk away from the scene: it ends with what was done so far. */
+  async sceneLeave(saveId: string, actionId: string): Promise<SceneView | null> {
+    if (this.store.getAction(actionId)) return this.scene(saveId);
+    const state = this.store.loadState(saveId);
+    const scene = state.character.scene;
+    if (!scene) return this.scene(saveId);
+    const done = this.perform(saveId, { id: actionId, kind: 'scene_leave' });
+    if (done.outcome.result === 'rejected') throw new Error(done.outcome.reason ?? 'Rejected');
+    const note = await this.narrateBeat(
+      saveId,
+      done.state,
+      actionId,
+      done.outcome.plainSummary,
+      scene,
+      true,
+    );
+    return this.scene(saveId, note);
+  }
+
+  /** Narrates the current beat (or the end) and stores it. Returns a note when plain text was used. */
+  private async narrateBeat(
+    saveId: string,
+    state: GameState,
+    actionId: string,
+    facts: string,
+    ended?: SceneState,
+    left = false,
+  ): Promise<string | null> {
+    const content = this.lore.yearContent;
+    const scene = state.character.scene;
+    const optionId = scene?.optionId ?? ended!.optionId;
+    const o = content.options.find((x) => x.id === optionId);
+    const m = content.scenes.options[optionId]!;
+    const tpl = content.scenes.templates.find((t) => t.id === m.template)!;
+    const done = !scene;
+    // For the end, narrate against the scene as it stood before the last action.
+    const view = scene ?? ended!;
     const r = await this.ai.run(
       'followup',
       {
         cachedPrefix: buildFixedPrefix(this.lore),
-        prompt: buildPickPrompt(
+        prompt: buildBeatPrompt(
           state,
-          {
-            name: o?.name ?? pickedId,
-            description: o?.description ?? '',
-            paths: (o?.paths ?? []).map(pathName),
-          },
-          facts,
+          view,
+          o?.name ?? optionId,
+          tpl,
           this.lore.realms,
+          left ? `You walk away. ${facts}` : facts,
+          done,
         ),
-        schemaName: PICK_STORY_SCHEMA_NAME,
-        schema: PickStorySchema,
+        schemaName: SCENE_BEAT_SCHEMA_NAME,
+        schema: SceneNarrationSchema,
       },
-      { saveId, actionId: pickAction.id, costLimitUsd: state.meta.costLimitUsd },
+      { saveId, actionId, costLimitUsd: state.meta.costLimitUsd },
     );
-    if (!r.ok) return { actionId: pickAction.id, story: facts, source: 'plain', note: r.detail };
+    const beat = scene?.plan[scene.results.length];
+    const plain = done
+      ? facts
+      : `${facts ? `${facts} ` : ''}${beat?.label ?? ''}${beat?.foe ? `: ${beat.foe}` : ''}. What do you do?`;
+    const narration = r.ok ? r.value.narration : plain;
     this.store.appendEvent(saveId, {
-      year,
+      year: state.meta.currentYear,
       age: state.character.age,
       actionId: null,
       kind: 'scene',
-      summary: r.value.story.slice(0, 600),
-      importance: 3,
-      data: { job: 'pick', pickActionId: pickAction.id },
+      summary: narration.slice(0, 600),
+      importance: done ? 3 : 1,
+      data: {
+        job: 'scene',
+        optionId,
+        beat: scene ? scene.results.length : 'end',
+        suggestions: done
+          ? []
+          : r.ok && r.value.suggestions.length
+            ? r.value.suggestions
+            : tpl.suggestions,
+      },
     });
-    return { actionId: pickAction.id, story: r.value.story, source: r.source, note: null };
+    return r.ok ? null : r.detail;
   }
 
   /** This year's card and the character's paths and standing, ready to show. */
@@ -347,7 +526,7 @@ export class GameService {
           .map((p) => ({
             id: p.id,
             name: p.name,
-            rank: Math.floor(c.paths[p.id]?.rank ?? 0),
+            rank: Math.round((c.paths[p.id]?.rank ?? 0) * 10) / 10,
             weight: weights[p.id] ?? 0,
           }))
           .sort((a, b) => b.weight - a.weight || a.name.localeCompare(b.name)),
@@ -447,4 +626,10 @@ export class GameService {
   eventLog(saveId: string) {
     return this.store.eventLog(saveId);
   }
+}
+
+/** The scene's result word from an outcome summary ("... success."), for the last beat. */
+function stepFromSummary(summary: string): number | null {
+  const m = /^[^:]*: (disaster|failure|mixed|success|triumph)\./.exec(summary);
+  return m ? OUTCOME_STEPS.indexOf(m[1] as (typeof OUTCOME_STEPS)[number]) : null;
 }

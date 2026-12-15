@@ -19,7 +19,7 @@ import {
   OpenAiCompatibleProvider,
   openAiOptions,
   REAL_PROVIDERS,
-  registerMockPickStory,
+  registerMockScene,
   registerMockStory,
   SaveStore,
   type AiProvider,
@@ -60,7 +60,7 @@ interface Runtime {
 function buildGame(store: SaveStore, lore: LoreBible, settings: Settings): GameService {
   const mock = new MockProvider();
   registerMockStory(mock);
-  registerMockPickStory(mock);
+  registerMockScene(mock);
   const providers = new Map<string, AiProvider>([['mock', mock]]);
   let config = mockConfig();
   const mode = settings.aiMode;
@@ -171,7 +171,16 @@ function registerIpc(rt: Runtime): void {
     options: (saveId: unknown) => rt.game.options(SaveId.parse(saveId)),
     yearStory: (saveId: unknown) => rt.game.yearStory(SaveId.parse(saveId)),
     yearCard: (saveId: unknown) => rt.game.yearCard(SaveId.parse(saveId)),
-    pickStory: (saveId: unknown) => rt.game.pickStory(SaveId.parse(saveId)),
+    scene: (saveId: unknown) => rt.game.scene(SaveId.parse(saveId)),
+    sceneOpen: (saveId: unknown) => rt.game.sceneOpen(SaveId.parse(saveId)),
+    sceneReply: (saveId: unknown, actionId: unknown, text: unknown) =>
+      rt.game.sceneReply(
+        SaveId.parse(saveId),
+        z.uuid().parse(actionId),
+        z.string().min(1).max(600).parse(text),
+      ),
+    sceneLeave: (saveId: unknown, actionId: unknown) =>
+      rt.game.sceneLeave(SaveId.parse(saveId), z.uuid().parse(actionId)),
     cost: (saveId: unknown) => {
       const id = SaveId.parse(saveId);
       return { ...rt.game.cost(id), limitUsd: rt.game.load(id).meta.costLimitUsd };

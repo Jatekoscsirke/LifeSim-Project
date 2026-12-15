@@ -7,3 +7,4 @@ export * from './ruleset';
 export * from './state';
 export * from './world';
 export * from './yearcard';
+export * from './scenes';

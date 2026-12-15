@@ -16,6 +16,8 @@ import {
   type Realm,
   type Ruleset,
   type SettlementTables,
+  SceneFileSchema,
+  type SceneFile,
   YearCardFileSchema,
   YearOptionFileSchema,
   type YearContent,
@@ -163,6 +165,14 @@ export function importLore(dir: string): LoreBible {
   if (cardParsed.success) {
     problems.push(...checkYearContent(cardParsed.data, yearOptions, rulesParsed.data?.stats));
   }
+  const scenesParsed = SceneFileSchema.safeParse(
+    readYaml(join(dir, 'year-scenes.yaml'), problems, dir),
+  );
+  if (!scenesParsed.success) problems.push(...zodProblems('year-scenes.yaml', scenesParsed.error));
+  else if (cardParsed.success)
+    problems.push(
+      ...checkScenes(scenesParsed.data, cardParsed.data, yearOptions, rulesParsed.data?.stats),
+    );
 
   const entries = new Map<string, LoreEntry>();
   for (const path of listMarkdown(dir)) {
@@ -239,7 +249,8 @@ export function importLore(dir: string): LoreBible {
     !tablesParsed.success ||
     !bloodParsed.success ||
     !bgParsed.success ||
-    !cardParsed.success
+    !cardParsed.success ||
+    !scenesParsed.success
   ) {
     throw new LoreImportError(problems);
   }
@@ -250,7 +261,7 @@ export function importLore(dir: string): LoreBible {
     settlements: tablesParsed.data,
     bloodlines: bloodParsed.data,
     backgrounds: bgParsed.data,
-    yearContent: { file: cardParsed.data, options: yearOptions },
+    yearContent: { file: cardParsed.data, options: yearOptions, scenes: scenesParsed.data },
     entries,
   };
 }
@@ -299,5 +310,40 @@ function checkYearContent(
       if (m && !members.has(m)) out.push(`${at}: unknown membership "${m}"`);
     if (o.ages.max !== null && o.ages.max < o.ages.min) out.push(`${at}: ages max is below min`);
   }
+  return out;
+}
+
+function checkScenes(
+  scenes: SceneFile,
+  file: YearContent['file'],
+  options: YearOptionDef[],
+  stats: { key: string }[] | undefined,
+): string[] {
+  const out: string[] = [];
+  const statKeys = new Set((stats ?? []).map((s) => s.key));
+  const templates = new Set<string>();
+  for (const t of scenes.templates) {
+    if (templates.has(t.id)) out.push(`year-scenes.yaml: duplicate template "${t.id}"`);
+    templates.add(t.id);
+    for (const b of t.beats)
+      for (const a of b.attributes)
+        if (statKeys.size && !statKeys.has(a))
+          out.push(`year-scenes.yaml: template ${t.id} uses unknown attribute "${a}"`);
+  }
+  const optionIds = new Set(options.map((o) => o.id));
+  for (const o of options)
+    if (!scenes.options[o.id]) out.push(`year-scenes.yaml: option ${o.id} has no template`);
+  for (const [id, m] of Object.entries(scenes.options)) {
+    if (!optionIds.has(id)) out.push(`year-scenes.yaml: unknown option "${id}"`);
+    if (!templates.has(m.template))
+      out.push(`year-scenes.yaml: option ${id} uses unknown template "${m.template}"`);
+  }
+  for (const id of [...scenes.arena.optionIds, ...scenes.hunt.optionIds])
+    if (!optionIds.has(id)) out.push(`year-scenes.yaml: unknown option "${id}"`);
+  const kinds = new Set(Object.keys(file.facilities));
+  for (const q of scenes.hunt.quarry)
+    for (const w of q.where)
+      if (!kinds.has(w))
+        out.push(`year-scenes.yaml: quarry ${q.id} uses unknown place kind "${w}"`);
   return out;
 }

@@ -8,9 +8,10 @@ import {
   pathRank,
   pathWeights,
   resolveAction,
+  resolveBeat,
 } from '@hollow/engine';
-import { Rng, type GameState } from '@hollow/shared';
-import { importLore, LoreImportError, registerMockPickStory } from '../src';
+import { Rng, type GameState, type Ruleset, type YearContent } from '@hollow/shared';
+import { importLore, LoreImportError } from '../src';
 import { LORE_DIR, setup, tempDir, uid } from './helpers';
 
 function life(seed = 'card-1') {
@@ -47,6 +48,36 @@ function shaped(
   s.character.memberships = opts.memberships ?? {};
   if (opts.socialRank) s.character.socialRank = opts.socialRank;
   return s;
+}
+
+const STEADY = { boldness: 'steady' as const, possible: true, shift: 0, note: '' };
+let idn = 0;
+function fixedId(): string {
+  idn += 1;
+  return `00000000-0000-4000-b000-${idn.toString().padStart(12, '0')}`;
+}
+
+/** Picks an option and plays its scene to the end with steady replies on the first attribute. */
+function pickAndPlay(s: GameState, optionId: string, rules: Ruleset, content: YearContent) {
+  let st = resolveAction(s, { id: fixedId(), kind: 'year_pick', optionId }, rules, {
+    allowDebug: false,
+    content,
+  }).state;
+  while (st.character.scene) {
+    const beat = st.character.scene.plan[st.character.scene.results.length]!;
+    st = resolveAction(
+      st,
+      {
+        id: fixedId(),
+        kind: 'scene_reply',
+        text: 'I do my best.',
+        intent: { ...STEADY, attribute: beat.attributes[0]! },
+      },
+      rules,
+      { allowDebug: false, content },
+    ).state;
+  }
+  return st;
 }
 
 describe('year card: lore', () => {
@@ -138,7 +169,7 @@ describe('year card: building the card', () => {
 });
 
 describe('year card: the pick', () => {
-  it('is free, grows paths (fresh start +2), and can be made once a year', () => {
+  it('is free, starts the scene, and can be made once a year', () => {
     const { game, saveId } = life();
     for (let i = 0; i < 14; i++) game.perform(saveId, { id: uid(), kind: 'age_up' });
     const card = game.load(saveId).character.yearCard!;
@@ -149,9 +180,7 @@ describe('year card: the pick', () => {
     expect(r.state.meta.monthsLeft).toBe(12);
     expect(r.state.character.yearCard!.pickedId).toBe(pick);
     expect(r.state.character.yearPicks.at(-1)).toEqual({ age: 14, optionId: pick });
-    const { lore } = setup();
-    const o = lore.yearContent.options.find((x) => x.id === pick)!;
-    expect(r.state.character.paths[o.paths[0]!]!.rank).toBeGreaterThanOrEqual(2);
+    expect(r.state.character.scene?.optionId).toBe(pick);
     const again = game.perform(saveId, {
       id: uid(),
       kind: 'year_pick',
@@ -169,11 +198,11 @@ describe('year card: the pick', () => {
     const r = game.perform(saveId, { id: uid(), kind: 'year_pick', optionId: off.id });
     expect(r.outcome.result).toBe('rejected');
   });
-  it('a higher path rank gives bigger gains', () => {
+  it('a higher path rank gives better results in its scenes', () => {
     const { game, lore, saveId } = life();
     const base = game.load(saveId);
     const content = lore.yearContent;
-    const run = (rank: number) => {
+    const mean = (rank: number) => {
       const s = shaped(base, { age: 20, kind: 'town', paths: { faith: rank } });
       s.character.yearCard = {
         year: s.meta.currentYear,
@@ -181,27 +210,59 @@ describe('year card: the pick', () => {
         wildcardId: null,
         pickedId: null,
       };
-      const r = resolveAction(
+      const started = resolveAction(
         s,
         {
-          id: '00000000-0000-4000-a000-00000000beef',
+          id: '00000000-0000-4000-b000-0000000000f0',
           kind: 'year_pick',
           optionId: 'serve_at_the_temple',
         },
         lore.rules,
         { allowDebug: false, content },
-      );
-      return r.state.character.stats.willpower! - s.character.stats.willpower!;
+      ).state;
+      const scene = started.character.scene!;
+      let total = 0;
+      for (let i = 0; i < 60; i++)
+        total += resolveBeat(
+          started,
+          content,
+          lore.rules,
+          scene,
+          'I stand my post.',
+          { ...STEADY, attribute: 'willpower' },
+          Rng.stream('beats', 'x', String(i)),
+        ).step;
+      return total / 60;
     };
-    expect(run(10)).toBeGreaterThan(run(0));
+    expect(mean(10)).toBeGreaterThan(mean(0) + 0.5);
   });
-  it('replays exactly, picks included', () => {
+  it('replays exactly, picks and scenes included', () => {
     const { game, saveId } = life();
     for (let i = 0; i < 18; i++) {
       game.perform(saveId, { id: uid(), kind: 'age_up' });
       const card = game.load(saveId).character.yearCard;
-      if (card)
-        game.perform(saveId, { id: uid(), kind: 'year_pick', optionId: card.optionIds[0]! });
+      if (!card) continue;
+      game.perform(saveId, { id: uid(), kind: 'year_pick', optionId: card.optionIds[0]! });
+      // Play some scenes to the end, leave some halfway, leave the rest open for Age Up.
+      let st = game.load(saveId);
+      while (st.character.scene && i % 3 !== 2) {
+        const beat = st.character.scene.plan[st.character.scene.results.length]!;
+        game.perform(saveId, {
+          id: uid(),
+          kind: 'scene_reply',
+          text: 'I watch, then strike.',
+          intent: {
+            ...STEADY,
+            attribute: beat.attributes[0]!,
+            boldness: i % 2 ? 'bold' : 'steady',
+          },
+        });
+        st = game.load(saveId);
+        if (i % 3 === 1 && st.character.scene) {
+          game.perform(saveId, { id: uid(), kind: 'scene_leave' });
+          st = game.load(saveId);
+        }
+      }
     }
     expect(game.verifyReplay(saveId).ok).toBe(true);
   });
@@ -235,93 +296,31 @@ describe('year card: changing direction (mercenary to priest)', () => {
       wildcardId: 'temples_counsel',
       pickedId: null,
     };
-    s = resolveAction(
-      s,
-      {
-        id: '00000000-0000-4000-a000-0000000000a1',
-        kind: 'year_pick',
-        optionId: 'temples_counsel',
-      },
-      lore.rules,
-      { allowDebug: false, content },
-    ).state;
-    expect(pathRank(s, 'faith')).toBe(2);
+    s = pickAndPlay(s, 'temples_counsel', lore.rules, content);
+    expect(s.character.paths.faith!.rank).toBeGreaterThan(0);
     const faithOptions = (card: string[]) =>
       card.filter((id) => content.options.find((o) => o.id === id)!.paths.includes('faith'));
     let shown = 0;
-    for (let year = 0; year < 3; year++) {
-      s = resolveAction(
-        s,
-        { id: `00000000-0000-4000-a000-0000000001${year}0`, kind: 'age_up' },
-        lore.rules,
-        { allowDebug: false, content },
-      ).state;
+    let years = 0;
+    const orders = content.options.find((o) => o.id === 'take_holy_orders')!;
+    while (ineligibleReason(s, content, orders) !== null && years < 10) {
+      s = resolveAction(s, { id: fixedId(), kind: 'age_up' }, lore.rules, {
+        allowDebug: false,
+        content,
+      }).state;
       const card = s.character.yearCard!.optionIds;
       const faith = faithOptions(card);
       shown += faith.length;
       expect(faith.length).toBeGreaterThan(0);
-      s = resolveAction(
-        s,
-        {
-          id: `00000000-0000-4000-a000-0000000002${year}0`,
-          kind: 'year_pick',
-          optionId: faith[0]!,
-        },
-        lore.rules,
-        { allowDebug: false, content },
-      ).state;
+      s = pickAndPlay(s, faith[0]!, lore.rules, content);
+      years += 1;
     }
-    expect(shown).toBeGreaterThanOrEqual(3);
-    expect(pathRank(s, 'faith')).toBeGreaterThanOrEqual(5);
-    const orders = content.options.find((o) => o.id === 'take_holy_orders')!;
+    // Turning to faith takes years of choices, not one lucky pick (D34 path impact).
+    expect(years).toBeGreaterThanOrEqual(3);
+    expect(years).toBeLessThan(10);
+    expect(shown).toBeGreaterThanOrEqual(years);
     expect(ineligibleReason(s, content, orders)).toBeNull();
     // The past stays: mercenary has faded a little, not vanished.
     expect(pathRank(s, 'mercenary')).toBeGreaterThanOrEqual(4);
-  });
-});
-
-describe('year card: the narrated outcome', () => {
-  it('narrates the pick once from its facts, then returns the stored text', async () => {
-    const t = setup();
-    registerMockPickStory(t.mock);
-    const s = t.game.createLife({
-      name: 'x',
-      characterName: 'Ilse',
-      realmId: 'realm_valdren',
-      seed: 'n1',
-    });
-    const id = s.meta.saveId;
-    for (let i = 0; i < 12; i++) t.game.perform(id, { id: uid(), kind: 'age_up' });
-    expect(await t.game.pickStory(id)).toBeNull(); // nothing picked yet
-    const card = t.game.load(id).character.yearCard!;
-    const pickId = uid();
-    t.game.perform(id, { id: pickId, kind: 'year_pick', optionId: card.optionIds[0]! });
-    const first = await t.game.pickStory(id);
-    expect(first!.actionId).toBe(pickId);
-    expect(first!.source).not.toBe('plain');
-    expect(first!.story).toMatch(/Mock narration/);
-    const again = await t.game.pickStory(id);
-    expect(again!.source).toBe('stored');
-    expect(again!.story).toBe(first!.story.slice(0, 600));
-    const scene = t.game.eventLog(id).find((e) => e.data.pickActionId === pickId);
-    expect(scene?.kind).toBe('scene');
-    expect(t.game.verifyReplay(id).ok).toBe(true);
-  });
-  it('falls back to the plain facts when the AI fails', async () => {
-    const t = setup();
-    const s = t.game.createLife({
-      name: 'x',
-      characterName: 'Ilse',
-      realmId: 'realm_valdren',
-      seed: 'n2',
-    });
-    const id = s.meta.saveId;
-    for (let i = 0; i < 12; i++) t.game.perform(id, { id: uid(), kind: 'age_up' });
-    const card = t.game.load(id).character.yearCard!;
-    t.game.perform(id, { id: uid(), kind: 'year_pick', optionId: card.optionIds[0]! });
-    t.mock.failNext = 10;
-    const r = await t.game.pickStory(id);
-    expect(r!.source).toBe('plain');
-    expect(r!.story).toMatch(/^This year: /);
   });
 });

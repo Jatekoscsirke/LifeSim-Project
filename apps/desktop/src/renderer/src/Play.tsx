@@ -10,6 +10,7 @@ import type {
   CostSummary,
   YearCardView,
   CreationInfo,
+  SceneView,
   YearOptionView,
   YearStoryView,
 } from '../../shared/api';
@@ -27,7 +28,7 @@ const MENU: { id: View | null; icon: string; label: string; later?: string }[] =
   { id: 'character', icon: 'person', label: 'Character' },
   { id: null, icon: 'bag', label: 'Inventory', later: 'Milestone 4' },
   { id: null, icon: 'compass', label: 'Skills & Magic', later: 'Milestone 3' },
-  { id: null, icon: 'people', label: 'Relationships', later: 'Milestone 2c' },
+  { id: null, icon: 'people', label: 'Relationships', later: 'Milestone 2.5' },
   { id: null, icon: 'star', label: 'Discoveries', later: 'Milestone 5' },
   { id: null, icon: 'banner', label: 'Factions', later: 'Milestone 7' },
   { id: 'log', icon: 'scroll', label: 'Life Log' },
@@ -55,17 +56,22 @@ export function Play(props: {
   const [replay, setReplay] = useState('');
   const [card, setCard] = useState<YearCardView | null>(null);
   const [cardOpen, setCardOpen] = useState(false);
+  const [scene, setScene] = useState<SceneView | null>(null);
+  const [reply, setReply] = useState('');
+  const [ageWarn, setAgeWarn] = useState<string | null>(null);
   const feedEnd = useRef<HTMLDivElement>(null);
 
   const refresh = useCallback(async () => {
-    const [s, l, o, c, yc] = await Promise.all([
+    const [s, l, o, c, yc, sc] = await Promise.all([
       api.load(saveId),
       api.eventLog(saveId),
       api.options(saveId),
       api.cost(saveId),
       api.yearCard(saveId),
+      api.scene(saveId),
     ]);
     setCard(yc);
+    setScene(sc);
     setState(s);
     setLog(l);
     setOptions(o);
@@ -74,6 +80,8 @@ export function Play(props: {
 
   const narrate = useCallback(async () => {
     setStory(await api.yearStory(saveId));
+    // A scene left open when the game was closed gets its opening narrated now.
+    await api.sceneOpen(saveId);
     await refresh();
   }, [saveId, refresh]);
 
@@ -96,7 +104,8 @@ export function Play(props: {
       } else await refresh();
       if (action.kind === 'year_pick' && r.outcome.result !== 'rejected') {
         setCardOpen(false);
-        await api.pickStory(saveId);
+        setReply('');
+        await api.sceneOpen(saveId);
         await refresh();
       }
     } catch (err) {
@@ -104,6 +113,44 @@ export function Play(props: {
     } finally {
       setBusy(false);
     }
+  };
+
+  /** One reply in the year's scene: the AI reads it, the engine rolls, the story moves on. */
+  const say = async (text: string) => {
+    const words = text.trim();
+    if (!words || busy) return;
+    setBusy(true);
+    try {
+      const v = await api.sceneReply(saveId, crypto.randomUUID(), words);
+      setReply('');
+      if (v?.note) props.onError(`The narrator is unavailable (${v.note}); playing on plain text.`);
+      await refresh();
+    } catch (err) {
+      props.onError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const leaveScene = async () => {
+    setBusy(true);
+    try {
+      await api.sceneLeave(saveId, crypto.randomUUID());
+      await refresh();
+    } catch (err) {
+      props.onError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  /** Age Up, with a warning first when this year's choice or scene is unfinished (fix 5). */
+  const ageUp = () => {
+    if (state?.character.scene)
+      setAgeWarn(
+        "Your scene this year isn't finished. If you age up now, it ends as if you walked away.",
+      );
+    else if (card?.hasCard && !card.pickedId)
+      setAgeWarn("You haven't chosen this year's path. If you age up now, the choice is lost.");
+    else void act({ kind: 'age_up' });
   };
 
   const groups = useMemo(() => {
@@ -229,12 +276,19 @@ export function Play(props: {
             </div>
             <div className="feed" data-testid="feed">
               {feedItems(log).map((item) =>
-                item.kind === 'pick' ? (
-                  <div key={item.facts.seq} className="pick" data-testid="pick-story">
-                    {item.story && <div className="msg scene">{item.story.summary}</div>}
-                    <div className="pick-facts">
-                      <Icon name="star" size={13} /> {item.facts.summary}
-                    </div>
+                item.kind === 'facts' ? (
+                  <div key={item.e.seq} className="pick-facts" data-testid="pick-facts">
+                    <Icon name="star" size={13} /> {item.text}
+                  </div>
+                ) : item.kind === 'reply' ? (
+                  <div key={item.e.seq} className="msg player" data-testid="scene-reply">
+                    <span>{String(item.e.data.text ?? '')}</span>
+                    {typeof item.e.data.outcome === 'string' && (
+                      <small className={`outcome ${item.e.data.outcome}`}>
+                        {item.e.data.outcome}
+                        {typeof item.e.data.roll === 'string' && <> · {item.e.data.roll}</>}
+                      </small>
+                    )}
                   </div>
                 ) : (
                   <Entry key={item.e.seq} e={item.e} />
@@ -327,15 +381,70 @@ export function Play(props: {
                 </div>
               </div>
             )}
-            <div className="write">
+            {scene?.open && (
+              <div className="scene-bar" data-testid="scene-bar">
+                <span>
+                  <b>{scene.optionName}</b> · {scene.beatLabel}
+                  {scene.foe && <> · against {scene.foe}</>}
+                  <small>
+                    {' '}
+                    ({scene.beat} of {scene.beats})
+                  </small>
+                </span>
+                <div className="suggestions">
+                  {scene.suggestions.map((t) => (
+                    <button
+                      key={t}
+                      className="suggestion"
+                      data-testid="scene-suggestion"
+                      disabled={busy}
+                      onClick={() => void say(t)}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                  <button
+                    className="link"
+                    data-testid="scene-leave"
+                    disabled={busy}
+                    onClick={() => void leaveScene()}
+                  >
+                    Walk away
+                  </button>
+                </div>
+              </div>
+            )}
+            <form
+              className={`write ${scene?.open ? 'live' : ''}`}
+              onSubmit={(e) => {
+                e.preventDefault();
+                void say(reply);
+              }}
+            >
               <Icon name="pen" />
               <input
-                disabled
+                disabled={!scene?.open || busy}
                 aria-label="Write your own action"
-                placeholder="Write your own action… (arrives in 2b)"
+                data-testid="scene-input"
+                maxLength={600}
+                value={reply}
+                onChange={(e) => setReply(e.target.value)}
+                placeholder={
+                  scene?.open
+                    ? 'What do you do? Say it in your own words…'
+                    : "Choose this year's path to start its scene"
+                }
               />
-              <Icon name="send" />
-            </div>
+              <button
+                type="submit"
+                className="icon-button"
+                aria-label="Send"
+                data-testid="scene-send"
+                disabled={!scene?.open || busy || !reply.trim()}
+              >
+                <Icon name="send" />
+              </button>
+            </form>
           </>
         )}
 
@@ -467,7 +576,7 @@ export function Play(props: {
             setTab(tab === 'travel' ? null : 'travel');
           }}
         />
-        <BottomTab icon="people" label="Relationships" later="Milestone 2c" />
+        <BottomTab icon="people" label="Relationships" later="Milestone 2.5" />
         <BottomTab
           icon="swords"
           label="Actions"
@@ -481,14 +590,40 @@ export function Play(props: {
         <BottomTab icon="compass" label="Skills" later="Milestone 3" />
       </footer>
 
-      <button
-        className="g-ageup"
-        disabled={busy || !c.alive}
-        onClick={() => void act({ kind: 'age_up' })}
-      >
+      <button className="g-ageup" disabled={busy || !c.alive} data-testid="age-up" onClick={ageUp}>
         <Icon name="hourglass" size={30} />
         <span>AGE UP</span>
       </button>
+
+      {ageWarn && (
+        <div className="yc-backdrop" role="dialog" aria-modal="true">
+          <div className="frame warn-box" data-testid="age-warning">
+            <p>{ageWarn}</p>
+            <div className="warn-actions">
+              <button
+                className="primary"
+                data-testid="age-warning-back"
+                onClick={() => {
+                  setAgeWarn(null);
+                  if (card?.hasCard && !card.pickedId && !state.character.scene) setCardOpen(true);
+                }}
+              >
+                Go back
+              </button>
+              <button
+                className="ghost"
+                data-testid="age-warning-confirm"
+                onClick={() => {
+                  setAgeWarn(null);
+                  void act({ kind: 'age_up' });
+                }}
+              >
+                Age up anyway
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {cardOpen && card?.hasCard && !card.pickedId && (
         <YearCard
@@ -575,21 +710,37 @@ function ChoiceCard(props: {
 
 type FeedItem =
   | { kind: 'entry'; e: EventLogEntry }
-  | { kind: 'pick'; facts: EventLogEntry; story: EventLogEntry | undefined };
+  | { kind: 'reply'; e: EventLogEntry }
+  | { kind: 'facts'; e: EventLogEntry; text: string };
 
-/** Groups each year pick with its narration, so the story comes first and the facts under it. */
+/**
+ * The story feed: scene narration as story, the player's replies as their own
+ * lines with the result, and the year's facts under a star. Beat-by-beat engine
+ * lines are hidden, since the narration already tells them.
+ */
 function feedItems(log: EventLogEntry[]): FeedItem[] {
-  const stories = new Map<string, EventLogEntry>();
-  for (const e of log)
-    if (e.kind === 'scene' && typeof e.data.pickActionId === 'string')
-      stories.set(e.data.pickActionId, e);
   const out: FeedItem[] = [];
+  // The scene's closing facts are logged before the closing narration; show them after it.
+  let held: FeedItem | null = null;
   for (const e of log) {
-    if (e.kind === 'scene' && typeof e.data.pickActionId === 'string') continue;
-    if (e.kind === 'action' && e.data.kind === 'year_pick' && e.actionId)
-      out.push({ kind: 'pick', facts: e, story: stories.get(e.actionId) });
-    else out.push({ kind: 'entry', e });
+    if (e.kind === 'scene' && e.data.job === 'scene_reply') out.push({ kind: 'reply', e });
+    else if (e.kind === 'action' && e.data.kind === 'year_pick')
+      out.push({ kind: 'facts', e, text: e.summary });
+    else if (
+      e.kind === 'action' &&
+      (e.data.kind === 'scene_reply' || e.data.kind === 'scene_leave')
+    ) {
+      const i = e.summary.indexOf('This year:');
+      if (i >= 0) held = { kind: 'facts', e, text: e.summary.slice(i) };
+    } else {
+      out.push({ kind: 'entry', e });
+      if (held && e.kind === 'scene' && e.data.beat === 'end') {
+        out.push(held);
+        held = null;
+      }
+    }
   }
+  if (held) out.push(held);
   return out;
 }
 

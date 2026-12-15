@@ -1,0 +1,199 @@
+/**
+ * Year scenes (D34, D36): a year-card pick starts a short roleplayed scene.
+ * Content lives in lore/year-scenes.yaml (templates, rule sheets, arena tiers,
+ * hunt quarry, option -> template and path impact). Every name and number in
+ * it is Dave's to decide (D18).
+ *
+ * The engine owns every number: the AI only reads the player's intent
+ * (attribute, boldness, possible) and may shift a beat's result by one step.
+ */
+import { z } from 'zod';
+
+const Key = z
+  .string()
+  .min(1)
+  .max(40)
+  .regex(/^[a-z][a-z0-9_]*$/, 'use lowercase letters, digits and _');
+
+/** Outcome steps, worst first. Index = step number (0-4). */
+export const OUTCOME_STEPS = ['disaster', 'failure', 'mixed', 'success', 'triumph'] as const;
+export type OutcomeStep = (typeof OUTCOME_STEPS)[number];
+
+export const SceneBeatDefSchema = z.object({
+  label: z.string().min(1).max(60),
+  /** Attribute keys this beat checks; the first is the default. */
+  attributes: z.array(z.string().min(1)).min(1).max(4),
+  /** A fight: a single check until Milestone 4 combat replaces it (D35). */
+  fight: z.boolean().default(false),
+  /** Extra difficulty for this beat. */
+  difficulty: z.number().int().default(0),
+});
+export type SceneBeatDef = z.infer<typeof SceneBeatDefSchema>;
+
+/** The rule sheet: the most a scene can give or take, before growth (D34). */
+export const SceneCapsSchema = z.object({
+  stats: z.number().int().min(0),
+  gold: z.number().int().min(0),
+  renown: z.number().int().min(0),
+  name: z.number().int().min(0),
+  /** Most health lost, as a share of max health (0-100). */
+  healthPct: z.number().int().min(0).max(100),
+  goldLoss: z.number().int().min(0),
+  nameLoss: z.number().int().min(0),
+});
+export type SceneCaps = z.infer<typeof SceneCapsSchema>;
+
+export const SceneTemplateSchema = z.object({
+  id: Key,
+  name: z.string().min(1).max(40),
+  beats: z.array(SceneBeatDefSchema).min(1).max(5),
+  caps: SceneCapsSchema,
+  /** Roles a person met in this scene can have (story hooks for Milestone 2.5). */
+  roles: z.array(z.string().min(1).max(40)).min(1),
+  /** Plain suggested replies, used when the AI is unavailable. Placeholders. */
+  suggestions: z.array(z.string().min(1).max(80)).min(2).max(3),
+});
+export type SceneTemplate = z.infer<typeof SceneTemplateSchema>;
+
+export const ArenaTierSchema = z.object({
+  id: Key,
+  name: z.string().min(1).max(40),
+  minWins: z.number().int().min(0),
+  minRenown: z.number().int().min(0),
+  bouts: z.number().int().min(1).max(5),
+  purse: z.number().int().min(0),
+  difficulty: z.number().int(),
+  opponents: z.array(z.string().min(1).max(60)).min(1),
+});
+export type ArenaTier = z.infer<typeof ArenaTierSchema>;
+
+export const QuarrySchema = z.object({
+  id: Key,
+  name: z.string().min(1).max(60),
+  /** Settlement kinds where it can be found (from year-card.yaml facilities). */
+  where: z.array(z.string().min(1)).min(1),
+  danger: z.number().int().min(0).max(10),
+  minAge: z.number().int().min(0).default(0),
+  gold: z.number().int().min(0),
+  renown: z.number().int().min(0).default(0),
+});
+export type Quarry = z.infer<typeof QuarrySchema>;
+
+export const SceneTuningSchema = z.object({
+  /** Base target number for a check, before beat and opponent difficulty. */
+  baseDifficulty: z.number().int(),
+  /** Children's scenes are easier by this much. */
+  childEase: z.number().int().min(0),
+  childAgeBelow: z.number().int().min(0),
+  /** Under childAgeBelow every penalty cap is multiplied by this. */
+  childPenaltyShare: z.number().min(0).max(1),
+  /** Attribute caps grow by this share of the attribute's current value. */
+  capShareOfAttribute: z.number().min(0),
+  /** Gold caps grow per social step and per main-path rank. */
+  goldPerSocialStep: z.number().min(0),
+  goldPerRank: z.number().min(0),
+  /** Renown and name caps grow by this per main-path rank. */
+  repPerRank: z.number().min(0),
+  /** Margin thresholds: below disaster -> disaster, below 0 -> failure, ... */
+  margins: z.object({
+    disaster: z.number().int(),
+    success: z.number().int(),
+    triumph: z.number().int(),
+  }),
+  /** Multiplies stat and gold gains, by outcome step (5 values). */
+  gainShare: z.array(z.number().min(0)).length(5),
+  /** Multiplies path impact, by outcome step (5 values). */
+  impactShare: z.array(z.number().min(0)).length(5),
+  /** Path impact doubles while the main path is below this rank. */
+  freshStartBelow: z.number().min(0),
+  woundFromAge: z.number().int().min(0),
+  woundMaxHealthPct: z.number().int().min(0).max(50),
+  /** Max health never drops below this. */
+  minMaxHealth: z.number().int().min(1).max(100),
+  legendaryChance: z.number().min(0).max(1),
+  personChance: z.number().min(0).max(1),
+});
+export type SceneTuning = z.infer<typeof SceneTuningSchema>;
+
+export const PATH_IMPACT = {
+  trivial: 0.1,
+  light: 0.25,
+  normal: 0.5,
+  serious: 1,
+  defining: 2,
+} as const;
+export const PathImpactSchema = z.enum(['trivial', 'light', 'normal', 'serious', 'defining']);
+
+export const SceneFileSchema = z.object({
+  templates: z.array(SceneTemplateSchema).min(1),
+  /** Option id -> its template and path impact (D34, D36). */
+  options: z.record(z.string(), z.object({ template: Key, impact: PathImpactSchema })),
+  arena: z.object({
+    optionIds: z.array(z.string()).default([]),
+    tiers: z.array(ArenaTierSchema).min(1),
+  }),
+  hunt: z.object({
+    optionIds: z.array(z.string()).default([]),
+    quarry: z.array(QuarrySchema).min(1),
+  }),
+  tuning: SceneTuningSchema,
+});
+export type SceneFile = z.infer<typeof SceneFileSchema>;
+
+// --- Save state ----------------------------------------------------------------
+
+export const SceneBeatPlanSchema = z.object({
+  label: z.string(),
+  attributes: z.array(z.string()),
+  fight: z.boolean(),
+  difficulty: z.number().int(),
+  /** Arena opponent or hunt quarry, when there is one. */
+  foe: z.string().nullable(),
+});
+export type SceneBeatPlan = z.infer<typeof SceneBeatPlanSchema>;
+
+export const SceneBeatResultSchema = z.object({
+  reply: z.string().max(600),
+  attribute: z.string(),
+  boldness: z.enum(['cautious', 'steady', 'bold']),
+  possible: z.boolean(),
+  roll: z.number().int().nullable(),
+  bonus: z.number().int(),
+  target: z.number().int(),
+  shift: z.number().int().min(-1).max(1),
+  step: z.number().int().min(0).max(4),
+  note: z.string().max(200),
+});
+export type SceneBeatResult = z.infer<typeof SceneBeatResultSchema>;
+
+export const SceneStateSchema = z.object({
+  optionId: z.string(),
+  templateId: z.string(),
+  year: z.number().int(),
+  plan: z.array(SceneBeatPlanSchema).min(1),
+  results: z.array(SceneBeatResultSchema),
+  /** Arena tier id or hunt quarry id, for the story. */
+  setting: z.string().nullable(),
+});
+export type SceneState = z.infer<typeof SceneStateSchema>;
+
+export const StoryHookSchema = z.object({
+  year: z.number().int(),
+  age: z.number().int(),
+  optionId: z.string(),
+  role: z.string(),
+  legendary: z.boolean().default(false),
+});
+export type StoryHook = z.infer<typeof StoryHookSchema>;
+
+/** What the AI reads from a free-text reply (D34). The engine rolls with it. */
+export const SceneIntentSchema = z.object({
+  attribute: z.string().min(1).max(40),
+  boldness: z.enum(['cautious', 'steady', 'bold']),
+  /** False when the reply is impossible in the scene (it fails without a roll). */
+  possible: z.boolean(),
+  /** The AI's judgement of the roleplay: one step worse, none, or one better. */
+  shift: z.number().int().min(-1).max(1),
+  note: z.string().max(200),
+});
+export type SceneIntent = z.infer<typeof SceneIntentSchema>;

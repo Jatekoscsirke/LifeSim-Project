@@ -65,10 +65,25 @@ export interface YearCardOptionView {
   reasons: string[];
 }
 
-export interface PickStoryView {
-  actionId: string;
-  story: string;
-  source: 'provider' | 'recorded' | 'stored' | 'plain';
+export interface SceneEntryView {
+  kind: 'narration' | 'reply';
+  text: string;
+  outcome: string | null;
+  roll: string | null;
+}
+
+export interface SceneView {
+  year: number;
+  optionId: string;
+  optionName: string;
+  templateName: string;
+  open: boolean;
+  beat: number;
+  beats: number;
+  beatLabel: string | null;
+  foe: string | null;
+  entries: SceneEntryView[];
+  suggestions: string[];
   note: string | null;
 }
 
@@ -114,7 +129,10 @@ export interface HollowApi {
   options(saveId: string): Promise<YearOptionView[]>;
   yearStory(saveId: string): Promise<YearStoryView>;
   yearCard(saveId: string): Promise<YearCardView>;
-  pickStory(saveId: string): Promise<PickStoryView | null>;
+  scene(saveId: string): Promise<SceneView | null>;
+  sceneOpen(saveId: string): Promise<SceneView | null>;
+  sceneReply(saveId: string, actionId: string, text: string): Promise<SceneView | null>;
+  sceneLeave(saveId: string, actionId: string): Promise<SceneView | null>;
   eventLog(saveId: string): Promise<EventLogEntry[]>;
   cost(saveId: string): Promise<CostSummary>;
   verifyReplay(saveId: string): Promise<{ ok: boolean; actions: number }>;
@@ -133,7 +151,10 @@ export const CHANNELS = [
   'options',
   'yearStory',
   'yearCard',
-  'pickStory',
+  'scene',
+  'sceneOpen',
+  'sceneReply',
+  'sceneLeave',
   'eventLog',
   'cost',
   'verifyReplay',
