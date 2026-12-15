@@ -43,6 +43,7 @@ Every creative, lore or architectural decision goes here with its date and who m
 | D35 | 2026-12-15 | Fights inside year scenes (arena bouts, ambushes, duels) switch to the turn-based combat screen once Milestone 4 builds it; the fight's result feeds back into the scene. Until then each fight is one check, marked for the swap. | Dave | M2b, M4 | |
 | D36 | 2026-12-15 | Year scenes content batch approved: 9 templates with rule sheets; caps grow (+10% of the attribute's value, tune later); path impact for all 60 options as listed; arena 3 bouts at Pit, 4 at Sand, 5 from Blood; arena tiers and hunt quarry as placeholders; lasting wounds from age 12 on a disaster (-5% max health each). | Dave | M2b | |
 | D37 | 2026-12-15 | NPCs and relationships get their own Milestone 2.5, split into 6 steps (records, family, relationships, memory, living world, hooks and People tab). NPC and relationship items move there from Milestone 2. Design goes to Dave for review before anything is built. | Dave | M2.5 | |
+| D38 | 2026-12-15 | CI (tests and the Windows build) runs only when a push changes code or lore. Pushes that change only docs or Markdown files skip it. CI can still be started by hand from the Actions tab. | Dave | CI | |
 
 ## Defaults (owner can change)
 
