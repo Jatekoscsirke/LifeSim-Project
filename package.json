@@ -19,7 +19,8 @@
     "build": "pnpm --filter @hollow/desktop build",
     "dist:win": "pnpm --filter @hollow/desktop dist:win",
     "e2e": "pnpm --filter @hollow/desktop build && pnpm --filter @hollow/desktop e2e",
-    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm lore:check"
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm lore:check",
+    "balance": "tsx packages/core/src/sim/balance.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
