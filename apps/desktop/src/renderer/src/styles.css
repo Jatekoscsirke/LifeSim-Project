@@ -798,3 +798,32 @@ body {
 ::-webkit-scrollbar-button {
   display: none;
 }
+
+/* Bottom-tab panel: opens above the write box only when a tab is chosen,
+   so the story stays clean the rest of the time. */
+.tab-panel {
+  border: 1px solid var(--gold-dim);
+  background: linear-gradient(180deg, #151116, #0d0b0e);
+  padding: 8px 12px 12px;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5);
+}
+.tab-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-family: var(--display, 'Cormorant Garamond', serif);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-size: 14px;
+}
+.tab-panel-head button {
+  background: none;
+  border: none;
+  color: var(--gold);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+}

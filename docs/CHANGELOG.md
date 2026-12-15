@@ -25,6 +25,7 @@ Section types used in each release:
 - New interface in Dave's crimson-and-gold style, based on his mockup and texture atlas: three-column layout with a left menu, a top bar (age, year, health, gold, location, months used), the story in the centre with choice cards (safe/risky, months, Do it), a character panel on the right with the ten attributes, bottom tabs and a large Age Up button.
 - Serif fonts (Cormorant Garamond for headings, EB Garamond for text), bundled with the app so it works offline.
 - Title, new-life and settings screens restyled to match.
+- The story panel stays clean: Rest, Work, Train and Travel open from the Actions and Travel tabs at the bottom, in a panel that closes again.
 - Menu entries for systems that come later (inventory, skills and magic, relationships, discoveries, factions) are shown but disabled.
 
 ## [Unreleased] — Milestone 2: Life loop (part 1)

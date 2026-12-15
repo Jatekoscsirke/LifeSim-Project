@@ -19,6 +19,14 @@ Source: handover v0.2, "Milestones and acceptance checks". Build in order. A mil
 
 ---
 
+## How each step is done (D29)
+
+1. **Plan.** A short written plan of the step. Dave approves it before any code.
+2. **Creative content.** Anything creative (names, traits, activities, places, values) goes to Dave first. Dave decides.
+3. **Build and test.** One pull request per step, with unit and end-to-end tests.
+4. **Windows build and playtest checklist.** A downloadable build plus a short list of what to try.
+5. **Approval and merge.** Dave approves, then the pull request is merged. Only then does the next step start.
+
 ## Milestone overview
 
 | # | Milestone | Status | Started | Built | Owner playtest | Approved | Notes |
@@ -85,7 +93,7 @@ Goal: a 15–20 minute life that feels alive.
 | Save and load | ⬜ | | |
 | Death and epitaph | ⬜ | | |
 | One starting region from the lore | ⬜ | | Owner lore needed |
-| Chat-style story feed UI with top bar, category buttons, Age up, option buttons | 🟨 | e2e | 2a: working screen. 2b step 1 built: Dave's mockup layout (crimson and gold, left menu, story centre with choice cards, character panel right, bottom bar, Age Up); awaiting Dave's review |
+| Chat-style story feed UI with top bar, category buttons, Age up, option buttons | 🟨 | e2e | 2a: working screen. 2b step 1 built: Dave's mockup layout (crimson and gold, left menu, clean story centre, actions and travel in bottom-tab panels, character panel right, Age Up); awaiting Dave's playtest. Next step: the year card (plan first) |
 
 ## Milestone 3 — Skills
 

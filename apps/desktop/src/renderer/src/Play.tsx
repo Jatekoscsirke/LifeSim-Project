@@ -47,7 +47,7 @@ export function Play(props: {
   const [cost, setCost] = useState<CostSummary | null>(null);
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<View>('chronicle');
-  const [tab, setTab] = useState<Tab>('actions');
+  const [tab, setTab] = useState<Tab | null>(null);
   const [trainKey, setTrainKey] = useState('');
   const [travelKey, setTravelKey] = useState('');
   const [replay, setReplay] = useState('');
@@ -218,72 +218,82 @@ export function Play(props: {
               <div ref={feedEnd} />
             </div>
 
-            <div className="choices">
-              {tab === 'actions' && (
-                <>
-                  {[...groups.rest, ...groups.work].map((o) => (
+            {tab && (
+              <div className="tab-panel" data-testid={`panel-${tab}`}>
+                <div className="tab-panel-head">
+                  <span>{tab === 'actions' ? 'Actions' : 'Travel'}</span>
+                  <button aria-label="Close" onClick={() => setTab(null)}>
+                    ×
+                  </button>
+                </div>
+                <div className="choices">
+                  {tab === 'actions' && (
+                    <>
+                      {[...groups.rest, ...groups.work].map((o) => (
+                        <ChoiceCard
+                          key={o.key}
+                          o={o}
+                          icon={o.group === 'rest' ? 'rest' : 'hammer'}
+                          testid={`option-${o.key}`}
+                          busy={busy}
+                          onPick={act}
+                        />
+                      ))}
+                      {train && (
+                        <ChoiceCard
+                          o={train}
+                          icon={train.key.split(':')[1] ?? 'strength'}
+                          testid="option-train"
+                          busy={busy}
+                          onPick={act}
+                          label={
+                            <select
+                              aria-label="Attribute to train"
+                              value={train.key}
+                              onClick={(e) => e.stopPropagation()}
+                              onChange={(e) => setTrainKey(e.target.value)}
+                            >
+                              {groups.train.map((o) => (
+                                <option key={o.key} value={o.key}>
+                                  {o.label}
+                                </option>
+                              ))}
+                            </select>
+                          }
+                        />
+                      )}
+                    </>
+                  )}
+                  {tab === 'travel' && travel && (
                     <ChoiceCard
-                      key={o.key}
-                      o={o}
-                      icon={o.group === 'rest' ? 'rest' : 'hammer'}
-                      testid={`option-${o.key}`}
+                      o={travel}
+                      icon="map"
+                      testid="option-travel"
                       busy={busy}
                       onPick={act}
-                    />
-                  ))}
-                  {train && (
-                    <ChoiceCard
-                      o={train}
-                      icon={train.key.split(':')[1] ?? 'strength'}
-                      testid="option-train"
-                      busy={busy}
-                      onPick={act}
+                      wide
                       label={
                         <select
-                          aria-label="Attribute to train"
-                          value={train.key}
+                          aria-label="Destination"
+                          value={travel.key}
                           onClick={(e) => e.stopPropagation()}
-                          onChange={(e) => setTrainKey(e.target.value)}
+                          onChange={(e) => setTravelKey(e.target.value)}
                         >
-                          {groups.train.map((o) => (
-                            <option key={o.key} value={o.key}>
-                              {o.label}
-                            </option>
-                          ))}
+                          {groups.travel.map((o) => {
+                            const p = state.places[(o.action.placeId as string) ?? ''];
+                            return (
+                              <option key={o.key} value={o.key}>
+                                {p ? `${p.name} (${p.kind}, ${realmName(p.regionId)})` : o.label}
+                              </option>
+                            );
+                          })}
                         </select>
                       }
                     />
                   )}
-                </>
-              )}
-              {tab === 'travel' && travel && (
-                <ChoiceCard
-                  o={travel}
-                  icon="map"
-                  testid="option-travel"
-                  busy={busy}
-                  onPick={act}
-                  wide
-                  label={
-                    <select
-                      aria-label="Destination"
-                      value={travel.key}
-                      onClick={(e) => e.stopPropagation()}
-                      onChange={(e) => setTravelKey(e.target.value)}
-                    >
-                      {groups.travel.map((o) => {
-                        const p = state.places[(o.action.placeId as string) ?? ''];
-                        return (
-                          <option key={o.key} value={o.key}>
-                            {p ? `${p.name} (${p.kind}, ${realmName(p.regionId)})` : o.label}
-                          </option>
-                        );
-                      })}
-                    </select>
-                  }
-                />
-              )}
-            </div>
+                </div>
+              </div>
+            )}
             <div className="write">
               <Icon name="pen" />
               <input
@@ -418,7 +428,7 @@ export function Play(props: {
           active={tab === 'travel'}
           onClick={() => {
             setView('chronicle');
-            setTab('travel');
+            setTab(tab === 'travel' ? null : 'travel');
           }}
         />
         <BottomTab icon="people" label="Relationships" later="Milestone 2c" />
@@ -428,7 +438,7 @@ export function Play(props: {
           active={tab === 'actions'}
           onClick={() => {
             setView('chronicle');
-            setTab('actions');
+            setTab(tab === 'actions' ? null : 'actions');
           }}
         />
         <BottomTab icon="bag" label="Inventory" later="Milestone 4" />

@@ -85,6 +85,13 @@ try {
     await win.isVisible('[data-testid=location] >> text=Valdren'),
     'born in a village of the chosen realm',
   );
+  check(
+    !(await win.isVisible('[data-testid="option-rest"]')),
+    'the story panel starts clean, with no action cards',
+  );
+  await win.click('.g-bottom button:has-text("Actions")');
+  await win.waitForSelector('[data-testid="panel-actions"]');
+  check(true, 'the Actions tab opens the action panel');
   check(await win.isVisible('text=Working is possible from age 10'), 'a baby cannot work');
   check(
     /\(.+\)/.test((await win.textContent('[data-testid=bloodline]')) ?? ''),
@@ -106,6 +113,12 @@ try {
   check(true, 'training opens at age 3 and uses 3 months');
 
   for (let age = 4; age <= 8; age++) await nextYear(age);
+  if (shots) await win.screenshot({ path: join(shots, 'm2-actions-open.png') });
+  await win.click('.tab-panel-head button[aria-label="Close"]');
+  check(
+    !(await win.isVisible('[data-testid="panel-actions"]')),
+    'closing the panel leaves only the story',
+  );
   const before = await win.textContent('[data-testid=location]');
   await win.click('.g-bottom button:has-text("Travel")');
   await win.click('[data-testid="option-travel"]');
@@ -114,6 +127,7 @@ try {
     before,
   );
   check(true, 'at age 8 the character can travel within the realm');
+  await win.click('.tab-panel-head button[aria-label="Close"]');
   if (shots) await win.screenshot({ path: join(shots, 'm2-play.png') });
 
   await win.click('text=Check save integrity');
