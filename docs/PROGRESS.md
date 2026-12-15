@@ -108,6 +108,7 @@ Goal: a 15–20 minute life that feels alive.
 | Turn-based fights (attack, skill, defend, observe, flee, item, custom) | ⬜ | | |
 | Lasting injuries and death in combat | ⬜ | | |
 | One owner-authored boss with phases and weaknesses | ⬜ | | Owner lore needed |
+| Arena fights as real combat (ranked tiers, champions) | ⬜ | | Dave, 2026-12-15 |
 
 ## Milestone 5 — World pressure
 
@@ -121,6 +122,7 @@ Goal: a 15–20 minute life that feels alive.
 | Discovery encyclopedia | ⬜ | | |
 | Pacing director (tension value and phases) | ⬜ | | |
 | Lore leak tests | ⬜ | | |
+| Faith system: devotion, favor, switching gods, divine quests, divine tension | ⬜ | | Dave, 2026-12-15; temples as places arrive in 2b |
 
 ## Milestone 6 — Playtest and tune
 
@@ -154,6 +156,7 @@ Goal: a 15–20 minute life that feels alive.
 | Deliverable | Status | Tests | Notes |
 | --- | --- | --- | --- |
 | Dungeon mode (rooms or floors, traps, loot, rests, fights) | ⬜ | | |
+| Big multi-floor dungeons, each ending in a big boss | ⬜ | | Dave, 2026-12-15 |
 | Zone rules that bend the game | ⬜ | | |
 | World events opening and closing zones | ⬜ | | |
 | One owner-authored zone (for example the inverted sky castle) | ⬜ | | Owner lore needed |
