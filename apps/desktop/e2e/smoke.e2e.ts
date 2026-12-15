@@ -1,6 +1,6 @@
 /**
  * End-to-end smoke test: launches the built Electron app with a fresh data
- * folder, creates a life, takes actions, asks the mock AI and checks replay.
+ * folder, creates a life, plays a few years with the mock AI and checks replay.
  * Run with `pnpm --filter @hollow/desktop e2e` after `pnpm build`.
  */
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -24,15 +24,20 @@ function check(cond: unknown, msg: string): void {
   console.log(`ok - ${msg}`);
 }
 
+const noKeys = { ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', DEEPSEEK_API_KEY: '' };
 const app = await electron.launch({
   args: launchArgs(),
   ...(executablePath ? { executablePath } : {}),
-  env: { ...process.env, ANTHROPIC_API_KEY: '' },
+  env: { ...process.env, ...noKeys },
 });
 try {
   const win = await app.firstWindow();
+  win.on('pageerror', (e) => console.error(`page error: ${e.message}`));
+  win.on('console', (m) => {
+    if (m.type() === 'error') console.error(`console: ${m.text()}`);
+  });
   await win.waitForSelector('text=THE HOLLOW AGE');
-  check(await win.isVisible('text=Placeholder lore.'), 'placeholder lore banner is shown');
+  check(await win.isVisible('text=Placeholder content.'), 'placeholder content banner is shown');
 
   const nodeVisible = await win.evaluate(
     () => typeof (globalThis as { require?: unknown }).require,
@@ -48,29 +53,67 @@ try {
     `only the game API is exposed (${bridge})`,
   );
 
-  await win.fill('input[placeholder="Character name"]', 'Ilse');
-  await win.click('button:has-text("Create")');
-  await win.waitForSelector('text=Ilse is born.');
-  check(true, 'a new life is created and saved');
+  // Settings: one key field per AI service, mock by default.
+  await win.click('button:has-text("Settings")');
+  for (const label of ['Claude (Anthropic)', 'ChatGPT (OpenAI)', 'DeepSeek']) {
+    check(await win.isVisible(`input[aria-label="${label} API key"]`), `a key field for ${label}`);
+  }
+  check(await win.isVisible('text=AI: Mock (free, offline)'), 'the mock AI is the default');
+  if (shots) await win.screenshot({ path: join(shots, 'm2-settings.png') });
+  await win.click('button:has-text("Settings")');
 
-  await win.click('button:has-text("Train body")');
-  await win.waitForSelector('text=Months left 9');
-  check(true, 'training uses 3 of the 12 months');
+  // Character creation.
+  await win.click('text=Begin a new life');
+  await win.fill('input[aria-label="Character name"]', 'Ilse');
+  await win.click('.card:has-text("Valdren")');
+  check(
+    (await win.textContent('[data-testid=points-left]')) === '0 left',
+    '50 points start fully spent',
+  );
+  await win.click('button[aria-label="Raise Strength"]');
+  check(
+    (await win.textContent('[data-testid=points-left]')) === '0 left',
+    'cannot go over 50 points',
+  );
+  await win.click('button[aria-label="Lower Charisma"]');
+  await win.click('button[aria-label="Raise Strength"]');
+  if (shots) await win.screenshot({ path: join(shots, 'm2-new-life.png') });
+  await win.click('button:has-text("Be born")');
+  await win.waitForSelector('text=Ilse is born in');
+  await win.waitForSelector('text=[Mock narration]');
+  check(
+    await win.isVisible('[data-testid=location] >> text=Valdren'),
+    'born in a village of the chosen realm',
+  );
+  check(await win.isVisible('text=Working is possible from age 10'), 'a baby cannot work');
 
-  await win.click('button:has-text("Rest")');
-  await win.click('button:has-text("Age up")');
-  await win.waitForSelector('text=Age 1');
-  check(await win.isVisible('text=Months left 12'), 'age up starts a new year with 12 months');
+  await win.click('button:has-text("Rest · 1 mo")');
+  await win.waitForSelector('[data-testid=months] >> text=11');
+  check(true, 'resting uses 1 of the 12 months');
 
-  await win.click('button:has-text("Ask for an omen")');
-  await win.waitForSelector('text=mock');
-  check(await win.isVisible('text=AI calls'), 'the mock AI answers and the call is logged');
+  const nextYear = async (age: number) => {
+    await win.click('button:has-text("Next year")');
+    await win.waitForSelector(`[data-testid=age] >> text=${age}`);
+  };
+  for (let age = 1; age <= 3; age++) await nextYear(age);
+  check(await win.isVisible('[data-testid=months] >> text=12'), 'a new year starts with 12 months');
+  await win.click('button:has-text("Train · 3 mo")');
+  await win.waitForSelector('[data-testid=months] >> text=9');
+  check(true, 'training opens at age 3 and uses 3 months');
 
-  await win.click('button:has-text("Verify replay")');
-  await win.waitForSelector('text=Replay check passed: 3 actions');
+  for (let age = 4; age <= 8; age++) await nextYear(age);
+  const before = await win.textContent('[data-testid=location]');
+  await win.click('button:has-text("Travel · 1 mo")');
+  await win.waitForFunction(
+    (b) => document.querySelector('[data-testid=location]')?.textContent !== b,
+    before,
+  );
+  check(true, 'at age 8 the character can travel within the realm');
+  if (shots) await win.screenshot({ path: join(shots, 'm2-play.png') });
+
+  await win.click('text=Check save integrity');
+  await win.waitForSelector('text=Replay OK');
   check(true, 'the save replays exactly from its actions');
-
-  if (shots) await win.screenshot({ path: join(shots, 'm1-foundation-check.png') });
 
   // Restart: the save must still be there.
   await app.close();
@@ -80,8 +123,14 @@ try {
   });
   const w2 = await again.firstWindow();
   await w2.waitForSelector('text=Life of Ilse');
+  await w2.click('text=Life of Ilse');
+  await w2.waitForSelector('[data-testid=age] >> text=8');
   check(true, 'the save survives a restart');
   await again.close();
+} catch (err) {
+  const w = await app.firstWindow().catch(() => null);
+  if (w) await w.screenshot({ path: join(shots ?? tmpdir(), 'e2e-failure.png') }).catch(() => {});
+  throw err;
 } finally {
   await app.close().catch(() => {});
   rmSync(userData, { recursive: true, force: true });

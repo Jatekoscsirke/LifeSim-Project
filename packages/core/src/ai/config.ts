@@ -5,7 +5,7 @@ import { AI_JOBS, type AiConfig, type JobConfig } from './types';
 export const AI_PROVIDERS = ['mock', 'anthropic', 'openai', 'deepseek'] as const;
 export type AiProviderName = (typeof AI_PROVIDERS)[number];
 export type RealProviderName = Exclude<AiProviderName, 'mock'>;
-export const REAL_PROVIDERS = AI_PROVIDERS.filter((p): p is RealProviderName => p !== 'mock');
+export const REAL_PROVIDERS = ['anthropic', 'openai', 'deepseek'] as const satisfies readonly RealProviderName[];
 
 /** Mock everywhere: the development default. No API key, no cost. */
 export function mockConfig(): AiConfig {
