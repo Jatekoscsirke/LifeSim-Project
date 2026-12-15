@@ -133,6 +133,12 @@ function registerIpc(rt: Runtime): void {
       stats: rt.lore.rules.stats.map(({ key, name }) => ({ key, name })),
       creation: rt.lore.rules.creation,
       settlementsPlaceholder: rt.lore.settlements.placeholder,
+      bloodlines: rt.lore.bloodlines.bloodlines.map(({ id, name, tier, benefit }) => ({
+        id,
+        name,
+        tier: rt.lore.bloodlines.tiers.find((t) => t.key === tier)?.name ?? tier,
+        benefit,
+      })),
     }),
     createLife: (input: unknown) => {
       const i = z

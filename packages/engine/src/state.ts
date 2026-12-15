@@ -12,6 +12,7 @@ export interface NewLifeInput {
   /** Starting attributes (already checked or rolled). Defaults to the ruleset's start values. */
   stats?: Record<string, number>;
   realmId?: string;
+  bloodlineId?: string;
   /** The generated world; the character starts in `homeId`. */
   world?: { places: Record<string, Place>; homeId: string };
 }
@@ -45,7 +46,7 @@ export function createInitialState(input: NewLifeInput, rules: Ruleset): GameSta
       money: rules.startingMoney,
       reputation: 0,
       flags: [],
-      bloodlineId: null,
+      bloodlineId: input.bloodlineId ?? null,
       backgroundId: null,
       birthplaceId: input.world?.homeId ?? null,
       birthYear: input.startYear,

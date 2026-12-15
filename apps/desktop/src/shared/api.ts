@@ -27,6 +27,7 @@ export interface CreationInfo {
   stats: { key: string; name: string }[];
   creation: { min: number; max: number; points: number };
   settlementsPlaceholder: boolean;
+  bloodlines: { id: string; name: string; tier: string; benefit: string }[];
 }
 
 export type StatChoice = { mode: 'points'; values: Record<string, number> } | { mode: 'roll' };

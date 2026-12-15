@@ -6,3 +6,4 @@ export * from './traits';
 export * from './creation';
 export * from './options';
 export * from './world';
+export * from './bloodline';

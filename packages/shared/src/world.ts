@@ -39,3 +39,28 @@ export const SettlementTablesSchema = z.object({
 export type SettlementTables = z.infer<typeof SettlementTablesSchema>;
 
 export const RealmFileSchema = z.object({ realms: z.array(RealmSchema).min(1) });
+
+// --- Bloodlines (lore/bloodlines.yaml) --------------------------------------
+
+export const BloodlineTierSchema = z.enum(['common', 'rare', 'very_rare', 'legendary', 'mythical']);
+export type BloodlineTier = z.infer<typeof BloodlineTierSchema>;
+
+export const BloodlineSchema = z.object({
+  id: IdSchema.refine((id) => id.startsWith('bloodline_'), 'Bloodline ids start with bloodline_'),
+  tier: BloodlineTierSchema,
+  name: z.string().min(1).max(60),
+  playstyle: z.string().max(120),
+  benefit: z.string().min(1).max(400),
+  /** Wording awaiting Dave's approval. */
+  pending: z.boolean().default(false),
+});
+export type Bloodline = z.infer<typeof BloodlineSchema>;
+
+export const BloodlineFileSchema = z.object({
+  tiers: z
+    .array(z.object({ key: BloodlineTierSchema, name: z.string(), odds: z.number().min(0) }))
+    .min(1),
+  inheritance: z.object({ awakeningChance: z.number().min(0).max(100) }),
+  bloodlines: z.array(BloodlineSchema).min(1),
+});
+export type BloodlineFile = z.infer<typeof BloodlineFileSchema>;

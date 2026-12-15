@@ -6,6 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import {
+  birthBloodline,
   canonicalJson,
   createInitialState,
   generateWorld,
@@ -89,6 +90,7 @@ export class GameService {
     const seed = input.seed ?? randomUUID();
     const stats = resolveStats(input.stats ?? { mode: 'roll' }, seed, rules);
     const world = generateWorld(seed, this.lore.realms, this.lore.settlements, realmId);
+    const blood = birthBloodline(seed, this.lore.bloodlines);
     const state = createInitialState(
       {
         saveId: randomUUID(),
@@ -102,20 +104,27 @@ export class GameService {
         stats,
         realmId,
         world,
+        bloodlineId: blood.bloodlineId,
       },
       rules,
     );
     this.store.createSave(state);
     const home = state.places[world.homeId]!;
     const realm = this.lore.realms.find((r) => r.id === realmId)!;
+    const bloodName = (id: string) =>
+      this.lore.bloodlines.bloodlines.find((b) => b.id === id)!.name;
+    const inherited =
+      blood.source === 'awakening'
+        ? `an awakened ${bloodName(blood.bloodlineId)} bloodline`
+        : `the ${bloodName(blood.bloodlineId)} bloodline of their ${blood.source}`;
     this.store.appendEvent(state.meta.saveId, {
       year: state.meta.currentYear,
       age: 0,
       actionId: null,
       kind: 'system',
-      summary: `${state.character.name} is born in ${home.name}, ${realm.name}.`,
+      summary: `${state.character.name} is born in ${home.name}, ${realm.name}, with ${inherited}.`,
       importance: 5,
-      data: { realmId, homeId: world.homeId },
+      data: { realmId, homeId: world.homeId, ...blood },
     });
     return state;
   }

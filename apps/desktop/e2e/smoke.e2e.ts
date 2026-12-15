@@ -86,6 +86,10 @@ try {
     'born in a village of the chosen realm',
   );
   check(await win.isVisible('text=Working is possible from age 10'), 'a baby cannot work');
+  check(
+    /\(.+\)/.test((await win.textContent('[data-testid=bloodline]')) ?? ''),
+    'the character is born with a bloodline',
+  );
 
   await win.click('button:has-text("Rest · 1 mo")');
   await win.waitForSelector('[data-testid=months] >> text=11');

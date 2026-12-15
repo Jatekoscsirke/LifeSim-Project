@@ -7,7 +7,9 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import {
+  BloodlineFileSchema,
   RealmFileSchema,
+  type BloodlineFile,
   SettlementTablesSchema,
   type Realm,
   type Ruleset,
@@ -27,6 +29,7 @@ export interface LoreBible {
   rules: Ruleset;
   realms: Realm[];
   settlements: SettlementTables;
+  bloodlines: BloodlineFile;
   entries: Map<string, LoreEntry>;
 }
 
@@ -111,6 +114,19 @@ export function importLore(dir: string): LoreBible {
   if (!tablesParsed.success)
     problems.push(...zodProblems('tables/settlements.yaml', tablesParsed.error));
 
+  const bloodRaw = readYaml(join(dir, 'bloodlines.yaml'), problems, dir);
+  const bloodParsed = BloodlineFileSchema.safeParse(bloodRaw);
+  if (!bloodParsed.success) problems.push(...zodProblems('bloodlines.yaml', bloodParsed.error));
+  else {
+    const ids = new Set<string>();
+    for (const b of bloodParsed.data.bloodlines) {
+      if (ids.has(b.id)) problems.push(`bloodlines.yaml: duplicate id "${b.id}"`);
+      ids.add(b.id);
+    }
+    if (!bloodParsed.data.tiers.some((t) => t.odds > 0))
+      problems.push('bloodlines.yaml: at least one tier needs odds above 0');
+  }
+
   const entries = new Map<string, LoreEntry>();
   for (const path of listMarkdown(dir)) {
     const file = relative(dir, path).replace(/\\/g, '/');
@@ -183,7 +199,8 @@ export function importLore(dir: string): LoreBible {
     !manifestParsed.success ||
     !rulesParsed.success ||
     !realmsParsed.success ||
-    !tablesParsed.success
+    !tablesParsed.success ||
+    !bloodParsed.success
   ) {
     throw new LoreImportError(problems);
   }
@@ -192,6 +209,7 @@ export function importLore(dir: string): LoreBible {
     rules: rulesParsed.data,
     realms: realmsParsed.data.realms,
     settlements: tablesParsed.data,
+    bloodlines: bloodParsed.data,
     entries,
   };
 }

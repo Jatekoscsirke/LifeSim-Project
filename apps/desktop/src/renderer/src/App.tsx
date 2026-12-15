@@ -371,6 +371,7 @@ function Play(props: {
   const here = c.locationId ? state.places[c.locationId] : undefined;
   const realmName = (id: string | null | undefined) =>
     info.realms.find((r) => r.id === id)?.name ?? '';
+  const blood = info.bloodlines.find((b) => b.id === c.bloodlineId);
   const statName = (k: string) => info.stats.find((s) => s.key === k)?.name ?? k;
   const train =
     groups.train.find((o) => o.key === trainKey) ??
@@ -395,6 +396,10 @@ function Play(props: {
             <dd>{c.health}</dd>
             <dt>Coin</dt>
             <dd data-testid="coin">{c.money}</dd>
+            <dt>Bloodline</dt>
+            <dd data-testid="bloodline" title={blood?.benefit}>
+              {blood ? `${blood.name} (${blood.tier})` : 'none'}
+            </dd>
             <dt>Living in</dt>
             <dd data-testid="location">
               {here ? `${here.name}, ${realmName(here.regionId)}` : 'unknown'}
