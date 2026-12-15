@@ -139,6 +139,12 @@ function registerIpc(rt: Runtime): void {
         tier: rt.lore.bloodlines.tiers.find((t) => t.key === tier)?.name ?? tier,
         benefit,
       })),
+      backgrounds: rt.lore.backgrounds.backgrounds.map(({ id, name, tier, benefit }) => ({
+        id,
+        name,
+        tier: rt.lore.backgrounds.tiers.find((t) => t.key === tier)?.name ?? tier,
+        benefit,
+      })),
     }),
     createLife: (input: unknown) => {
       const i = z

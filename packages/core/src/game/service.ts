@@ -6,6 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import {
+  birthBackground,
   birthBloodline,
   canonicalJson,
   createInitialState,
@@ -91,6 +92,7 @@ export class GameService {
     const stats = resolveStats(input.stats ?? { mode: 'roll' }, seed, rules);
     const world = generateWorld(seed, this.lore.realms, this.lore.settlements, realmId);
     const blood = birthBloodline(seed, this.lore.bloodlines);
+    const backgroundId = birthBackground(seed, this.lore.backgrounds);
     const state = createInitialState(
       {
         saveId: randomUUID(),
@@ -105,6 +107,7 @@ export class GameService {
         realmId,
         world,
         bloodlineId: blood.bloodlineId,
+        backgroundId,
       },
       rules,
     );
@@ -124,7 +127,7 @@ export class GameService {
       kind: 'system',
       summary: `${state.character.name} is born in ${home.name}, ${realm.name}, with ${inherited}.`,
       importance: 5,
-      data: { realmId, homeId: world.homeId, ...blood },
+      data: { realmId, homeId: world.homeId, backgroundId, ...blood },
     });
     return state;
   }

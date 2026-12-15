@@ -18,6 +18,7 @@ describe('lore: realms and settlement tables', () => {
     expect(lore.rules.stats).toHaveLength(10);
     expect(lore.rules.creation).toEqual({ min: 1, max: 10, points: 50 });
     expect(lore.bloodlines.bloodlines).toHaveLength(29);
+    expect(lore.backgrounds.backgrounds).toHaveLength(33);
     expect(lore.bloodlines.tiers.reduce((a, t) => a + t.odds, 0)).toBe(100);
   });
   it('rejects a missing settlement table and an impossible point budget', () => {
@@ -49,6 +50,7 @@ describe('a new life', () => {
     expect(Object.keys(s.places)).toHaveLength(31);
     expect(game.eventLog(s.meta.saveId)[0]!.summary).toContain(`born in ${home.name}, Valdren`);
     expect(s.character.bloodlineId).toMatch(/^bloodline_/);
+    expect(s.character.backgroundId).toMatch(/^background_/);
     expect(game.eventLog(s.meta.saveId)[0]!.summary).toMatch(/bloodline/);
   });
   it('takes 50 hand-placed points and refuses anything else', () => {

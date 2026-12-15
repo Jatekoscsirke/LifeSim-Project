@@ -64,3 +64,24 @@ export const BloodlineFileSchema = z.object({
   bloodlines: z.array(BloodlineSchema).min(1),
 });
 export type BloodlineFile = z.infer<typeof BloodlineFileSchema>;
+
+// --- Backgrounds (lore/backgrounds.yaml) ------------------------------------
+
+export const BackgroundSchema = z.object({
+  id: IdSchema.refine(
+    (id) => id.startsWith('background_'),
+    'Background ids start with background_',
+  ),
+  tier: BloodlineTierSchema,
+  name: z.string().min(1).max(60),
+  playstyle: z.string().max(120),
+  benefit: z.string().min(1).max(400),
+  pending: z.boolean().default(false),
+});
+export type Background = z.infer<typeof BackgroundSchema>;
+
+export const BackgroundFileSchema = z.object({
+  tiers: BloodlineFileSchema.shape.tiers,
+  backgrounds: z.array(BackgroundSchema).min(1),
+});
+export type BackgroundFile = z.infer<typeof BackgroundFileSchema>;

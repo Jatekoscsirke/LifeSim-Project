@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng, type BloodlineFile } from '@hollow/shared';
-import { birthBloodline, rollBloodline } from '../src';
+import { birthBackground, birthBloodline, rollBloodline } from '../src';
 
 const FILE: BloodlineFile = {
   tiers: [
@@ -48,6 +48,18 @@ describe('bloodlines', () => {
     }
     expect(awakened / 2000).toBeGreaterThan(0.07);
     expect(awakened / 2000).toBeLessThan(0.13);
+  });
+
+  it('rolls a background from the odds, the same for the same seed', () => {
+    const bg = {
+      tiers: FILE.tiers,
+      backgrounds: FILE.bloodlines.map((b) => ({
+        ...b,
+        id: b.id.replace('bloodline', 'background'),
+      })),
+    };
+    expect(birthBackground('a', bg)).toBe(birthBackground('a', bg));
+    expect(birthBackground('a', bg)).toMatch(/^background_/);
   });
 
   it('is the same for the same seed', () => {

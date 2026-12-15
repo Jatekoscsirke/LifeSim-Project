@@ -372,6 +372,7 @@ function Play(props: {
   const realmName = (id: string | null | undefined) =>
     info.realms.find((r) => r.id === id)?.name ?? '';
   const blood = info.bloodlines.find((b) => b.id === c.bloodlineId);
+  const background = info.backgrounds.find((b) => b.id === c.backgroundId);
   const statName = (k: string) => info.stats.find((s) => s.key === k)?.name ?? k;
   const train =
     groups.train.find((o) => o.key === trainKey) ??
@@ -399,6 +400,10 @@ function Play(props: {
             <dt>Bloodline</dt>
             <dd data-testid="bloodline" title={blood?.benefit}>
               {blood ? `${blood.name} (${blood.tier})` : 'none'}
+            </dd>
+            <dt>Background</dt>
+            <dd data-testid="background" title={background?.benefit}>
+              {background ? `${background.name} (${background.tier})` : 'none'}
             </dd>
             <dt>Living in</dt>
             <dd data-testid="location">
