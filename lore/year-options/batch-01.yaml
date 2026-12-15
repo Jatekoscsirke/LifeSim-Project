@@ -1,3 +1,5 @@
+# ROADMAP (Dave): help_at_home will check the family situation; court_someone
+# will link to real NPCs in 2c. See docs/PROGRESS.md.
 # Year-card options, batch 1 (40 options; approved by Dave 2026-12-15).
 # Gold amounts, risk chances and renown values are FIRST GUESSES to tune in playtests.
 # Fields: ages {min, max}, where (spots, see year-card.yaml facilities), paths

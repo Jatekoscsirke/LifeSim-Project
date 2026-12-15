@@ -1,5 +1,8 @@
 # Year-card options, batch 2: childhood, ages 3 to 13 (drafted 2026-12-15, awaiting Dave's approval).
 # Risks are small on purpose: these are children.
+# ROADMAP (Dave): family-dependent options (follow_a_parent, bedtime_stories,
+# help_in_the_kitchen, tend_the_animals) will check the family situation once it
+# exists; make_a_friend will link to real NPCs in 2c. See docs/PROGRESS.md.
 options:
   - {
       id: follow_a_parent,

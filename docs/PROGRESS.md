@@ -105,6 +105,13 @@ Goal: a 15–20 minute life that feels alive.
 | 40 options (batch 1) + 20 childhood options (batch 2) | 🟨 | lore check, unit, e2e | Batch 2 awaiting Dave's approval; a child at home now gets a full card from age 3 |
 | Background head starts | ⬜ | | Mapping of backgrounds to paths and social rank needs Dave |
 
+### Roadmap notes from Dave (not in the current step)
+
+| Note | Goes with | Details |
+|---|---|---|
+| Family situation at birth | Character creation (later step) | Choose or roll how you were born and raised: with both parents, one parent, orphanage, raised by the temple and so on. Year-card options then check it, e.g. "Follow a parent at work", "Listen to bedtime stories", "Help at home", "Help in the kitchen" and "Tend the family animals" need a family; an orphan gets orphanage options instead. Backgrounds like Temple Orphan and War Orphan should set it. |
+| "Make a friend" and other people options | 2c Relationships and NPCs | Revisit when relationships and NPCs exist, so the option creates or deepens a real relationship with a named NPC instead of only raising Charisma. Same for "Court someone". |
+
 ### Planned step: choose AI models per function (D30)
 
 Plan approved by Dave on 2026-12-15; not built yet. Its place in the order is still to be decided.
