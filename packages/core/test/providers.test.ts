@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   AI_JOBS,
+  applyModelChoices,
   budgetConfig,
+  MODEL_CATALOG,
   buildChatRequest,
   DEFAULT_PRICES,
   deepSeekOptions,
@@ -56,5 +58,37 @@ describe('budget configs', () => {
       expect(cfg.jobs[j].provider).toBe(p);
       expect(DEFAULT_PRICES[cfg.jobs[j].model]).toBeDefined();
     }
+  });
+});
+
+describe('choosing a model per function (D30)', () => {
+  it('defaults every job to the cheapest listed model', () => {
+    const cfg = budgetConfig('openai');
+    for (const j of AI_JOBS) expect(cfg.jobs[j].model).toBe('gpt-6-luna');
+  });
+
+  it('lists only priced models', () => {
+    for (const p of REAL_PROVIDERS)
+      for (const m of MODEL_CATALOG[p]) expect(DEFAULT_PRICES[m.id], m.id).toBeDefined();
+  });
+
+  it('applies picks only for services with a key and listed models', () => {
+    const base = budgetConfig('openai');
+    const cfg = applyModelChoices(
+      base,
+      {
+        year: { provider: 'openai', model: 'gpt-6.2-sol' },
+        followup: { provider: 'anthropic', model: 'claude-sonnet-5-5' },
+        summary: { provider: 'deepseek', model: 'deepseek-flash' }, // no key
+        intent: { provider: 'openai', model: 'gpt-99' }, // not listed
+      },
+      new Set(['openai', 'anthropic']),
+    );
+    expect(cfg.jobs.year.model).toBe('gpt-6.2-sol');
+    expect(cfg.jobs.followup).toMatchObject({ provider: 'anthropic', model: 'claude-sonnet-5-5' });
+    expect(cfg.jobs.scene_closer_fallback.model).toBe('claude-sonnet-5-5'); // follows narration
+    expect(cfg.jobs.summary.model).toBe('gpt-6-luna');
+    expect(cfg.jobs.intent.model).toBe('gpt-6-luna');
+    expect(cfg.jobs.year.maxOutputTokens).toBe(2500);
   });
 });

@@ -1115,3 +1115,22 @@ body {
   min-height: 0;
   overflow-y: auto;
 }
+
+/* Settings: one model per AI function (D30). */
+.ai-models {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.ai-model-row {
+  justify-content: space-between;
+}
+.ai-model-name {
+  display: flex;
+  flex-direction: column;
+}
+.ai-model-row select {
+  width: 400px;
+  flex: 0 0 400px;
+}

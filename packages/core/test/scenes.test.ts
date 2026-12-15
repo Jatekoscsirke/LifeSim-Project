@@ -3,7 +3,13 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { arenaTier, resolveAction, sceneStep } from '@hollow/engine';
 import { type ActionRequest, type GameState, type SceneIntent } from '@hollow/shared';
-import { guessIntent, importLore, LoreImportError, registerMockScene } from '../src';
+import {
+  buildYearPrompt,
+  guessIntent,
+  importLore,
+  LoreImportError,
+  registerMockScene,
+} from '../src';
 import { LORE_DIR, setup, tempDir, uid } from './helpers';
 
 const STEADY: Omit<SceneIntent, 'attribute'> = {
@@ -304,5 +310,15 @@ describe('year scenes: the AI side', () => {
     expect(v!.open).toBe(false);
     expect(v!.entries.at(-1)!.text).toMatch(/^.*This year: /);
     expect(t.game.verifyReplay(id).ok).toBe(true);
+  });
+});
+
+describe('narration does not repeat the screen (playtest, Dave)', () => {
+  it('tells the AI not to restate what the panels already show', () => {
+    const t = setup();
+    const st = t.game.createLife({ name: 'x', characterName: 'Ilse', seed: 'no-repeat' });
+    const year = buildYearPrompt(st, 'Age 1. A new year begins.', t.lore.realms);
+    expect(year).toContain('Never restate them');
+    expect(year).toContain('do not repeat it');
   });
 });

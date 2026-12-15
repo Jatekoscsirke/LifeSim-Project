@@ -120,6 +120,8 @@ export function buildBeatPrompt(
       ? 'The scene is over: narrate how it ended, following the outcome facts exactly. Return no suggestions.'
       : `First show the result of the last beat if there was one, then set up the next beat and end on a moment that asks the player what they do. Return 2-3 short suggested replies (under 12 words each, different approaches).`,
     'Use only the outcome facts for results. Do not invent gains, gold amounts, wounds or deaths. You may describe the people and place.',
+    "The player already sees the year, age, health, gold, attributes, place and last year's results on screen. Never restate them; write only what is new: what happens now and how it feels.",
+    'Do not list the numbers in the outcome facts either (the game shows them under your text); describe them in story terms.',
     `Character: ${c.name}, age ${c.age}, health ${c.health}.`,
     `Place: ${place(state, realms)}.`,
     `Scene: ${optionName} (${template.name}).`,

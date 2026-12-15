@@ -44,10 +44,11 @@ export function buildYearPrompt(state: GameState, plain: string, realms: Realm[]
   return [
     "Job: narrate the start of this year of the character's life in 2-4 sentences, second person.",
     'Only describe what the facts say. Do not invent outcomes, items, money or people with ids.',
+    "The player already sees the year, age, health, gold, attributes, place and last year's results on screen. Never restate them; write only what is new: what happens now and how it feels.",
     `Character: ${c.name}, age ${c.age}, health ${c.health}, gold ${c.money}.`,
     `Attributes: ${stats}.`,
     realm ? `Realm: ${realm.name} (${realm.type}), patron god ${realm.god}.` : '',
-    `Plain summary: ${plain}`,
+    `Plain summary (context only, do not repeat it): ${plain}`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -56,7 +57,7 @@ export function buildYearPrompt(state: GameState, plain: string, realms: Realm[]
 /** Readable mock narration, so the offline game shows something sensible. */
 export function registerMockStory(mock: MockProvider): void {
   mock.register(YEAR_STORY_SCHEMA_NAME, (_rng, req) => {
-    const plain = /Plain summary: (.*)/.exec(req.prompt)?.[1] ?? 'Another year passes.';
+    const plain = /Plain summary[^:]*: (.*)/.exec(req.prompt)?.[1] ?? 'Another year passes.';
     return { story: `[Mock narration] ${plain}`.slice(0, 600), mood: 'quiet' };
   });
 }

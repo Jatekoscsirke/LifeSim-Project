@@ -19,7 +19,25 @@ export interface AppStatus {
   dataDir: string;
   dbVersion: number;
   lore: { title: string; version: string; canon: boolean; entries: number; dir: string };
-  ai: { mode: AiMode; keys: Record<KeyProvider, boolean>; keyStorage: string };
+  ai: {
+    mode: AiMode;
+    keys: Record<KeyProvider, boolean>;
+    keyStorage: string;
+    /** Each AI function, the model it uses now and the models it may use (D30). */
+    models: AiFunctionView[];
+  };
+}
+
+export interface AiFunctionView {
+  job: string;
+  name: string;
+  about: string;
+  provider: string;
+  model: string;
+  /** False when it uses the service's cheapest model by default. */
+  chosen: boolean;
+  /** Prices in USD per million tokens. */
+  choices: { provider: string; model: string; name: string; input: number; output: number }[];
 }
 
 export interface CreationInfo {
@@ -138,6 +156,10 @@ export interface HollowApi {
   verifyReplay(saveId: string): Promise<{ ok: boolean; actions: number }>;
   setApiKey(provider: KeyProvider, key: string | null): Promise<AppStatus>;
   setAiMode(mode: AiMode): Promise<AppStatus>;
+  setModel(
+    job: string,
+    choice: { provider: KeyProvider; model: string } | null,
+  ): Promise<AppStatus>;
 }
 
 export const CHANNELS = [
@@ -160,4 +182,5 @@ export const CHANNELS = [
   'verifyReplay',
   'setApiKey',
   'setAiMode',
+  'setModel',
 ] as const satisfies readonly (keyof HollowApi)[];

@@ -28,10 +28,12 @@ Section types used in each release:
 - People met in scenes are stored as story hooks for Milestone 2.5 (dormant data until you seek them out, D39).
 - Age Up warns you when this year's card or scene isn't finished.
 - Background head starts (D40): every background starts with its approved path ranks and social rank. Arena Raised also starts with 3 arena wins.
+- Settings > AI models: choose the model for each part of the game (yearly story, scene narration, reading your replies, summaries, character from a description, skill creation, big moments), with prices shown. Default is the cheapest model of the chosen service (D30, D41).
 - Balance simulation: `pnpm balance [lives] [maxAge] [arena|random]` plays whole lives and prints a report.
 
 ### Changed
 - Balance pass (Dave approved fixes 1 to 4 and 6): path rank adds half its value to rolls; targets rise +1 every 5 years of age; fresh-start doubling only below rank 2; success and triumph grow paths x1.1 and x1.3; caps grow by 20% of the attribute; path weight per rank 0.05; repeating a main path costs -3 per recent pick; big options rest 2 to 5 years after you pick them; paid scenes, arena purses and hunt bounties pay about 25% more.
+- The AI no longer restates the year, age, health, gold, place or last year's results that the screen already shows (D41).
 - Small windows: the story scrolls and the scene controls, panels and write box stay visible above the bottom bar.
 - Gold, name and renown losses and failed tests from option risks are now real.
 

@@ -59,6 +59,7 @@ try {
     check(await win.isVisible(`input[aria-label="${label} API key"]`), `a key field for ${label}`);
   }
   check(await win.isVisible('text=AI: Mock (free, offline)'), 'the mock AI is the default');
+  check(await win.isVisible('[data-testid=ai-models-off]'), 'no model picker without a service');
   if (shots) await win.screenshot({ path: join(shots, 'm2-settings.png') });
   await win.click('button:has-text("Close")');
 
@@ -286,6 +287,38 @@ try {
   await w2.waitForSelector('[data-testid=age] >> text=16');
   check(true, 'the save survives a restart');
   await again.close();
+
+  // Model per function (D30): with a (fake, never called) ChatGPT key, each part
+  // of the game gets a model dropdown, the cheapest by default.
+  const keyed = await electron.launch({
+    args: launchArgs(),
+    ...(executablePath ? { executablePath } : {}),
+    env: { ...process.env, ...noKeys, OPENAI_API_KEY: 'sk-e2e-not-a-real-key' },
+  });
+  const w3 = await keyed.firstWindow();
+  await w3.click('button:has-text("Settings")');
+  await w3.selectOption('#ai-mode', 'openai');
+  await w3.waitForSelector('[data-testid=ai-models]');
+  check(
+    (await w3.locator('[data-testid=ai-models] select').count()) === 7,
+    'a model dropdown for each of the 7 AI functions',
+  );
+  check(
+    (await w3.locator('[data-testid=model-year] option').first().textContent())?.includes(
+      'GPT-6 Luna',
+    ),
+    'the default is the cheapest ChatGPT model',
+  );
+  await w3.selectOption('[data-testid=model-year]', 'openai|gpt-6.2-sol');
+  await w3.waitForFunction(
+    () =>
+      (document.querySelector('[data-testid=model-year]') as HTMLSelectElement | null)?.value ===
+      'openai|gpt-6.2-sol',
+  );
+  check(true, 'a function can use another listed model');
+  if (shots) await w3.screenshot({ path: join(shots, 'm2-ai-models.png') });
+  await w3.selectOption('#ai-mode', 'mock');
+  await keyed.close();
 } catch (err) {
   const w = await app.firstWindow().catch(() => null);
   if (w) await w.screenshot({ path: join(shots ?? tmpdir(), 'e2e-failure.png') }).catch(() => {});
