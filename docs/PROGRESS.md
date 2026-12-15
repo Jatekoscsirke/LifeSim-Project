@@ -102,7 +102,7 @@ Goal: a 15–20 minute life that feels alive.
 | Year card after each Age Up: 5 best matches + 1 wildcard, one free pick | 🟨 | unit, e2e | Built; awaiting Dave's playtest |
 | Paths with growth, fading and rank bonuses; path weights (no classes) | 🟨 | unit | Mercenary-to-priest switch tested |
 | Standing: social rank, memberships, renown and name per realm | 🟨 | unit | Membership rank names are placeholders |
-| 40 options (batch 1) + 20 childhood options (batch 2) | 🟨 | lore check, unit, e2e | Batch 2 awaiting Dave's approval; a child at home now gets a full card from age 3 |
+| 40 options (batch 1) + 20 childhood options (batch 2) | 🟨 | lore check, unit, e2e | Both batches approved by Dave; a child at home now gets a full card from age 3 |
 | Background head starts | ⬜ | | Mapping of backgrounds to paths and social rank needs Dave |
 
 ### Roadmap notes from Dave (not in the current step)
