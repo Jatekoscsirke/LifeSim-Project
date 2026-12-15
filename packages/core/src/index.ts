@@ -1,5 +1,6 @@
 export * from './ai/adapter';
 export * from './ai/anthropic';
+export * from './ai/openai-compatible';
 export * from './ai/config';
 export * from './ai/mock';
 export * from './ai/prefix';

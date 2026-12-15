@@ -27,6 +27,7 @@ Every creative, lore or architectural decision goes here with its date and who m
 | D19 | 2026-12-15 | **Run start:** the player chooses their starting realm (one of the five). Every life starts at **age 0**. The player either enters their own starting stats or has the game roll them. | Dave | Entered stats use a **point budget** (numbers open, O13). |
 | D20 | 2026-12-15 | **Generated settlements:** each run, the engine generates the player's home village plus **5 other villages or towns** in the chosen realm, and generates towns for the other realms the same way each run from Dave's rule tables, seeded per run so every run differs. **Capitals are hand-written by Dave.** No AI call at generation; the AI writes prose about a place only when the player is there (same as D17). | Dave | The rule tables themselves are creative content (D18): Claude proposes the fields, Dave decides. |
 | D21 | 2026-12-15 | **Mechanics unlock with age.** A young child has only a few actions; more open up as the character grows (for example, travelling to another kingdom isn't possible at age 3 or 7). The engine checks an age gate on every action. | Dave | The list of unlock ages is creative content (D18): Claude proposes it, Dave decides. |
+| D22 | 2026-12-15 | **Character attributes** (ten): Strength (physical power, melee damage), Dexterity (precision, fine motor control), Agility (speed, reflexes, balance), Endurance (stamina, fatigue resistance), Vitality (health, recovery, resilience), Intellect (learning, reasoning, magical theory, problem-solving), Perception (awareness, detection), Willpower (concentration, determination, mental resistance), Charisma (persuasion, leadership, social influence), Intuition (instinct, reading people, spotting deception). | Dave | Replaces the M1 placeholders. Ranges and point budget: O13. Magic stats (essence, strain resistance) live in the magic system, M3. |
 
 ## Defaults (owner can change)
 
@@ -50,7 +51,7 @@ Every creative, lore or architectural decision goes here with its date and who m
 | O9 | Desktop shell for the Windows app | M1 | Electron (D9) | 2026-12-14 |
 | O10 | Installer format and packaging tool | M1 | D14 | 2026-12-14 |
 | O11 | Generated regional NPCs (D16): trait kind, NPCs per region, promotion to key NPC | M2 | D17 | 2026-12-14 |
-| O12 | The real stats and schools of magic (`lore/rules.yaml` holds placeholders: body, mind, will, grace; blood, ash) | M2 | | |
+| O12 | The real stats and schools of magic | M2 | D22 (stats) | 2026-12-15 |
 | O13 | Point budget numbers for entered stats: total, minimums and maximums, so a player can't max everything | M2 | | |
 | O14 | Settlement rule tables (D20): which fields (size, terrain, trade, danger, factions, names…) and their values (every realm, D20) | M2 | | |
 

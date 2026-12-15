@@ -22,7 +22,7 @@ describe('save store', () => {
     const { game, dbPath, store } = setup();
     const life = game.createLife({ name: 'Life one', characterName: 'Ilse', seed: 'keep' });
     const saveId = life.meta.saveId;
-    game.perform(saveId, { id: uid(), kind: 'train_stat', stat: 'body' });
+    game.perform(saveId, { id: uid(), kind: 'train_stat', stat: 'strength' });
     game.perform(saveId, {
       id: uid(),
       kind: 'debug_apply_effects',
@@ -149,7 +149,7 @@ describe('actions', () => {
     const { game } = setup();
     const id = game.createLife({ name: 'x', characterName: 'Ilse', seed: 'replay' }).meta.saveId;
     for (let year = 0; year < 5; year++) {
-      game.perform(id, { id: uid(), kind: 'train_stat', stat: 'mind' });
+      game.perform(id, { id: uid(), kind: 'train_stat', stat: 'intellect' });
       game.perform(id, { id: uid(), kind: 'rest' });
       game.perform(id, { id: uid(), kind: 'age_up' });
     }
