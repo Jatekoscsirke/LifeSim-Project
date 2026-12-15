@@ -266,7 +266,7 @@ export function importLore(dir: string): LoreBible {
     yearContent: { file: cardParsed.data, options: yearOptions, scenes: scenesParsed.data },
     entries,
     narrator: existsSync(join(dir, 'narrator.txt'))
-      ? readFileSync(join(dir, 'narrator.txt'), 'utf8').trim()
+      ? readFileSync(join(dir, 'narrator.txt'), 'utf8').replace(/\r\n/g, '\n').trim()
       : '',
   };
 }
