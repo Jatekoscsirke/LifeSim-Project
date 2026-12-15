@@ -95,6 +95,17 @@ Goal: a 15–20 minute life that feels alive.
 | One starting region from the lore | ⬜ | | Owner lore needed |
 | Chat-style story feed UI with top bar, category buttons, Age up, option buttons | 🟨 | e2e | 2a: working screen. 2b step 1 built: Dave's mockup layout (crimson and gold, left menu, clean story centre, actions and travel in bottom-tab panels, character panel right, Age Up); awaiting Dave's playtest. Next step: the year card (plan first) |
 
+### Planned step: choose AI models per function (D30)
+
+Plan approved by Dave on 2026-12-15; not built yet. Its place in the order is still to be decided.
+
+| Deliverable | Status | Tests | Notes |
+|---|---|---|---|
+| Settings → AI models: one row per function (yearly story, follow-ups, your own actions, character from a description, summaries, skill creation, big moments) | ⬜ | | Rows for systems not built yet are marked "later" |
+| Each row: service dropdown (Claude, ChatGPT, DeepSeek, Mock) and model dropdown with price; only services with a key | ⬜ | | Listed models only, no typed names |
+| Defaults match today's presets; Reset to defaults; saved on the PC | ⬜ | | |
+| Cost display uses the chosen model's price; a model from the wrong service is refused | ⬜ | unit | |
+
 ## Milestone 3 — Skills
 
 | Deliverable | Status | Tests | Notes |
