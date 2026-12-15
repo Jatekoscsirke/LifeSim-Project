@@ -94,7 +94,11 @@ export function Play(props: {
         await narrate();
         setCardOpen(Boolean(r.state.character.yearCard));
       } else await refresh();
-      if (action.kind === 'year_pick' && r.outcome.result !== 'rejected') setCardOpen(false);
+      if (action.kind === 'year_pick' && r.outcome.result !== 'rejected') {
+        setCardOpen(false);
+        await api.pickStory(saveId);
+        await refresh();
+      }
     } catch (err) {
       props.onError((err as Error).message);
     } finally {
@@ -224,9 +228,18 @@ export function Play(props: {
               )}
             </div>
             <div className="feed" data-testid="feed">
-              {log.map((e) => (
-                <Entry key={e.seq} e={e} />
-              ))}
+              {feedItems(log).map((item) =>
+                item.kind === 'pick' ? (
+                  <div key={item.facts.seq} className="pick" data-testid="pick-story">
+                    {item.story && <div className="msg scene">{item.story.summary}</div>}
+                    <div className="pick-facts">
+                      <Icon name="star" size={13} /> {item.facts.summary}
+                    </div>
+                  </div>
+                ) : (
+                  <Entry key={item.e.seq} e={item.e} />
+                ),
+              )}
               {story?.source === 'plain' && (
                 <div className="msg system">
                   <small>
@@ -558,6 +571,26 @@ function ChoiceCard(props: {
       </button>
     </div>
   );
+}
+
+type FeedItem =
+  | { kind: 'entry'; e: EventLogEntry }
+  | { kind: 'pick'; facts: EventLogEntry; story: EventLogEntry | undefined };
+
+/** Groups each year pick with its narration, so the story comes first and the facts under it. */
+function feedItems(log: EventLogEntry[]): FeedItem[] {
+  const stories = new Map<string, EventLogEntry>();
+  for (const e of log)
+    if (e.kind === 'scene' && typeof e.data.pickActionId === 'string')
+      stories.set(e.data.pickActionId, e);
+  const out: FeedItem[] = [];
+  for (const e of log) {
+    if (e.kind === 'scene' && typeof e.data.pickActionId === 'string') continue;
+    if (e.kind === 'action' && e.data.kind === 'year_pick' && e.actionId)
+      out.push({ kind: 'pick', facts: e, story: stories.get(e.actionId) });
+    else out.push({ kind: 'entry', e });
+  }
+  return out;
 }
 
 function Entry({ e }: { e: EventLogEntry }) {

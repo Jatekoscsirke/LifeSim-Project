@@ -19,6 +19,7 @@ import {
   OpenAiCompatibleProvider,
   openAiOptions,
   REAL_PROVIDERS,
+  registerMockPickStory,
   registerMockStory,
   SaveStore,
   type AiProvider,
@@ -59,6 +60,7 @@ interface Runtime {
 function buildGame(store: SaveStore, lore: LoreBible, settings: Settings): GameService {
   const mock = new MockProvider();
   registerMockStory(mock);
+  registerMockPickStory(mock);
   const providers = new Map<string, AiProvider>([['mock', mock]]);
   let config = mockConfig();
   const mode = settings.aiMode;
@@ -169,6 +171,7 @@ function registerIpc(rt: Runtime): void {
     options: (saveId: unknown) => rt.game.options(SaveId.parse(saveId)),
     yearStory: (saveId: unknown) => rt.game.yearStory(SaveId.parse(saveId)),
     yearCard: (saveId: unknown) => rt.game.yearCard(SaveId.parse(saveId)),
+    pickStory: (saveId: unknown) => rt.game.pickStory(SaveId.parse(saveId)),
     cost: (saveId: unknown) => {
       const id = SaveId.parse(saveId);
       return { ...rt.game.cost(id), limitUsd: rt.game.load(id).meta.costLimitUsd };

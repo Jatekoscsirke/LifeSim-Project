@@ -10,7 +10,7 @@ import {
   resolveAction,
 } from '@hollow/engine';
 import { Rng, type GameState } from '@hollow/shared';
-import { importLore, LoreImportError } from '../src';
+import { importLore, LoreImportError, registerMockPickStory } from '../src';
 import { LORE_DIR, setup, tempDir, uid } from './helpers';
 
 function life(seed = 'card-1') {
@@ -277,5 +277,51 @@ describe('year card: changing direction (mercenary to priest)', () => {
     expect(ineligibleReason(s, content, orders)).toBeNull();
     // The past stays: mercenary has faded a little, not vanished.
     expect(pathRank(s, 'mercenary')).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('year card: the narrated outcome', () => {
+  it('narrates the pick once from its facts, then returns the stored text', async () => {
+    const t = setup();
+    registerMockPickStory(t.mock);
+    const s = t.game.createLife({
+      name: 'x',
+      characterName: 'Ilse',
+      realmId: 'realm_valdren',
+      seed: 'n1',
+    });
+    const id = s.meta.saveId;
+    for (let i = 0; i < 12; i++) t.game.perform(id, { id: uid(), kind: 'age_up' });
+    expect(await t.game.pickStory(id)).toBeNull(); // nothing picked yet
+    const card = t.game.load(id).character.yearCard!;
+    const pickId = uid();
+    t.game.perform(id, { id: pickId, kind: 'year_pick', optionId: card.optionIds[0]! });
+    const first = await t.game.pickStory(id);
+    expect(first!.actionId).toBe(pickId);
+    expect(first!.source).not.toBe('plain');
+    expect(first!.story).toMatch(/Mock narration/);
+    const again = await t.game.pickStory(id);
+    expect(again!.source).toBe('stored');
+    expect(again!.story).toBe(first!.story.slice(0, 600));
+    const scene = t.game.eventLog(id).find((e) => e.data.pickActionId === pickId);
+    expect(scene?.kind).toBe('scene');
+    expect(t.game.verifyReplay(id).ok).toBe(true);
+  });
+  it('falls back to the plain facts when the AI fails', async () => {
+    const t = setup();
+    const s = t.game.createLife({
+      name: 'x',
+      characterName: 'Ilse',
+      realmId: 'realm_valdren',
+      seed: 'n2',
+    });
+    const id = s.meta.saveId;
+    for (let i = 0; i < 12; i++) t.game.perform(id, { id: uid(), kind: 'age_up' });
+    const card = t.game.load(id).character.yearCard!;
+    t.game.perform(id, { id: uid(), kind: 'year_pick', optionId: card.optionIds[0]! });
+    t.mock.failNext = 10;
+    const r = await t.game.pickStory(id);
+    expect(r!.source).toBe('plain');
+    expect(r!.story).toMatch(/^This year: /);
   });
 });

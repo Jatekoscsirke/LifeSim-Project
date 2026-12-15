@@ -56,7 +56,7 @@ options:
     where: [smithy]
     paths: [craft]
     gains: { stats: [dexterity, strength] }
-    riskText: Bound for 2 years
+    # ROADMAP: 'Bound for 2 years' becomes a real commitment with the commitments system.
   - id: work_for_wages
     name: Work for wages
     ages: { min: 10, max: null }
@@ -70,7 +70,7 @@ options:
     where: [market]
     paths: [trade]
     gains: { stats: [charisma], gold: [0, 20] }
-    riskText: Losing money
+    risk: { label: A bad season, chance: 25, gold: [-15, -3] }
   - id: serve_at_the_temple
     name: Serve at the temple
     ages: { min: 12, max: null }
@@ -111,7 +111,7 @@ options:
     paths: [scholar, arcane]
     gains:
       { stats: [intellect, willpower], gold: [-40, -20], joins: academy, membershipRankUp: academy }
-    riskText: High fee, entrance test
+    risk: { label: Failed the entrance test, chance: 30, fail: true }
   - id: copy_texts
     name: Copy texts in the archive
     ages: { min: 14, max: null }
@@ -131,7 +131,7 @@ options:
     where: [tavern]
     paths: [shadow, wanderer]
     gains: { stats: [intuition] }
-    riskText: Being cheated
+    risk: { label: Cheated by a stranger, chance: 20, gold: [-10, -2] }
   - id: tavern_brawl
     name: Brawl at the tavern
     ages: { min: 14, max: null }
@@ -190,14 +190,14 @@ options:
     needs: { socialMin: gentry }
     suits: { social: [gentry, minor_noble, high_noble] }
     gains: { stats: [charisma], renown: 1 }
-    riskText: Scandal
+    risk: { label: A scandal at the feast, chance: 15, name: -5 }
   - id: court_someone
     name: Court someone
     ages: { min: 16, max: null }
     where: [anywhere]
     paths: [hearth]
     gains: { stats: [charisma] }
-    riskText: Rejection
+    risk: { label: Rejected, chance: 30, fail: true }
   - id: hunt_a_bounty
     name: Hunt a bounty
     ages: { min: 18, max: null }
@@ -213,7 +213,7 @@ options:
     paths: [faith]
     needs: { paths: { faith: 5 } }
     gains: { stats: [willpower], joins: clergy, name: 5 }
-    riskText: Vows (to be decided)
+    # ROADMAP: vows become real with the faith system (Milestone 5).
   - id: hunt_gods_enemies
     name: "Hunt the god's enemies"
     ages: { min: 20, max: null }
@@ -277,8 +277,8 @@ options:
     where: [market]
     paths: [arcane, trade]
     needs: { paths: { arcane: 2 } }
-    gains: { stats: [charisma], gold: [5, 20], name: -1 }
-    riskText: A charlatan's reputation
+    gains: { stats: [charisma], gold: [5, 20] }
+    risk: { label: Called a charlatan, chance: 25, name: -3 }
   - id: swear_to_a_lord
     name: Swear to a lord
     ages: { min: 18, max: null }
@@ -286,7 +286,7 @@ options:
     paths: [court, warrior]
     needs: { renown: 20 }
     gains: { stats: [charisma], joins: court, renown: 2, name: 3 }
-    riskText: Bound by oath
+    # ROADMAP: the oath becomes a real commitment with the commitments system.
   - id: petition_the_court
     name: Petition the court for a post
     ages: { min: 20, max: null }
@@ -294,7 +294,7 @@ options:
     paths: [court]
     needs: { memberships: [court], renown: 30, either: true }
     gains: { stats: [charisma], socialStep: 1, membershipRankUp: court, renown: 2 }
-    riskText: Disgrace
+    risk: { label: Disgraced at court, chance: 20, name: -6, renown: -3, fail: true }
   - id: run_the_den
     name: "Run the thieves' den"
     ages: { min: 22, max: null }

@@ -1004,3 +1004,19 @@ body {
 .standing {
   margin-top: 8px;
 }
+.pick {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pick-facts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 2px 10px;
+  font-size: 13.5px;
+  color: var(--gold);
+  border-left: 2px solid var(--crimson);
+  background: rgba(143, 28, 38, 0.12);
+}

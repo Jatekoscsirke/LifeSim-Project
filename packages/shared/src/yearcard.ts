@@ -145,11 +145,21 @@ export const YearOptionDefSchema = z.object({
     renown: z.number().int().optional(),
     name: z.number().int().optional(),
   }),
+  /**
+   * What can go wrong. When the risk roll hits, any of these happen: health
+   * loss, gold loss, damage to name or renown in this realm, or `fail` (the
+   * year's goal is not reached: half the attribute gains, no gold, no joining
+   * or rank or social step).
+   */
   risk: z
     .object({
       label: z.string().min(1).max(80),
       chance: z.number().min(0).max(100),
-      health: Range,
+      health: Range.optional(),
+      gold: Range.optional(),
+      name: z.number().int().optional(),
+      renown: z.number().int().optional(),
+      fail: z.boolean().default(false),
     })
     .nullable()
     .default(null),

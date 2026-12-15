@@ -192,6 +192,10 @@ export function resolveAction(
       const parts: string[] = [];
       // Risk first: a bad turn still teaches something, but hurts.
       let hurt = 0;
+      let failed = false;
+      let riskHit = false;
+      const riskBits: string[] = [];
+      const realm = realmHere(state);
       if (o.risk) {
         const cut = Math.min(t.bonus.riskCutMax, rank * t.bonus.riskCutPerRank);
         const chance = (o.risk.chance / 100) * (1 - cut);
@@ -202,8 +206,28 @@ export function resolveAction(
           total: Math.round(r * 100),
         });
         if (r < chance) {
-          hurt = rng.int(o.risk.health[0], o.risk.health[1]);
+          riskHit = true;
           result = 'partial';
+          if (o.risk.health) hurt = rng.int(o.risk.health[0], o.risk.health[1]);
+          if (o.risk.fail) failed = true;
+          if (o.risk.gold) {
+            const loss = rng.int(o.risk.gold[0], o.risk.gold[1]);
+            const before = n.money;
+            n.money = Math.max(0, before + loss);
+            changes.push({ path: 'character.money', before, after: n.money });
+            if (n.money !== before) riskBits.push(`you lose ${before - n.money} gold`);
+          }
+          if (realm && o.risk.name) {
+            const before = n.repute[realm] ?? 0;
+            n.repute[realm] = Math.max(-100, Math.min(100, before + o.risk.name));
+            changes.push({ path: `character.repute.${realm}`, before, after: n.repute[realm] });
+            riskBits.push('your name suffers');
+          }
+          if (realm && o.risk.renown) {
+            const before = n.renown[realm] ?? 0;
+            n.renown[realm] = Math.max(0, Math.min(100, before + o.risk.renown));
+            changes.push({ path: `character.renown.${realm}`, before, after: n.renown[realm] });
+          }
         }
       }
       for (const stat of o.gains.stats) {
@@ -211,13 +235,15 @@ export function resolveAction(
         const roll = rng.roll('1d3');
         rolls.push({ label: stat, expression: roll.expression, total: roll.total });
         const scale = Math.max(1, Math.floor(n.stats[stat] / 10));
-        const gain = Math.max(1, Math.floor(roll.total * scale * boost));
+        const full = Math.floor(roll.total * scale * boost);
+        const gain = failed ? Math.floor(full / 2) : Math.max(1, full);
+        if (gain <= 0) continue;
         const before = n.stats[stat];
         n.stats[stat] = before + gain;
         changes.push({ path: `character.stats.${stat}`, before, after: n.stats[stat] });
-        parts.push(`${stat} +${gain}`);
+        parts.push(`${rules.stats.find((x) => x.key === stat)?.name ?? stat} +${gain}`);
       }
-      if (o.gains.gold) {
+      if (o.gains.gold && !(failed && o.gains.gold[0] >= 0)) {
         const gold = Math.floor(rng.int(o.gains.gold[0], o.gains.gold[1]) * boost);
         if (gold !== 0) {
           const before = n.money;
@@ -233,13 +259,13 @@ export function resolveAction(
       });
       const memberName = (id: string) =>
         content.file.memberships.find((m) => m.id === id)?.name ?? id;
-      if (o.gains.joins && n.memberships[o.gains.joins] === undefined) {
+      if (!failed && o.gains.joins && n.memberships[o.gains.joins] === undefined) {
         n.memberships[o.gains.joins] = 1;
         changes.push({ path: `character.memberships.${o.gains.joins}`, before: null, after: 1 });
         parts.push(`joined the ${memberName(o.gains.joins)}`);
       }
       const up = o.gains.membershipRankUp;
-      if (up && n.memberships[up] !== undefined) {
+      if (!failed && up && n.memberships[up] !== undefined) {
         const def = content.file.memberships.find((m) => m.id === up);
         const before = n.memberships[up];
         n.memberships[up] = Math.min(def?.ranks.length ?? before + 1, before + 1);
@@ -248,7 +274,7 @@ export function resolveAction(
           parts.push(`${memberName(up)} rank up`);
         }
       }
-      if (o.gains.socialStep) {
+      if (!failed && o.gains.socialStep) {
         const ranks = content.file.socialRanks;
         const i = socialIndex(content, n.socialRank);
         // Options never raise you to the top rank; that takes a story event.
@@ -259,8 +285,7 @@ export function resolveAction(
           parts.push(`now ${ranks[j]!.name}`);
         }
       }
-      const realm = realmHere(state);
-      if (realm && o.gains.renown) {
+      if (!failed && realm && o.gains.renown) {
         const before = n.renown[realm] ?? 0;
         n.renown[realm] = Math.max(0, Math.min(100, before + o.gains.renown));
         changes.push({ path: `character.renown.${realm}`, before, after: n.renown[realm] });
@@ -277,7 +302,11 @@ export function resolveAction(
       summary =
         `This year: ${o.name}.` +
         (parts.length ? ` ${parts.join(', ')}.` : '') +
-        (hurt > 0 ? ` ${o.risk!.label}: you lose ${hurt} health.` : '');
+        (riskHit
+          ? ` ${o.risk!.label}${failed ? ': it does not work out' : ''}${
+              hurt > 0 ? `${failed ? ',' : ':'} you lose ${hurt} health` : ''
+            }${riskBits.length ? `${failed || hurt > 0 ? ',' : ':'} ${riskBits.join(', ')}` : ''}.`
+          : '');
       break;
     }
     case 'rest': {

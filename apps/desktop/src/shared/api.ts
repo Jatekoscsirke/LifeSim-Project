@@ -65,6 +65,13 @@ export interface YearCardOptionView {
   reasons: string[];
 }
 
+export interface PickStoryView {
+  actionId: string;
+  story: string;
+  source: 'provider' | 'recorded' | 'stored' | 'plain';
+  note: string | null;
+}
+
 export interface YearCardView {
   year: number;
   age: number;
@@ -107,6 +114,7 @@ export interface HollowApi {
   options(saveId: string): Promise<YearOptionView[]>;
   yearStory(saveId: string): Promise<YearStoryView>;
   yearCard(saveId: string): Promise<YearCardView>;
+  pickStory(saveId: string): Promise<PickStoryView | null>;
   eventLog(saveId: string): Promise<EventLogEntry[]>;
   cost(saveId: string): Promise<CostSummary>;
   verifyReplay(saveId: string): Promise<{ ok: boolean; actions: number }>;
@@ -125,6 +133,7 @@ export const CHANNELS = [
   'options',
   'yearStory',
   'yearCard',
+  'pickStory',
   'eventLog',
   'cost',
   'verifyReplay',

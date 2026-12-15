@@ -35,6 +35,9 @@ import { buildFixedPrefix } from '../ai/prefix';
 import type { SaveStore } from '../db/store';
 import type { LoreBible } from '../lore/importer';
 import {
+  buildPickPrompt,
+  PICK_STORY_SCHEMA_NAME,
+  PickStorySchema,
   buildYearPrompt,
   plainYearSummary,
   YEAR_STORY_SCHEMA_NAME,
@@ -75,6 +78,13 @@ export interface YearCardOptionView {
   /** Extra gain from the main path's rank, in percent. */
   bonusPct: number;
   reasons: string[];
+}
+
+export interface PickStoryView {
+  actionId: string;
+  story: string;
+  source: 'provider' | 'recorded' | 'stored' | 'plain';
+  note: string | null;
 }
 
 export interface YearCardView {
@@ -223,6 +233,61 @@ export class GameService {
       data: { job: 'year', mood: r.value.mood },
     });
     return { year, age, story: r.value.story, mood: r.value.mood, source: r.source, note: null };
+  }
+
+  /**
+   * Narration of this year's pick (year card). Narrated once and stored as a
+   * scene linked to the pick; never fails, falling back to the plain facts.
+   */
+  async pickStory(saveId: string): Promise<PickStoryView | null> {
+    const state = this.store.loadState(saveId);
+    const year = state.meta.currentYear;
+    const pickedId =
+      state.character.yearCard?.year === year ? state.character.yearCard.pickedId : null;
+    if (!pickedId) return null;
+    const pickAction = [...this.store.listActions(saveId)]
+      .reverse()
+      .find((a) => a.kind === 'year_pick');
+    if (!pickAction) return null;
+    const log = this.store.eventLog(saveId);
+    const stored = log.find((e) => e.kind === 'scene' && e.data.pickActionId === pickAction.id);
+    if (stored)
+      return { actionId: pickAction.id, story: stored.summary, source: 'stored', note: null };
+    const factsEntry = log.find((e) => e.actionId === pickAction.id && e.kind === 'action');
+    const facts = factsEntry?.summary ?? '';
+    const o = this.lore.yearContent.options.find((x) => x.id === pickedId);
+    const pathName = (id: string) =>
+      this.lore.yearContent.file.paths.find((p) => p.id === id)?.name ?? id;
+    const r = await this.ai.run(
+      'followup',
+      {
+        cachedPrefix: buildFixedPrefix(this.lore),
+        prompt: buildPickPrompt(
+          state,
+          {
+            name: o?.name ?? pickedId,
+            description: o?.description ?? '',
+            paths: (o?.paths ?? []).map(pathName),
+          },
+          facts,
+          this.lore.realms,
+        ),
+        schemaName: PICK_STORY_SCHEMA_NAME,
+        schema: PickStorySchema,
+      },
+      { saveId, actionId: pickAction.id, costLimitUsd: state.meta.costLimitUsd },
+    );
+    if (!r.ok) return { actionId: pickAction.id, story: facts, source: 'plain', note: r.detail };
+    this.store.appendEvent(saveId, {
+      year,
+      age: state.character.age,
+      actionId: null,
+      kind: 'scene',
+      summary: r.value.story.slice(0, 600),
+      importance: 3,
+      data: { job: 'pick', pickActionId: pickAction.id },
+    });
+    return { actionId: pickAction.id, story: r.value.story, source: r.source, note: null };
   }
 
   /** This year's card and the character's paths and standing, ready to show. */
