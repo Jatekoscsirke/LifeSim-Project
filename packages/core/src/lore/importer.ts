@@ -6,7 +6,17 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { parse as parseYaml } from 'yaml';
-import type { Ruleset } from '@hollow/shared';
+import {
+  BackgroundFileSchema,
+  BloodlineFileSchema,
+  type BackgroundFile,
+  RealmFileSchema,
+  type BloodlineFile,
+  SettlementTablesSchema,
+  type Realm,
+  type Ruleset,
+  type SettlementTables,
+} from '@hollow/shared';
 import {
   ID_PREFIX,
   LoreFrontMatterSchema,
@@ -19,6 +29,10 @@ import {
 export interface LoreBible {
   manifest: LoreManifest;
   rules: Ruleset;
+  realms: Realm[];
+  settlements: SettlementTables;
+  bloodlines: BloodlineFile;
+  backgrounds: BackgroundFile;
   entries: Map<string, LoreEntry>;
 }
 
@@ -85,6 +99,48 @@ export function importLore(dir: string): LoreBible {
   const rulesParsed = RulesetSchema.safeParse(rulesRaw);
   if (!rulesParsed.success) problems.push(...zodProblems('rules.yaml', rulesParsed.error));
 
+  const realmsRaw = readYaml(join(dir, 'realms.yaml'), problems, dir);
+  const realmsParsed = RealmFileSchema.safeParse(realmsRaw);
+  if (!realmsParsed.success) problems.push(...zodProblems('realms.yaml', realmsParsed.error));
+  else {
+    const seen = new Set<string>();
+    for (const r of realmsParsed.data.realms) {
+      for (const id of [r.id, r.capital.id]) {
+        if (seen.has(id)) problems.push(`realms.yaml: duplicate id "${id}"`);
+        seen.add(id);
+      }
+    }
+  }
+
+  const tablesRaw = readYaml(join(dir, 'tables/settlements.yaml'), problems, dir);
+  const tablesParsed = SettlementTablesSchema.safeParse(tablesRaw);
+  if (!tablesParsed.success)
+    problems.push(...zodProblems('tables/settlements.yaml', tablesParsed.error));
+
+  const bloodRaw = readYaml(join(dir, 'bloodlines.yaml'), problems, dir);
+  const bloodParsed = BloodlineFileSchema.safeParse(bloodRaw);
+  if (!bloodParsed.success) problems.push(...zodProblems('bloodlines.yaml', bloodParsed.error));
+  else {
+    const ids = new Set<string>();
+    for (const b of bloodParsed.data.bloodlines) {
+      if (ids.has(b.id)) problems.push(`bloodlines.yaml: duplicate id "${b.id}"`);
+      ids.add(b.id);
+    }
+    if (!bloodParsed.data.tiers.some((t) => t.odds > 0))
+      problems.push('bloodlines.yaml: at least one tier needs odds above 0');
+  }
+
+  const bgRaw = readYaml(join(dir, 'backgrounds.yaml'), problems, dir);
+  const bgParsed = BackgroundFileSchema.safeParse(bgRaw);
+  if (!bgParsed.success) problems.push(...zodProblems('backgrounds.yaml', bgParsed.error));
+  else {
+    const ids = new Set<string>();
+    for (const b of bgParsed.data.backgrounds) {
+      if (ids.has(b.id)) problems.push(`backgrounds.yaml: duplicate id "${b.id}"`);
+      ids.add(b.id);
+    }
+  }
+
   const entries = new Map<string, LoreEntry>();
   for (const path of listMarkdown(dir)) {
     const file = relative(dir, path).replace(/\\/g, '/');
@@ -143,8 +199,33 @@ export function importLore(dir: string): LoreBible {
     problems.push('No entry of type "world": the core world summary is required.');
   }
 
-  if (problems.length > 0 || !manifestParsed.success || !rulesParsed.success) {
+  if (rulesParsed.success) {
+    const c = rulesParsed.data.creation;
+    const n = rulesParsed.data.stats.length;
+    if (c.points < c.min * n || c.points > c.max * n)
+      problems.push(
+        `rules.yaml: creation.points ${c.points} can't be spent on ${n} stats of ${c.min}-${c.max}`,
+      );
+  }
+
+  if (
+    problems.length > 0 ||
+    !manifestParsed.success ||
+    !rulesParsed.success ||
+    !realmsParsed.success ||
+    !tablesParsed.success ||
+    !bloodParsed.success ||
+    !bgParsed.success
+  ) {
     throw new LoreImportError(problems);
   }
-  return { manifest: manifestParsed.data, rules: rulesParsed.data, entries };
+  return {
+    manifest: manifestParsed.data,
+    rules: rulesParsed.data,
+    realms: realmsParsed.data.realms,
+    settlements: tablesParsed.data,
+    bloodlines: bloodParsed.data,
+    backgrounds: bgParsed.data,
+    entries,
+  };
 }

@@ -7,16 +7,23 @@ import { join, resolve } from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import { z } from 'zod';
 import {
+  AI_PROVIDERS,
   AiAdapter,
   AnthropicProvider,
-  anthropicBudgetConfig,
+  budgetConfig,
+  deepSeekOptions,
   GameService,
   importLore,
   MockProvider,
   mockConfig,
+  OpenAiCompatibleProvider,
+  openAiOptions,
+  REAL_PROVIDERS,
+  registerMockStory,
   SaveStore,
   type AiProvider,
   type LoreBible,
+  type RealProviderName,
 } from '@hollow/core';
 import type { AppStatus, HollowApi } from '../shared/api';
 import { Settings } from './settings';
@@ -29,6 +36,17 @@ function loreDir(): string {
   return resolve(app.getAppPath(), '../../lore');
 }
 
+function makeProvider(provider: RealProviderName, key: string): AiProvider {
+  switch (provider) {
+    case 'anthropic':
+      return new AnthropicProvider(key);
+    case 'openai':
+      return new OpenAiCompatibleProvider(openAiOptions(key));
+    case 'deepseek':
+      return new OpenAiCompatibleProvider(deepSeekOptions(key));
+  }
+}
+
 interface Runtime {
   dataDir: string;
   lore: LoreBible;
@@ -39,12 +57,15 @@ interface Runtime {
 }
 
 function buildGame(store: SaveStore, lore: LoreBible, settings: Settings): GameService {
-  const providers = new Map<string, AiProvider>([['mock', new MockProvider()]]);
+  const mock = new MockProvider();
+  registerMockStory(mock);
+  const providers = new Map<string, AiProvider>([['mock', mock]]);
   let config = mockConfig();
-  const key = settings.aiMode === 'anthropic' ? settings.anthropicKey() : null;
-  if (key) {
-    providers.set('anthropic', new AnthropicProvider(key));
-    config = anthropicBudgetConfig();
+  const mode = settings.aiMode;
+  const key = mode === 'mock' ? null : settings.key(mode);
+  if (mode !== 'mock' && key) {
+    providers.set(mode, makeProvider(mode, key));
+    config = budgetConfig(mode);
   }
   const ai = new AiAdapter(config, providers, store);
   return new GameService(store, lore, ai, {
@@ -78,8 +99,14 @@ function status(rt: Runtime): AppStatus {
       dir: rt.loreDir,
     },
     ai: {
-      mode: rt.settings.aiMode === 'anthropic' && rt.settings.anthropicKey() ? 'anthropic' : 'mock',
-      anthropicKeySet: rt.settings.hasAnthropicKey(),
+      mode:
+        rt.settings.aiMode !== 'mock' && rt.settings.key(rt.settings.aiMode)
+          ? rt.settings.aiMode
+          : 'mock',
+      keys: Object.fromEntries(REAL_PROVIDERS.map((p) => [p, rt.settings.hasKey(p)])) as Record<
+        RealProviderName,
+        boolean
+      >,
       keyStorage: rt.settings.keyStorage,
     },
   };
@@ -95,40 +122,69 @@ function registerIpc(rt: Runtime): void {
   } = {
     status: () => status(rt),
     listSaves: () => rt.game.listSaves(),
+    creationInfo: () => ({
+      realms: rt.lore.realms.map(({ id, name, type, god, specialization }) => ({
+        id,
+        name,
+        type,
+        god,
+        specialization,
+      })),
+      stats: rt.lore.rules.stats.map(({ key, name }) => ({ key, name })),
+      creation: rt.lore.rules.creation,
+      settlementsPlaceholder: rt.lore.settlements.placeholder,
+      bloodlines: rt.lore.bloodlines.bloodlines.map(({ id, name, tier, benefit }) => ({
+        id,
+        name,
+        tier: rt.lore.bloodlines.tiers.find((t) => t.key === tier)?.name ?? tier,
+        benefit,
+      })),
+      backgrounds: rt.lore.backgrounds.backgrounds.map(({ id, name, tier, benefit }) => ({
+        id,
+        name,
+        tier: rt.lore.backgrounds.tiers.find((t) => t.key === tier)?.name ?? tier,
+        benefit,
+      })),
+    }),
     createLife: (input: unknown) => {
       const i = z
-        .object({ name: z.string().min(1).max(80), characterName: z.string().min(1).max(80) })
+        .object({
+          characterName: z.string().trim().min(1).max(80),
+          realmId: z.string().min(1).max(80),
+          stats: z.discriminatedUnion('mode', [
+            z.object({ mode: z.literal('roll') }),
+            z.object({
+              mode: z.literal('points'),
+              values: z.record(z.string(), z.number().int()),
+            }),
+          ]),
+        })
         .parse(input);
-      return rt.game.createLife(i);
+      return rt.game.createLife({ ...i, name: `Life of ${i.characterName}` });
     },
     load: (saveId: unknown) => rt.game.load(SaveId.parse(saveId)),
     deleteSave: (saveId: unknown) => rt.store.deleteSave(SaveId.parse(saveId)),
     perform: (saveId: unknown, action: unknown) => rt.game.perform(SaveId.parse(saveId), action),
     eventLog: (saveId: unknown) => rt.game.eventLog(SaveId.parse(saveId)),
-    omen: async (saveId: unknown) => {
-      const r = await rt.game.omen(SaveId.parse(saveId));
-      return r.ok
-        ? {
-            ok: true as const,
-            omen: r.value.omen,
-            mood: r.value.mood,
-            source: r.source,
-            attempts: r.attempts,
-          }
-        : { ok: false as const, reason: r.reason, detail: r.detail };
-    },
+    options: (saveId: unknown) => rt.game.options(SaveId.parse(saveId)),
+    yearStory: (saveId: unknown) => rt.game.yearStory(SaveId.parse(saveId)),
     cost: (saveId: unknown) => {
       const id = SaveId.parse(saveId);
       return { ...rt.game.cost(id), limitUsd: rt.game.load(id).meta.costLimitUsd };
     },
     verifyReplay: (saveId: unknown) => rt.game.verifyReplay(SaveId.parse(saveId)),
-    setAnthropicKey: (key: unknown) => {
-      rt.settings.setAnthropicKey(z.string().max(500).nullable().parse(key));
+    setApiKey: (provider: unknown, key: unknown) => {
+      rt.settings.setKey(
+        z.enum(REAL_PROVIDERS).parse(provider),
+        z.string().max(500).nullable().parse(key),
+      );
       rt.game = buildGame(rt.store, rt.lore, rt.settings);
       return status(rt);
     },
     setAiMode: (mode: unknown) => {
-      rt.settings.aiMode = z.enum(['mock', 'anthropic']).parse(mode);
+      const m = z.enum(AI_PROVIDERS).parse(mode);
+      if (m !== 'mock' && !rt.settings.hasKey(m)) throw new Error(`Add a ${m} API key first.`);
+      rt.settings.aiMode = m;
       rt.game = buildGame(rt.store, rt.lore, rt.settings);
       return status(rt);
     },

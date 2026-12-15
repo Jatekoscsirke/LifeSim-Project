@@ -6,10 +6,33 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { safeStorage } from 'electron';
+import { AI_PROVIDERS, type AiProviderName, type RealProviderName } from '@hollow/core';
 
 interface SettingsFile {
-  aiMode: 'mock' | 'anthropic';
-  anthropicKey?: string; // base64 of the encrypted key
+  aiMode: AiProviderName;
+  /** base64 of each encrypted key */
+  keys: Partial<Record<RealProviderName, string>>;
+}
+
+/** Development-only keys from a git-ignored .env; they win over stored keys. */
+const ENV_KEYS: Record<RealProviderName, string> = {
+  anthropic: 'ANTHROPIC_API_KEY',
+  openai: 'OPENAI_API_KEY',
+  deepseek: 'DEEPSEEK_API_KEY',
+};
+
+function readFile(path: string): SettingsFile {
+  if (!existsSync(path)) return { aiMode: 'mock', keys: {} };
+  const raw = JSON.parse(readFileSync(path, 'utf8')) as Partial<SettingsFile> & {
+    anthropicKey?: string;
+  };
+  const keys = { ...(raw.keys ?? {}) };
+  // Settings from version 0.1 kept a single Anthropic key.
+  if (raw.anthropicKey && !keys.anthropic) keys.anthropic = raw.anthropicKey;
+  const aiMode = AI_PROVIDERS.includes(raw.aiMode as AiProviderName)
+    ? (raw.aiMode as AiProviderName)
+    : 'mock';
+  return { aiMode, keys };
 }
 
 export class Settings {
@@ -18,20 +41,18 @@ export class Settings {
 
   constructor(dataDir: string) {
     this.path = join(dataDir, 'settings.json');
-    this.data = existsSync(this.path)
-      ? (JSON.parse(readFileSync(this.path, 'utf8')) as SettingsFile)
-      : { aiMode: 'mock' };
+    this.data = readFile(this.path);
   }
 
   private save(): void {
     writeFileSync(this.path, JSON.stringify(this.data, null, 2));
   }
 
-  get aiMode(): 'mock' | 'anthropic' {
+  get aiMode(): AiProviderName {
     return this.data.aiMode;
   }
 
-  set aiMode(mode: 'mock' | 'anthropic') {
+  set aiMode(mode: AiProviderName) {
     this.data.aiMode = mode;
     this.save();
   }
@@ -42,25 +63,27 @@ export class Settings {
       : 'unavailable on this system';
   }
 
-  hasAnthropicKey(): boolean {
-    return Boolean(this.data.anthropicKey) || Boolean(process.env.ANTHROPIC_API_KEY);
+  hasKey(provider: RealProviderName): boolean {
+    return Boolean(this.data.keys[provider]) || Boolean(process.env[ENV_KEYS[provider]]);
   }
 
   /** Decrypted key, main process only. A development .env key wins if set. */
-  anthropicKey(): string | null {
-    if (process.env.ANTHROPIC_API_KEY) return process.env.ANTHROPIC_API_KEY;
-    if (!this.data.anthropicKey || !safeStorage.isEncryptionAvailable()) return null;
-    return safeStorage.decryptString(Buffer.from(this.data.anthropicKey, 'base64'));
+  key(provider: RealProviderName): string | null {
+    const env = process.env[ENV_KEYS[provider]];
+    if (env) return env;
+    const stored = this.data.keys[provider];
+    if (!stored || !safeStorage.isEncryptionAvailable()) return null;
+    return safeStorage.decryptString(Buffer.from(stored, 'base64'));
   }
 
-  setAnthropicKey(key: string | null): void {
+  setKey(provider: RealProviderName, key: string | null): void {
     if (key === null || key.trim() === '') {
-      delete this.data.anthropicKey;
-      if (this.data.aiMode === 'anthropic') this.data.aiMode = 'mock';
+      delete this.data.keys[provider];
+      if (this.data.aiMode === provider) this.data.aiMode = 'mock';
     } else {
       if (!safeStorage.isEncryptionAvailable())
         throw new Error('Secure key storage is not available on this system.');
-      this.data.anthropicKey = safeStorage.encryptString(key.trim()).toString('base64');
+      this.data.keys[provider] = safeStorage.encryptString(key.trim()).toString('base64');
     }
     this.save();
   }

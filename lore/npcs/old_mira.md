@@ -8,6 +8,7 @@ priority: normal
 short: >-
   PLACEHOLDER, not canon. Ashford's herbalist. Kind to children, cruel to debtors.
 ---
+
 ## Full
 
 PLACEHOLDER named NPC.

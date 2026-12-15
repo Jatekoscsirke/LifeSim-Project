@@ -38,6 +38,39 @@ function reject(state: GameState, action: ActionRequest, reason: string): Resolu
   };
 }
 
+/** Words for the age-gate message. */
+const ACTIVITY_WORDS: Record<string, string> = {
+  train_stat: 'Training',
+  work: 'Working',
+  travel: 'Travelling to another settlement',
+  travel_realm: 'Travelling to another realm',
+};
+
+/**
+ * The rule key for an action: its kind, except travel to another realm,
+ * which has its own age gate and time cost.
+ */
+export function ruleKey(state: GameState, action: ActionRequest): string {
+  if (action.kind === 'travel') {
+    const to = state.places[action.placeId];
+    const here = state.character.locationId ? state.places[state.character.locationId] : undefined;
+    if (to && here && to.regionId !== here.regionId) return 'travel_realm';
+  }
+  return action.kind;
+}
+
+/** Why the character is too young for an action, or null. */
+export function ageGateReason(
+  state: GameState,
+  action: ActionRequest,
+  rules: Ruleset,
+): string | null {
+  const key = ruleKey(state, action);
+  const minAge = rules.ageGates[key];
+  if (minAge === undefined || state.character.age >= minAge) return null;
+  return `${ACTIVITY_WORDS[key] ?? 'This'} is possible from age ${minAge} (you are ${state.character.age}).`;
+}
+
 /** Each repeat of an activity in the same year gives less: 1, 0.6, 0.36, ... */
 export function diminishingFactor(repeats: number): number {
   return Math.pow(0.6, repeats);
@@ -53,8 +86,12 @@ export function resolveAction(
   if (!c.alive) return reject(state, action, 'The character is dead.');
   if (state.meta.endedAt) return reject(state, action, 'This life has ended.');
 
+  const tooYoung = ageGateReason(state, action, rules);
+  if (tooYoung) return reject(state, action, tooYoung);
+
   const rng = Rng.stream(state.meta.seed, `action:${action.kind}`, action.id);
-  const cost = rules.timeCosts[action.kind] ?? 0;
+  const key = ruleKey(state, action);
+  const cost = rules.timeCosts[key] ?? rules.timeCosts[action.kind] ?? 0;
   if (action.kind !== 'age_up' && cost > state.meta.monthsLeft) {
     return reject(
       state,
@@ -134,7 +171,9 @@ export function resolveAction(
       rolls.push({ label: `train ${action.stat}`, expression: roll.expression, total: roll.total });
       const learning = passiveModifier(next, 'learning_rate', 1) * diminishingFactor(repeats);
       const gainBase = roll.total >= 18 ? 2 : roll.total >= 8 ? 1 : 0;
-      const gain = Math.floor(gainBase * learning + (roll.total === 20 ? 1 : 0));
+      // Attributes grow into the thousands (D23): gains scale with the current value.
+      const scale = Math.max(1, Math.floor((next.character.stats[action.stat] ?? 0) / 10));
+      const gain = Math.floor(gainBase * scale * learning + (roll.total === 20 ? scale : 0));
       if (roll.total <= 2) {
         result = 'failure';
         apply([{ type: 'health_change', amount: -rng.int(2, 6) }]);
@@ -147,6 +186,32 @@ export function resolveAction(
         summary = `You train ${action.stat} and improve by ${gain}.`;
       }
       spendTime(cost);
+      break;
+    }
+    case 'work': {
+      const repeats = countActivity('work');
+      const roll = rng.roll('1d6');
+      rolls.push({ label: 'work', expression: roll.expression, total: roll.total });
+      const stats = Object.values(next.character.stats);
+      const average = stats.length ? stats.reduce((a, b) => a + b, 0) / stats.length : 0;
+      const pay = Math.round((roll.total + Math.floor(average / 2)) * diminishingFactor(repeats));
+      if (pay > 0) apply([{ type: 'money_change', amount: pay }]);
+      spendTime(cost);
+      result = pay > 0 ? 'success' : 'partial';
+      summary = pay > 0 ? `You work and earn ${pay} gold.` : 'You work, but earn nothing.';
+      break;
+    }
+    case 'travel': {
+      const to = state.places[action.placeId];
+      if (!to) return reject(state, action, 'That place does not exist.');
+      if (to.id === state.character.locationId)
+        return reject(state, action, 'You are already there.');
+      next = structuredClone(next);
+      const before = next.character.locationId;
+      next.character.locationId = to.id;
+      changes.push({ path: 'character.locationId', before, after: to.id });
+      spendTime(cost);
+      summary = `You travel to ${to.name}.`;
       break;
     }
     case 'debug_apply_effects': {

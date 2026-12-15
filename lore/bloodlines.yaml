@@ -1,0 +1,224 @@
+# Bloodlines of Ejdrad (Dave, 2026-12-15). Benefit text is Dave's.
+# `pending: true` marks wording Claude proposed changes to; Dave has the final say (D18).
+# Mechanics: each benefit takes effect when its system exists (combat, magic, travel...).
+tiers:
+  - { key: common, name: Common & Uncommon, odds: 60 }
+  - { key: rare, name: Rare, odds: 25 }
+  - { key: very_rare, name: Very Rare, odds: 10 }
+  - { key: legendary, name: Legendary, odds: 4 }
+  - { key: mythical, name: Mythical, odds: 1 }
+# Inheritance (PLACEHOLDER until Dave approves): the child takes a parent's bloodline,
+# except `awakeningChance` percent of births, which roll a fresh one from the odds above.
+inheritance: { awakeningChance: 10 }
+bloodlines:
+  - {
+      id: bloodline_unmarked,
+      tier: common,
+      name: Unmarked,
+      playstyle: Jack of all trades,
+      benefit: Reduced penalties when learning unfamiliar disciplines.,
+      pending: true,
+    }
+  - {
+      id: bloodline_iron_saint,
+      tier: common,
+      name: Iron Saint,
+      playstyle: 'Knight, heavy warrior',
+      benefit: Heavy armor and weapons consume less stamina.,
+    }
+  - {
+      id: bloodline_wandering_star,
+      tier: common,
+      name: Wandering Star,
+      playstyle: 'Adventurer, explorer',
+      benefit: Reduced travel fatigue and more frequent discoveries.,
+    }
+  - {
+      id: bloodline_ashen_heir,
+      tier: common,
+      name: Ashen Heir,
+      playstyle: 'Survivor, mercenary',
+      benefit: Faster recovery from injuries and illnesses.,
+    }
+  - {
+      id: bloodline_beastheart,
+      tier: common,
+      name: Beastheart,
+      playstyle: 'Hunter, beast tamer',
+      benefit: Animals are less hostile and easier to tame.,
+    }
+  - {
+      id: bloodline_silent_moon,
+      tier: rare,
+      name: Silent Moon,
+      playstyle: 'Assassin, thief',
+      benefit: Reduced detection chance and increased damage against unaware enemies.,
+    }
+  - {
+      id: bloodline_ivory_crown,
+      tier: rare,
+      name: Ivory Crown,
+      playstyle: 'Noble, politician, ruler',
+      benefit: Greater reputation gains and improved diplomatic outcomes.,
+    }
+  - {
+      id: bloodline_golden_thread,
+      tier: rare,
+      name: Golden Thread,
+      playstyle: 'Merchant, manipulator',
+      benefit: Better trading prices and faster relationship development.,
+    }
+  - {
+      id: bloodline_pale_flame,
+      tier: rare,
+      name: Pale Flame,
+      playstyle: Offensive mage,
+      benefit: Reduced magical strain when casting destructive spells.,
+    }
+  - {
+      id: bloodline_crimson_oath,
+      tier: rare,
+      name: Crimson Oath,
+      playstyle: Berserker,
+      benefit: Damage increases as health decreases.,
+    }
+  - {
+      id: bloodline_first_scripture,
+      tier: rare,
+      name: First Scripture,
+      playstyle: 'Scholar, spell inventor',
+      benefit: Reduced time and resources required to develop spells.,
+    }
+  - {
+      id: bloodline_silver_hand,
+      tier: rare,
+      name: Silver Hand,
+      playstyle: 'Blacksmith, enchanter',
+      benefit: Higher chance of producing exceptional-quality equipment.,
+    }
+  - {
+      id: bloodline_everlasting_spring,
+      tier: very_rare,
+      name: Everlasting Spring,
+      playstyle: 'Healer, long-term character',
+      benefit: Slower aging and significantly improved natural recovery.,
+    }
+  - {
+      id: bloodline_heavens_echo,
+      tier: very_rare,
+      name: "Heaven's Echo",
+      playstyle: Pure mage,
+      benefit: Reduced essence consumption and increased spell effectiveness.,
+    }
+  - {
+      id: bloodline_dancing_blade,
+      tier: very_rare,
+      name: Dancing Blade,
+      playstyle: 'Duelist, swordsman',
+      benefit: Successful dodges and parries empower the next attack.,
+    }
+  - {
+      id: bloodline_gravewalker,
+      tier: very_rare,
+      name: Gravewalker,
+      playstyle: Monster hunter,
+      benefit: Increased damage against monsters and improved monster loot.,
+    }
+  - {
+      id: bloodline_twin_soul,
+      tier: very_rare,
+      name: Twin Soul,
+      playstyle: Spellsword,
+      benefit: 'Physical attacks empower subsequent spells, and spells empower subsequent physical attacks.',
+      pending: true,
+    }
+  - {
+      id: bloodline_unbroken_giant,
+      tier: legendary,
+      name: Unbroken Giant,
+      playstyle: 'Tank, heavy warrior',
+      benefit: Cannot be staggered by ordinary attacks. Greatly reduced injury severity.,
+    }
+  - {
+      id: bloodline_nameless_prodigy,
+      tier: legendary,
+      name: Nameless Prodigy,
+      playstyle: Master of multiple disciplines,
+      benefit: Skills can be mastered significantly faster and are never forgotten through inactivity.,
+      pending: true,
+    }
+  - {
+      id: bloodline_last_ember,
+      tier: legendary,
+      name: Last Ember,
+      playstyle: 'Berserker, risk-taker',
+      benefit: Survives an otherwise fatal attack once per battle and temporarily becomes stronger.,
+    }
+  - {
+      id: bloodline_devourer,
+      tier: legendary,
+      name: Devourer,
+      playstyle: 'Monster hunter, aggressive fighter',
+      benefit: 'Killing enemies restores a portion of health, stamina and essence.',
+    }
+  - {
+      id: bloodline_perfect_vessel,
+      tier: legendary,
+      name: Perfect Vessel,
+      playstyle: Archmage,
+      benefit: Can safely withstand substantially greater magical strain before suffering physical consequences.,
+    }
+  - {
+      id: bloodline_kings_presence,
+      tier: legendary,
+      name: "King's Presence",
+      playstyle: 'Ruler, commander',
+      benefit: 'Companions fight more effectively, remain loyal longer and are less likely to flee.',
+    }
+  - {
+      id: bloodline_phantom_heir,
+      tier: legendary,
+      name: Phantom Heir,
+      playstyle: Master assassin,
+      benefit: Eliminating an unaware enemy temporarily makes the character significantly harder to detect.,
+    }
+  - {
+      id: bloodline_forgotten_genesis,
+      tier: mythical,
+      name: Forgotten Genesis,
+      playstyle: Limitless progression,
+      benefit: 'Removes normal skill mastery caps, allowing continued improvement beyond conventional human mastery.',
+      pending: true,
+    }
+  - {
+      id: bloodline_the_deathless,
+      tier: mythical,
+      name: The Deathless,
+      playstyle: Immortal adventurer,
+      benefit: 'Stops aging upon reaching adulthood. Once every in-game year, the character can recover from an otherwise fatal injury.',
+      pending: true,
+    }
+  - {
+      id: bloodline_sovereign_soul,
+      tier: mythical,
+      name: Sovereign Soul,
+      playstyle: Legendary archmage,
+      benefit: Can sustain two spells simultaneously and cast spells while maintaining another magical effect.,
+      pending: true,
+    }
+  - {
+      id: bloodline_the_unbound,
+      tier: mythical,
+      name: The Unbound,
+      playstyle: Ultimate hybrid,
+      benefit: Can develop physical and magical disciplines simultaneously without cross-discipline learning penalties.,
+      pending: true,
+    }
+  - {
+      id: bloodline_godforged,
+      tier: mythical,
+      name: Godforged,
+      playstyle: Divine-level warrior,
+      benefit: Physical attacks can damage enemies normally immune to conventional weapons. Armor and magical barriers are partially bypassed.,
+      pending: true,
+    }

@@ -1,0 +1,243 @@
+# Backgrounds of Ejdrad (Dave, 2026-12-15). Text is Dave's.
+# `pending: true` marks entries with an open question for Dave (D18).
+# Odds are a PLACEHOLDER copy of the bloodline odds until Dave decides.
+tiers:
+  - { key: common, name: Common & Uncommon, odds: 60 }
+  - { key: rare, name: Rare, odds: 25 }
+  - { key: very_rare, name: Very Rare, odds: 10 }
+  - { key: legendary, name: Legendary, odds: 4 }
+  - { key: mythical, name: Mythical, odds: 1 }
+backgrounds:
+  - {
+      id: background_village_child,
+      tier: common,
+      name: 'Village Child',
+      playstyle: 'General adventurer',
+      benefit: 'Cheaper food and accommodation in rural settlements.',
+    }
+  - {
+      id: background_street_urchin,
+      tier: common,
+      name: 'Street Urchin',
+      playstyle: 'Thief, rogue',
+      benefit: 'Better pickpocketing success and access to underworld contacts.',
+    }
+  - {
+      id: background_hunters_child,
+      tier: common,
+      name: "Hunter's Child",
+      playstyle: 'Hunter, ranger',
+      benefit: 'Better tracking and increased materials from hunted creatures.',
+    }
+  - {
+      id: background_smiths_apprentice,
+      tier: common,
+      name: "Smith's Apprentice",
+      playstyle: 'Blacksmith, warrior',
+      benefit: 'Reduced crafting costs and improved equipment repair.',
+    }
+  - {
+      id: background_merchants_child,
+      tier: common,
+      name: "Merchant's Child",
+      playstyle: 'Merchant',
+      benefit: 'Better trading prices and knowledge of valuable goods.',
+    }
+  - {
+      id: background_temple_orphan,
+      tier: common,
+      name: 'Temple Orphan',
+      playstyle: 'Healer, religious character',
+      benefit: 'Free basic treatment at friendly temples and religious connections.',
+    }
+  - {
+      id: background_wandering_nomad,
+      tier: common,
+      name: 'Wandering Nomad',
+      playstyle: 'Explorer',
+      benefit: 'Reduced travel expenses and improved wilderness survival.',
+    }
+  - {
+      id: background_tavern_child,
+      tier: common,
+      name: 'Tavern Child',
+      playstyle: 'Social character',
+      benefit: 'Easier access to rumors, information and local opportunities.',
+    }
+  - {
+      id: background_academy_student,
+      tier: rare,
+      name: 'Academy Student',
+      playstyle: 'Mage, scholar',
+      benefit: 'Reduced magical education costs and access to academic libraries.',
+    }
+  - {
+      id: background_knights_squire,
+      tier: rare,
+      name: "Knight's Squire",
+      playstyle: 'Knight, swordsman',
+      benefit: 'Starts with martial training and access to knightly orders.',
+    }
+  - {
+      id: background_fallen_noble,
+      tier: rare,
+      name: 'Fallen Noble',
+      playstyle: 'Politician, ruler',
+      benefit: 'Retains noble connections despite losing family wealth.',
+    }
+  - {
+      id: background_mercenarys_child,
+      tier: rare,
+      name: "Mercenary's Child",
+      playstyle: 'Mercenary, warrior',
+      benefit: 'Better contract rewards and access to experienced combat instructors.',
+    }
+  - {
+      id: background_underworld_heir,
+      tier: rare,
+      name: 'Underworld Heir',
+      playstyle: 'Criminal, assassin',
+      benefit: 'Access to black markets and underground contracts.',
+    }
+  - {
+      id: background_alchemists_apprentice,
+      tier: rare,
+      name: "Alchemist's Apprentice",
+      playstyle: 'Alchemist',
+      benefit: 'Reduced ingredient consumption when brewing potions.',
+    }
+  - {
+      id: background_guild_raised,
+      tier: rare,
+      name: 'Guild Raised',
+      playstyle: 'Adventurer',
+      benefit: 'Higher starting guild reputation and better quest rewards.',
+    }
+  - {
+      id: background_skyfarer,
+      tier: rare,
+      name: 'Skyfarer',
+      playstyle: 'Explorer, trader',
+      benefit: 'Discounted airship travel and access to exclusive trade routes.',
+    }
+  - {
+      id: background_beastkeeper,
+      tier: rare,
+      name: 'Beastkeeper',
+      playstyle: 'Tamer, summoner',
+      benefit: 'Reduced companion upkeep and faster creature bonding.',
+    }
+  - {
+      id: background_war_orphan,
+      tier: rare,
+      name: 'War Orphan',
+      playstyle: 'Independent warrior',
+      benefit: 'Reduced morale penalties from hardship and traumatic events.',
+    }
+  - {
+      id: background_royal_bastard,
+      tier: very_rare,
+      name: 'Royal Bastard',
+      playstyle: 'Political intrigue',
+      benefit: 'Hidden royal connections and potential claims to noble titles.',
+    }
+  - {
+      id: background_masters_disciple,
+      tier: very_rare,
+      name: "Master's Disciple",
+      playstyle: 'Specialist',
+      benefit: 'Starts with an advanced skill and access to an exceptional instructor.',
+    }
+  - {
+      id: background_arena_raised,
+      tier: very_rare,
+      name: 'Arena Raised',
+      playstyle: 'Duelist, gladiator',
+      benefit: 'Increased rewards and reputation from duels and tournaments.',
+    }
+  - {
+      id: background_forbidden_scholar,
+      tier: very_rare,
+      name: 'Forbidden Scholar',
+      playstyle: 'Magical researcher',
+      benefit: 'Starts with rare magical knowledge and access to restricted research.',
+    }
+  - {
+      id: background_monsters_survivor,
+      tier: very_rare,
+      name: "Monster's Survivor",
+      playstyle: 'Monster hunter',
+      benefit: 'Starts with extensive monster knowledge and access to specialized hunting contracts.',
+    }
+  - {
+      id: background_exiled_heir,
+      tier: very_rare,
+      name: 'Exiled Heir',
+      playstyle: 'Ruler, conqueror',
+      benefit: 'Can reclaim a lost family estate and its associated influence.',
+    }
+  - {
+      id: background_child_of_a_legend,
+      tier: legendary,
+      name: 'Child of a Legend',
+      playstyle: 'Hero, adventurer',
+      benefit: 'Inherits a legendary weapon and the reputation of a famous parent.',
+    }
+  - {
+      id: background_raised_by_a_monster,
+      tier: legendary,
+      name: 'Raised by a Monster',
+      playstyle: 'Beast tamer',
+      benefit: 'Starts with a powerful creature companion.',
+    }
+  - {
+      id: background_last_disciple,
+      tier: legendary,
+      name: 'Last Disciple',
+      playstyle: 'Martial artist, mage',
+      benefit: 'Inherits a lost combat or magical technique.',
+      pending: true,
+    }
+  - {
+      id: background_forgotten_dynasty,
+      tier: legendary,
+      name: 'Forgotten Dynasty',
+      playstyle: 'Ruler, conqueror',
+      benefit: 'Possesses a legitimate claim to a forgotten territory.',
+    }
+  - {
+      id: background_heir_of_the_grand_archive,
+      tier: legendary,
+      name: 'Heir of the Grand Archive',
+      playstyle: 'Scholar, archmage',
+      benefit: 'Inherits an extensive collection of rare spells and research.',
+    }
+  - {
+      id: background_the_sole_survivor,
+      tier: legendary,
+      name: 'The Sole Survivor',
+      playstyle: 'Adventurer, treasure hunter',
+      benefit: 'Knows the location of a lost settlement containing valuable treasures.',
+    }
+  - {
+      id: background_child_of_providence,
+      tier: mythical,
+      name: 'Child of Providence',
+      playstyle: 'Chosen hero',
+      benefit: 'Begins with a personal audience with one of the five gods and access to unique divine quests.',
+    }
+  - {
+      id: background_the_sleeping_heir,
+      tier: mythical,
+      name: 'The Sleeping Heir',
+      playstyle: 'Ancient warrior, mage',
+      benefit: 'Awakened after centuries of magical preservation. Possesses knowledge of lost techniques and ancient locations.',
+      pending: true,
+    }
+  - {
+      id: background_heir_to_the_impossible,
+      tier: mythical,
+      name: 'Heir to the Impossible',
+      playstyle: 'Explorer, researcher',
+      benefit: 'Inherits a mysterious ancient artifact that grows in power as its secrets are uncovered.',
+    }

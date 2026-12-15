@@ -1,4 +1,4 @@
-import { SAVE_SCHEMA_VERSION, type GameState, type Ruleset } from '@hollow/shared';
+import { SAVE_SCHEMA_VERSION, type GameState, type Place, type Ruleset } from '@hollow/shared';
 
 export interface NewLifeInput {
   saveId: string;
@@ -9,9 +9,16 @@ export interface NewLifeInput {
   costLimitUsd: number;
   createdAt: string;
   characterName: string;
+  /** Starting attributes (already checked or rolled). Defaults to the ruleset's start values. */
+  stats?: Record<string, number>;
+  realmId?: string;
+  bloodlineId?: string;
+  backgroundId?: string;
+  /** The generated world; the character starts in `homeId`. */
+  world?: { places: Record<string, Place>; homeId: string };
 }
 
-/** A fresh state with ruleset defaults. Character creation proper arrives in Milestone 2. */
+/** A new life at age 0. */
 export function createInitialState(input: NewLifeInput, rules: Ruleset): GameState {
   return {
     meta: {
@@ -32,21 +39,22 @@ export function createInitialState(input: NewLifeInput, rules: Ruleset): GameSta
       age: 0,
       alive: true,
       health: rules.startingHealth,
-      stats: Object.fromEntries(rules.stats.map((s) => [s.key, s.start])),
+      stats: input.stats ?? Object.fromEntries(rules.stats.map((s) => [s.key, s.start])),
       affinities: Object.fromEntries(rules.affinities.map((a) => [a.key, 0])),
       traits: [],
       conditions: [],
-      locationId: null,
+      locationId: input.world?.homeId ?? null,
       money: rules.startingMoney,
       reputation: 0,
       flags: [],
-      bloodlineId: null,
-      backgroundId: null,
-      birthplaceId: null,
+      bloodlineId: input.bloodlineId ?? null,
+      backgroundId: input.backgroundId ?? null,
+      birthplaceId: input.world?.homeId ?? null,
       birthYear: input.startYear,
+      realmId: input.realmId ?? null,
     },
     npcs: {},
-    places: {},
+    places: input.world?.places ?? {},
     items: {},
     traits: {},
     threads: {},

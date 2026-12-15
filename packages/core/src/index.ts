@@ -1,5 +1,6 @@
 export * from './ai/adapter';
 export * from './ai/anthropic';
+export * from './ai/openai-compatible';
 export * from './ai/config';
 export * from './ai/mock';
 export * from './ai/prefix';
@@ -13,3 +14,4 @@ export * from './lore/importer';
 export * from './lore/schema';
 export * from './lore/tokens';
 export * from './lore/visibility';
+export * from './game/year';

@@ -5,13 +5,50 @@
  */
 import type { ActionOutcome, EventLogEntry, GameState, SaveMeta } from '@hollow/shared';
 
+export type AiMode = 'mock' | 'anthropic' | 'openai' | 'deepseek';
+export type KeyProvider = Exclude<AiMode, 'mock'>;
+export const KEY_PROVIDERS: { id: KeyProvider; label: string }[] = [
+  { id: 'anthropic', label: 'Claude (Anthropic)' },
+  { id: 'openai', label: 'ChatGPT (OpenAI)' },
+  { id: 'deepseek', label: 'DeepSeek' },
+];
+
 export interface AppStatus {
   appVersion: string;
   packaged: boolean;
   dataDir: string;
   dbVersion: number;
   lore: { title: string; version: string; canon: boolean; entries: number; dir: string };
-  ai: { mode: 'mock' | 'anthropic'; anthropicKeySet: boolean; keyStorage: string };
+  ai: { mode: AiMode; keys: Record<KeyProvider, boolean>; keyStorage: string };
+}
+
+export interface CreationInfo {
+  realms: { id: string; name: string; type: string; god: string; specialization: string }[];
+  stats: { key: string; name: string }[];
+  creation: { min: number; max: number; points: number };
+  settlementsPlaceholder: boolean;
+  bloodlines: { id: string; name: string; tier: string; benefit: string }[];
+  backgrounds: { id: string; name: string; tier: string; benefit: string }[];
+}
+
+export type StatChoice = { mode: 'points'; values: Record<string, number> } | { mode: 'roll' };
+
+export interface YearOptionView {
+  key: string;
+  group: 'rest' | 'train' | 'work' | 'travel';
+  label: string;
+  months: number;
+  action: Record<string, unknown> & { kind: string };
+  blocked: string | null;
+}
+
+export interface YearStoryView {
+  year: number;
+  age: number;
+  story: string;
+  mood: string | null;
+  source: 'provider' | 'recorded' | 'stored' | 'plain';
+  note: string | null;
 }
 
 export interface CostSummary {
@@ -22,39 +59,43 @@ export interface CostSummary {
   limitUsd: number;
 }
 
-export type OmenResult =
-  | { ok: true; omen: string; mood: string; source: string; attempts: number }
-  | { ok: false; reason: string; detail: string };
-
 export interface HollowApi {
   status(): Promise<AppStatus>;
+  creationInfo(): Promise<CreationInfo>;
   listSaves(): Promise<SaveMeta[]>;
-  createLife(input: { name: string; characterName: string }): Promise<GameState>;
+  createLife(input: {
+    characterName: string;
+    realmId: string;
+    stats: StatChoice;
+  }): Promise<GameState>;
   load(saveId: string): Promise<GameState>;
   deleteSave(saveId: string): Promise<void>;
   perform(
     saveId: string,
     action: unknown,
   ): Promise<{ outcome: ActionOutcome; duplicate: boolean; state: GameState }>;
+  options(saveId: string): Promise<YearOptionView[]>;
+  yearStory(saveId: string): Promise<YearStoryView>;
   eventLog(saveId: string): Promise<EventLogEntry[]>;
-  omen(saveId: string): Promise<OmenResult>;
   cost(saveId: string): Promise<CostSummary>;
   verifyReplay(saveId: string): Promise<{ ok: boolean; actions: number }>;
-  setAnthropicKey(key: string | null): Promise<AppStatus>;
-  setAiMode(mode: 'mock' | 'anthropic'): Promise<AppStatus>;
+  setApiKey(provider: KeyProvider, key: string | null): Promise<AppStatus>;
+  setAiMode(mode: AiMode): Promise<AppStatus>;
 }
 
 export const CHANNELS = [
   'status',
+  'creationInfo',
   'listSaves',
   'createLife',
   'load',
   'deleteSave',
   'perform',
+  'options',
+  'yearStory',
   'eventLog',
-  'omen',
   'cost',
   'verifyReplay',
-  'setAnthropicKey',
+  'setApiKey',
   'setAiMode',
 ] as const satisfies readonly (keyof HollowApi)[];

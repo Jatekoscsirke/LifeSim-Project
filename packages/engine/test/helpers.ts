@@ -10,7 +10,9 @@ export const RULES: Ruleset = {
   startingMoney: 10,
   startingHealth: 80,
   traitBudget: { min: -4, max: 6 },
-  timeCosts: { rest: 1, train_stat: 3 },
+  timeCosts: { rest: 1, train_stat: 3, work: 3, travel: 1, travel_realm: 3 },
+  creation: { min: 1, max: 10, points: 10 },
+  ageGates: {},
 };
 
 export function freshState(seed = 'test-seed') {

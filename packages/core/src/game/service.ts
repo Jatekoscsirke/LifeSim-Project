@@ -5,7 +5,18 @@
  */
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { canonicalJson, createInitialState, resolveAction } from '@hollow/engine';
+import {
+  birthBackground,
+  birthBloodline,
+  canonicalJson,
+  createInitialState,
+  generateWorld,
+  listOptions,
+  resolveAction,
+  resolveStats,
+  type StatChoice,
+  type YearOption,
+} from '@hollow/engine';
 import {
   ActionRequestSchema,
   type ActionOutcome,
@@ -16,6 +27,34 @@ import type { AiAdapter, AiResult } from '../ai/adapter';
 import { buildFixedPrefix } from '../ai/prefix';
 import type { SaveStore } from '../db/store';
 import type { LoreBible } from '../lore/importer';
+import {
+  buildYearPrompt,
+  plainYearSummary,
+  YEAR_STORY_SCHEMA_NAME,
+  YearStorySchema,
+  type YearStory,
+} from './year';
+
+export interface NewLifeRequest {
+  name: string;
+  characterName: string;
+  /** The starting realm (D19). Defaults to the first realm. */
+  realmId?: string;
+  /** Hand-entered attributes or a roll (D24). Defaults to a roll. */
+  stats?: StatChoice;
+  seed?: string;
+  startYear?: number;
+}
+
+export interface YearStoryView {
+  year: number;
+  age: number;
+  story: string;
+  mood: YearStory['mood'] | null;
+  /** provider, recorded, stored (already in the log) or plain (AI unavailable). */
+  source: 'provider' | 'recorded' | 'stored' | 'plain';
+  note: string | null;
+}
 
 export interface GameServiceOptions {
   allowDebugActions: boolean;
@@ -44,36 +83,105 @@ export class GameService {
     private readonly opts: GameServiceOptions,
   ) {}
 
-  createLife(input: {
-    name: string;
-    characterName: string;
-    seed?: string;
-    startYear?: number;
-  }): GameState {
+  createLife(input: NewLifeRequest): GameState {
+    const rules = this.lore.rules;
+    const realmId = input.realmId ?? this.lore.realms[0]!.id;
+    if (!this.lore.realms.some((r) => r.id === realmId))
+      throw new Error(`Unknown realm "${realmId}"`);
+    const seed = input.seed ?? randomUUID();
+    const stats = resolveStats(input.stats ?? { mode: 'roll' }, seed, rules);
+    const world = generateWorld(seed, this.lore.realms, this.lore.settlements, realmId);
+    const blood = birthBloodline(seed, this.lore.bloodlines);
+    const backgroundId = birthBackground(seed, this.lore.backgrounds);
     const state = createInitialState(
       {
         saveId: randomUUID(),
         name: input.name,
-        seed: input.seed ?? randomUUID(),
+        seed,
         loreVersion: this.lore.manifest.version,
         startYear: input.startYear ?? 1000,
         costLimitUsd: this.opts.defaultCostLimitUsd,
         createdAt: new Date().toISOString(),
         characterName: input.characterName,
+        stats,
+        realmId,
+        world,
+        bloodlineId: blood.bloodlineId,
+        backgroundId,
       },
-      this.lore.rules,
+      rules,
     );
     this.store.createSave(state);
+    const home = state.places[world.homeId]!;
+    const realm = this.lore.realms.find((r) => r.id === realmId)!;
+    const bloodName = (id: string) =>
+      this.lore.bloodlines.bloodlines.find((b) => b.id === id)!.name;
+    const inherited =
+      blood.source === 'awakening'
+        ? `an awakened ${bloodName(blood.bloodlineId)} bloodline`
+        : `the ${bloodName(blood.bloodlineId)} bloodline of their ${blood.source}`;
     this.store.appendEvent(state.meta.saveId, {
       year: state.meta.currentYear,
       age: 0,
       actionId: null,
       kind: 'system',
-      summary: `${state.character.name} is born.`,
+      summary: `${state.character.name} is born in ${home.name}, ${realm.name}, with ${inherited}.`,
       importance: 5,
-      data: {},
+      data: { realmId, homeId: world.homeId, backgroundId, ...blood },
     });
     return state;
+  }
+
+  /** The choices for this year, with the reason any of them is unavailable. */
+  options(saveId: string): YearOption[] {
+    return listOptions(this.store.loadState(saveId), this.lore.rules);
+  }
+
+  /**
+   * The story for the current year. Narrated once by the AI and stored in the
+   * event log; later calls return the stored text. Never fails: without the AI
+   * it returns the plain summary.
+   */
+  async yearStory(saveId: string): Promise<YearStoryView> {
+    const state = this.store.loadState(saveId);
+    const { currentYear: year } = state.meta;
+    const age = state.character.age;
+    const log = this.store.eventLog(saveId);
+    const stored = log.find((e) => e.kind === 'scene' && e.year === year && e.data.job === 'year');
+    if (stored) {
+      return {
+        year,
+        age,
+        story: stored.summary,
+        mood: (stored.data.mood as YearStory['mood']) ?? null,
+        source: 'stored',
+        note: null,
+      };
+    }
+    const plain = plainYearSummary(state, log, this.lore.realms);
+    // Reuse a recorded response on retry: key the call to the action that started this year.
+    const ageUp = [...this.store.listActions(saveId)].reverse().find((a) => a.kind === 'age_up');
+    const r = await this.ai.run(
+      'year',
+      {
+        cachedPrefix: buildFixedPrefix(this.lore),
+        prompt: buildYearPrompt(state, plain, this.lore.realms),
+        schemaName: YEAR_STORY_SCHEMA_NAME,
+        schema: YearStorySchema,
+      },
+      { saveId, actionId: ageUp?.id ?? null, costLimitUsd: state.meta.costLimitUsd },
+    );
+    if (!r.ok) return { year, age, story: plain, mood: null, source: 'plain', note: r.detail };
+    this.store.appendEvent(saveId, {
+      year,
+      age,
+      actionId: null,
+      kind: 'scene',
+      summary: r.value.story.slice(0, 600),
+      importance: 3,
+      data: { job: 'year', mood: r.value.mood },
+    });
+    return { year, age, story: r.value.story, mood: r.value.mood, source: r.source, note: null };
   }
 
   listSaves(): SaveMeta[] {

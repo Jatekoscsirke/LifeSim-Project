@@ -10,6 +10,7 @@ secretRequires: [pale_warden_origin]
 short: >-
   PLACEHOLDER, not canon. A tall figure in rusted plate said to ring the drowned bell.
 ---
+
 ## Full
 
 PLACEHOLDER boss, used to test that locked entries and secrets are never sent.
