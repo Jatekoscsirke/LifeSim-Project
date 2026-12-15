@@ -111,6 +111,7 @@ Goal: a 15–20 minute life that feels alive.
 |---|---|---|
 | Family situation at birth | Milestone 2.5b (Family) | Choose or roll how you were born and raised: with both parents, one parent, orphanage, raised by the temple and so on. Year-card options then check it, e.g. "Follow a parent at work", "Listen to bedtime stories", "Help at home", "Help in the kitchen" and "Tend the family animals" need a family; an orphan gets orphanage options instead. Backgrounds like Temple Orphan and War Orphan should set it. |
 | "Make a friend" and other people options | Milestone 2.5 (NPCs and relationships) | Revisit when relationships and NPCs exist, so the option creates or deepens a real relationship with a named NPC instead of only raising Charisma. Same for "Court someone". |
+| Rewards for path ranks | Step after the year-card playtest | Approved: some year-card options only appear past a certain rank in a path (rank-gated options). Not decided: capstone perks and titles. Dave's concern is that fixed per-path perks and titles don't fit custom hybrid builds. Idea to design then: titles and perks come from the blend of the character's top 2-3 weighted paths, built from parts, so 13 paths don't need 78 hand-written combinations. |
 
 ### Planned step: choose AI models per function (D30)
 

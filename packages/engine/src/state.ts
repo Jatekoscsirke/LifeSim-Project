@@ -15,7 +15,7 @@ export interface NewLifeInput {
   bloodlineId?: string;
   backgroundId?: string;
   /** Head start from the background (D31): path ranks and social rank. */
-  start?: { paths?: Record<string, number>; socialRank?: string };
+  start?: { paths?: Record<string, number>; socialRank?: string; arenaWins?: number };
   /** The generated world; the character starts in `homeId`. */
   world?: { places: Record<string, Place>; homeId: string };
 }
@@ -69,7 +69,7 @@ export function createInitialState(input: NewLifeInput, rules: Ruleset): GameSta
       scene: null,
       wounds: 0,
       maxHealth: 100,
-      arenaWins: 0,
+      arenaWins: input.start?.arenaWins ?? 0,
       hooks: [],
     },
     npcs: {},

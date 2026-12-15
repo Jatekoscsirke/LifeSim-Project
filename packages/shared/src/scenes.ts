@@ -82,6 +82,11 @@ export type Quarry = z.infer<typeof QuarrySchema>;
 export const SceneTuningSchema = z.object({
   /** Base target number for a check, before beat and opponent difficulty. */
   baseDifficulty: z.number().int(),
+  /** Share of the main path's rank added to every roll. */
+  rankRollShare: z.number().min(0).default(0.5),
+  /** Targets rise by 1 every this many years of age, up to ageMaxBonus. */
+  ageEveryYears: z.number().int().min(1).default(5),
+  ageMaxBonus: z.number().int().min(0).default(10),
   /** Children's scenes are easier by this much. */
   childEase: z.number().int().min(0),
   childAgeBelow: z.number().int().min(0),

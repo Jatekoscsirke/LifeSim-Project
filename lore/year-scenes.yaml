@@ -13,7 +13,7 @@ templates:
       - { label: Size up the opponent, attributes: [perception, intuition] }
       - { label: The bout, attributes: [strength, agility, endurance], fight: true }
       - { label: The final, attributes: [strength, agility, willpower], fight: true, difficulty: 2 }
-    caps: { stats: 4, gold: 60, renown: 3, name: 2, healthPct: 40, goldLoss: 0, nameLoss: 2 }
+    caps: { stats: 4, gold: 75, renown: 3, name: 2, healthPct: 40, goldLoss: 0, nameLoss: 2 }
     roles: [rival, trainer, patron]
     suggestions: [Go in hard and fast, Wait for an opening, Fight carefully and keep my guard up]
   - id: hunt
@@ -21,9 +21,14 @@ templates:
     beats:
       - { label: Pick the trail, attributes: [perception, intuition] }
       - { label: Track the quarry, attributes: [perception, endurance] }
-      - { label: The encounter, attributes: [agility, strength, dexterity], fight: true, difficulty: 1 }
+      - {
+          label: The encounter,
+          attributes: [agility, strength, dexterity],
+          fight: true,
+          difficulty: 1,
+        }
       - { label: Bring it home, attributes: [endurance, strength] }
-    caps: { stats: 3, gold: 40, renown: 2, name: 1, healthPct: 35, goldLoss: 10, nameLoss: 1 }
+    caps: { stats: 3, gold: 50, renown: 2, name: 1, healthPct: 35, goldLoss: 10, nameLoss: 1 }
     roles: [fellow hunter, ranger, the quarry's owner]
     suggestions: [Move fast and press on, Stay downwind and watch, Set a trap and wait]
   - id: study
@@ -34,14 +39,15 @@ templates:
       - { label: The test, attributes: [intellect, willpower], difficulty: 2 }
     caps: { stats: 4, gold: 0, renown: 1, name: 2, healthPct: 0, goldLoss: 0, nameLoss: 2 }
     roles: [teacher, rival student, librarian]
-    suggestions: [Ask the teacher straight out, Work it through alone at night, Find someone who already knows]
+    suggestions:
+      [Ask the teacher straight out, Work it through alone at night, Find someone who already knows]
   - id: work
     name: Work
     beats:
       - { label: The job, attributes: [endurance, dexterity] }
       - { label: A problem on the job, attributes: [intellect, charisma, dexterity], difficulty: 1 }
       - { label: Payday, attributes: [charisma, intuition] }
-    caps: { stats: 3, gold: 50, renown: 1, name: 2, healthPct: 15, goldLoss: 30, nameLoss: 2 }
+    caps: { stats: 3, gold: 70, renown: 1, name: 2, healthPct: 15, goldLoss: 30, nameLoss: 2 }
     roles: [master, coworker, customer]
     suggestions: [Work harder than anyone, Find a smarter way to do it, Keep my head down]
   - id: service
@@ -51,7 +57,7 @@ templates:
       - { label: A test of loyalty, attributes: [willpower, intuition] }
       - { label: A crisis, attributes: [strength, willpower, charisma], fight: true, difficulty: 2 }
       - { label: Recognition, attributes: [charisma, intuition] }
-    caps: { stats: 3, gold: 30, renown: 2, name: 3, healthPct: 30, goldLoss: 0, nameLoss: 4 }
+    caps: { stats: 3, gold: 40, renown: 2, name: 3, healthPct: 30, goldLoss: 0, nameLoss: 4 }
     roles: [commander, comrade, someone you protected]
     suggestions: [Step forward first, Do exactly what I'm told, Look out for the others]
   - id: journey
@@ -59,7 +65,12 @@ templates:
     beats:
       - { label: Set out, attributes: [intuition, intellect] }
       - { label: The road, attributes: [endurance, perception], difficulty: 1 }
-      - { label: Trouble on the road, attributes: [perception, agility, charisma], fight: true, difficulty: 1 }
+      - {
+          label: Trouble on the road,
+          attributes: [perception, agility, charisma],
+          fight: true,
+          difficulty: 1,
+        }
       - { label: Arrival, attributes: [charisma, intuition] }
     caps: { stats: 3, gold: 20, renown: 2, name: 2, healthPct: 35, goldLoss: 40, nameLoss: 1 }
     roles: [traveler, guide, stranger with a secret]
@@ -79,7 +90,7 @@ templates:
       - { label: Case it, attributes: [perception, intuition] }
       - { label: The act, attributes: [dexterity, agility], difficulty: 1 }
       - { label: Get away clean, attributes: [agility, charisma, perception], difficulty: 1 }
-    caps: { stats: 3, gold: 70, renown: 1, name: 0, healthPct: 40, goldLoss: 50, nameLoss: 5 }
+    caps: { stats: 3, gold: 85, renown: 1, name: 0, healthPct: 40, goldLoss: 50, nameLoss: 5 }
     roles: [fence, informant, watchman who owes you]
     suggestions: [Go for the biggest prize, Take only what's easy, Wait for the perfect moment]
   - id: quiet
@@ -165,23 +176,25 @@ arena:
       minWins: 0
       minRenown: 0
       bouts: 3
-      purse: 5
+      purse: 8
       difficulty: 0
-      opponents: [a farmhand with a club, a drunk sellsword, a starving deserter, a fellow first-timer]
+      opponents:
+        [a farmhand with a club, a drunk sellsword, a starving deserter, a fellow first-timer]
     - id: sand
       name: The Sand
       minWins: 3
       minRenown: 0
       bouts: 4
-      purse: 15
+      purse: 20
       difficulty: 4
-      opponents: [a trained gladiator, a net-and-trident fighter, a veteran pit brawler, a hound handler]
+      opponents:
+        [a trained gladiator, a net-and-trident fighter, a veteran pit brawler, a hound handler]
     - id: blood
       name: The Blood
       minWins: 10
       minRenown: 10
       bouts: 5
-      purse: 40
+      purse: 50
       difficulty: 8
       opponents: [a town champion, an armored knight-errant, a beast from the wilds]
     - id: crown
@@ -189,7 +202,7 @@ arena:
       minWins: 25
       minRenown: 30
       bouts: 5
-      purse: 120
+      purse: 150
       difficulty: 12
       opponents: [a capital champion, a known duelist, a creature from a dungeon]
 
@@ -197,26 +210,66 @@ arena:
 hunt:
   optionIds: [hunt_and_forage, hunt_a_bounty, hunt_gods_enemies]
   quarry:
-    - { id: hares, name: hares and birds, where: [village, hamlet, town, other], danger: 0, gold: 3 }
-    - { id: deer, name: a deer, where: [village, hamlet, other], danger: 1, gold: 10 }
-    - { id: boar, name: a wild boar, where: [village, hamlet, other], danger: 3, minAge: 14, gold: 20 }
-    - { id: wolves, name: a wolf pack, where: [hamlet, other], danger: 5, minAge: 16, gold: 30, renown: 1 }
-    - { id: outlaw, name: an outlaw with a bounty, where: [town, capital, village], danger: 5, minAge: 18, gold: 40, renown: 2 }
-    - { id: corrupted, name: a corrupted beast, where: [other, hamlet], danger: 8, minAge: 20, gold: 80, renown: 3 }
+    - {
+        id: hares,
+        name: hares and birds,
+        where: [village, hamlet, town, other],
+        danger: 0,
+        gold: 4,
+      }
+    - { id: deer, name: a deer, where: [village, hamlet, other], danger: 1, gold: 12 }
+    - {
+        id: boar,
+        name: a wild boar,
+        where: [village, hamlet, other],
+        danger: 3,
+        minAge: 14,
+        gold: 25,
+      }
+    - {
+        id: wolves,
+        name: a wolf pack,
+        where: [hamlet, other],
+        danger: 5,
+        minAge: 16,
+        gold: 40,
+        renown: 1,
+      }
+    - {
+        id: outlaw,
+        name: an outlaw with a bounty,
+        where: [town, capital, village],
+        danger: 5,
+        minAge: 18,
+        gold: 50,
+        renown: 2,
+      }
+    - {
+        id: corrupted,
+        name: a corrupted beast,
+        where: [other, hamlet],
+        danger: 8,
+        minAge: 20,
+        gold: 100,
+        renown: 3,
+      }
 
 tuning:
   baseDifficulty: 10
+  rankRollShare: 0.5 # balance fix 2: half the path rank is added to rolls
+  ageEveryYears: 5 # balance fix 2: targets +1 every 5 years of age
+  ageMaxBonus: 10
   childEase: 3
   childAgeBelow: 12
   childPenaltyShare: 0.5
-  capShareOfAttribute: 0.1
+  capShareOfAttribute: 0.2 # balance fix 4
   goldPerSocialStep: 1
   goldPerRank: 0.2
   repPerRank: 1
   margins: { disaster: -8, success: 4, triumph: 10 }
   gainShare: [0, 0.5, 1, 1.25, 1.5]
-  impactShare: [0.5, 0.75, 1, 1.25, 1.5]
-  freshStartBelow: 3
+  impactShare: [0.5, 0.75, 1, 1.1, 1.3] # balance fix 3
+  freshStartBelow: 2 # balance fix 3
   woundFromAge: 12
   woundMaxHealthPct: 5
   minMaxHealth: 50

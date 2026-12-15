@@ -74,6 +74,10 @@ export const YearCardTuningSchema = z.object({
     place: z.number(),
     randomMax: z.number().min(0),
     freshness: z.number(),
+    /** Per recent pick (last 2) with the same main path: keeps one path from taking over. */
+    pathRepeat: z.number().default(0),
+    /** Years an option stays off the card after you pick it, by its path impact (balance fix 1). */
+    restYears: z.record(z.string(), z.number().int().min(0)).default({}),
   }),
   wildcard: z.object({ maxRank: z.number().min(0) }),
   reputation: z.object({ honoredFrom: z.number(), infamousBelow: z.number() }),
@@ -94,6 +98,8 @@ export const YearCardFileSchema = z.object({
       z.object({
         paths: z.record(Key, z.number().min(0)).default({}),
         socialRank: Key.optional(),
+        /** Arena wins at birth (Arena Raised starts on the Sand). */
+        arenaWins: z.number().int().min(0).optional(),
       }),
     )
     .default({}),

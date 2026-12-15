@@ -19,6 +19,24 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2b: The year (finishing pass for the year card)
+
+### Added
+- Year scenes (D34, D36): the year's pick plays out as a short scene of 3 to 5 beats. You answer each beat in your own words or with a suggestion; the AI reads your intent, the engine rolls, and the AI narrates. Rule sheets cap what one scene can give or take. "Walk away" ends a scene early.
+- The arena: tiers Pit (3 bouts), Sand (4), Blood and Crown (5), with purses per win. Hunts pick their quarry by place and age.
+- Lasting wounds from age 12, on a disaster only: -5 max health each.
+- People met in scenes are stored as story hooks for Milestone 2.5 (dormant data until you seek them out, D39).
+- Age Up warns you when this year's card or scene isn't finished.
+- Background head starts (D40): every background starts with its approved path ranks and social rank. Arena Raised also starts with 3 arena wins.
+- Balance simulation: `pnpm balance [lives] [maxAge] [arena|random]` plays whole lives and prints a report.
+
+### Changed
+- Balance pass (Dave approved fixes 1 to 4 and 6): path rank adds half its value to rolls; targets rise +1 every 5 years of age; fresh-start doubling only below rank 2; success and triumph grow paths x1.1 and x1.3; caps grow by 20% of the attribute; path weight per rank 0.05; repeating a main path costs -3 per recent pick; big options rest 2 to 5 years after you pick them; paid scenes, arena purses and hunt bounties pay about 25% more.
+- Gold, name and renown losses and failed tests from option risks are now real.
+
+### Tests
+- Scene tests (19), rest years and head starts; the end-to-end test plays scenes and checks the Age Up warnings.
+
 ## [Unreleased] — Milestone 2b: The year (step 2, the year card)
 
 ### Added

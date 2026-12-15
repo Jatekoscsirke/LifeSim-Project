@@ -102,7 +102,7 @@ export function beatTarget(state: GameState, content: YearContent, scene: SceneS
   const t = content.scenes.tuning;
   const beat = scene.plan[scene.results.length]!;
   const age = state.character.age;
-  const ageStage = Math.floor(Math.min(age, 40) / 10) * 2;
+  const ageStage = Math.min(t.ageMaxBonus, Math.floor(age / t.ageEveryYears));
   const childEase = age < t.childAgeBelow ? t.childEase : 0;
   return t.baseDifficulty + beat.difficulty + ageStage - childEase;
 }
@@ -123,8 +123,9 @@ export function resolveBeat(
   const attribute = known ? intent.attribute : beat.attributes[0]!;
   const target = beatTarget(state, content, scene);
   const option = content.options.find((o) => o.id === scene.optionId);
-  const rank = option ? Math.floor(pathRank(state, option.paths[0]!)) : 0;
-  const bonus = attributeBonus(state.character.stats[attribute] ?? 0) + rank;
+  const rank = option ? pathRank(state, option.paths[0]!) : 0;
+  const bonus =
+    attributeBonus(state.character.stats[attribute] ?? 0) + Math.floor(rank * t.rankRollShare);
   if (!intent.possible) {
     return {
       reply: text,
@@ -418,7 +419,9 @@ export function finishScene(
   });
 
   // Someone from the scene may stay in the story (hooks for Milestone 2.5).
-  if (legendary || rng.next() < t.personChance) {
+  // People met are dormant data until the player seeks them out (D39).
+  const meet = rng.next() < t.personChance;
+  if (legendary || meet) {
     const role = tpl.roles[rng.int(0, tpl.roles.length - 1)]!;
     n.hooks.push({ year: next.meta.currentYear, age: n.age, optionId: o.id, role, legendary });
     changes.push({ path: 'character.hooks', before: null, after: role });

@@ -3,13 +3,14 @@
  * engine alone (no AI) and reports what a typical life looks like, so the
  * tuning numbers can be judged before anyone changes them.
  *
- *   pnpm balance            300 lives, ages 0-50
- *   pnpm balance 1000 60    1000 lives, ages 0-60
+ *   pnpm balance                  300 lives, ages 0-50
+ *   pnpm balance 1000 60          1000 lives, ages 0-60
+ *   pnpm balance 300 50 arena     fighters: live in a capital from 16 and take the arena
  *
  * Each year: Age Up, then pick from the card (mostly the top match, sometimes
  * the wildcard or a random option), then play the scene with a steady reply
  * on the beat's first attribute and a random judgement shift (-1, 0, +1).
- * Months are not spent on Rest/Work/Train, so this measures the year card alone.
+ * From age 10 the months go to Work twice and Rest once each year.
  */
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -20,6 +21,11 @@ import { AiAdapter, GameService, importLore, MockProvider, mockConfig, SaveStore
 
 const LIVES = Number(process.argv[2] ?? 300);
 const MAX_AGE = Number(process.argv[3] ?? 50);
+const ARENA = process.argv[4] === 'arena';
+/** 'random': pick uniformly from the card, to see what the card offers apart from the top match. */
+const RANDOM = process.argv[4] === 'random';
+const topSlot: Record<string, number> = {};
+const picked: Record<string, number> = {};
 const CHECK_AGES = [10, 16, 20, 30, 40, 50].filter((a) => a <= MAX_AGE);
 
 const lore = importLore(resolve(import.meta.dirname, '../../../../lore'));
@@ -72,15 +78,50 @@ for (let life = 0; life < LIVES; life++) {
   for (let age = 1; age <= MAX_AGE && s.character.alive; age++) {
     s = resolveAction(s, { id: id(), kind: 'age_up' }, lore.rules, opts).state;
     if (!s.character.alive) break;
+    // Like a real player, half of all lives move once as young adults:
+    // to a random town or capital of their realm (the arena run always picks the capital).
+    if (!ARENA && s.character.age === 16 && choose.next() < 0.5) {
+      const here = s.character.locationId ? s.places[s.character.locationId] : undefined;
+      const others = Object.values(s.places).filter(
+        (p) => p.regionId === here?.regionId && p.id !== here?.id,
+      );
+      if (others.length)
+        s = resolveAction(
+          s,
+          { id: id(), kind: 'travel', placeId: others[choose.int(0, others.length - 1)]!.id },
+          lore.rules,
+          opts,
+        ).state;
+    }
+    if (ARENA && s.character.age === 16) {
+      const here = s.character.locationId ? s.places[s.character.locationId] : undefined;
+      const capital = Object.values(s.places).find(
+        (p) => p.kind === 'capital' && p.regionId === here?.regionId,
+      );
+      if (capital && capital.id !== here?.id)
+        s = resolveAction(
+          s,
+          { id: id(), kind: 'travel', placeId: capital.id },
+          lore.rules,
+          opts,
+        ).state;
+    }
     const card = s.character.yearCard;
     if (card) {
+      const topPath = content.options.find((o) => o.id === card.optionIds[0])!.paths[0]!;
+      topSlot[topPath] = (topSlot[topPath] ?? 0) + 1;
       const r = choose.next();
       const optionId =
-        r < 0.7
-          ? card.optionIds[0]!
-          : r < 0.85 && card.wildcardId
-            ? card.wildcardId
-            : card.optionIds[choose.int(0, card.optionIds.length - 1)]!;
+        ARENA && card.optionIds.includes('enter_the_arena')
+          ? 'enter_the_arena'
+          : RANDOM
+            ? card.optionIds[choose.int(0, card.optionIds.length - 1)]!
+            : r < 0.7
+              ? card.optionIds[0]!
+              : r < 0.85 && card.wildcardId
+                ? card.wildcardId
+                : card.optionIds[choose.int(0, card.optionIds.length - 1)]!;
+      picked[optionId] = (picked[optionId] ?? 0) + 1;
       s = resolveAction(s, { id: id(), kind: 'year_pick', optionId }, lore.rules, opts).state;
       const tpl = content.scenes.options[optionId]!.template;
       while (s.character.scene && s.character.alive) {
@@ -131,6 +172,9 @@ for (let life = 0; life < LIVES; life++) {
         }
       }
     }
+    if (s.character.age >= 10)
+      for (const kind of ['work', 'work', 'rest'] as const)
+        if (s.character.alive) s = resolveAction(s, { id: id(), kind }, lore.rules, opts).state;
     if (!s.character.alive) {
       deaths += 1;
       deathAges.push(s.character.age);
@@ -167,7 +211,10 @@ const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 const row = (xs: number[]) => `${fmt(pct(xs, 0.1))} / ${fmt(pct(xs, 0.5))} / ${fmt(pct(xs, 0.9))}`;
 
 const out: string[] = [];
-out.push(`# Balance simulation: ${LIVES} lives, ages 0-${MAX_AGE}`, '');
+out.push(
+  `# Balance simulation: ${LIVES} lives, ages 0-${MAX_AGE}${ARENA ? ', arena fighters' : ''}`,
+  '',
+);
 out.push('Values are 10th / median / 90th percentile across living characters.', '');
 out.push(
   '| Age | Alive | Sum of 10 attributes | Highest attribute | Top path rank | Gold | Health | Wounds |',
@@ -204,6 +251,20 @@ out.push(
   `- Strongest path at the end: ${[...pathCounts]
     .sort((a, b) => b[1] - a[1])
     .map(([p, n]) => `${p} ${Math.round((100 * n) / LIVES)}%`)
+    .join(', ')}`,
+);
+const slots = Object.values(topSlot).reduce((a, b) => a + b, 0);
+out.push(
+  `- Top match on the card, by path: ${Object.entries(topSlot)
+    .sort((a, b) => b[1] - a[1])
+    .map(([p, n]) => `${p} ${Math.round((100 * n) / slots)}%`)
+    .join(', ')}`,
+);
+out.push(
+  `- Most picked options: ${Object.entries(picked)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([o, n]) => `${o} ${n}`)
     .join(', ')}`,
 );
 console.log(out.join('\n'));

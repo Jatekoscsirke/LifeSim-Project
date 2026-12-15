@@ -124,9 +124,45 @@ facilities:
   hamlet: [wilds, road]
   other: [wilds, road]
 
-# Head starts from backgrounds (paths and social rank). Empty until Dave
-# approves the mapping in a later batch; everyone starts as a commoner.
-backgroundStarts: {}
+# Head starts from backgrounds (paths and social rank).
+# Approved by Dave on 2026-12-15 (D40). Arena Raised also starts with 3 arena wins.
+backgroundStarts:
+  background_village_child: { paths: { hearth: 0.5, wilds: 0.5 }, socialRank: commoner }
+  background_street_urchin: { paths: { shadow: 1 }, socialRank: outcast }
+  background_hunters_child: { paths: { wilds: 1 }, socialRank: commoner }
+  background_smiths_apprentice: { paths: { craft: 1 }, socialRank: commoner }
+  background_merchants_child: { paths: { trade: 1 }, socialRank: citizen }
+  background_temple_orphan: { paths: { faith: 1 }, socialRank: commoner }
+  background_wandering_nomad: { paths: { wanderer: 0.5, wilds: 0.5 }, socialRank: commoner }
+  background_tavern_child: { paths: { court: 0.5, shadow: 0.5 }, socialRank: commoner }
+  background_academy_student: { paths: { scholar: 1, arcane: 0.5 }, socialRank: citizen }
+  background_knights_squire: { paths: { warrior: 1, court: 0.5 }, socialRank: citizen }
+  background_fallen_noble: { paths: { court: 1.5 }, socialRank: gentry }
+  background_mercenarys_child: { paths: { mercenary: 1, warrior: 0.5 }, socialRank: commoner }
+  background_underworld_heir: { paths: { shadow: 1.5 }, socialRank: commoner }
+  background_alchemists_apprentice:
+    { paths: { craft: 0.5, arcane: 0.5, healer: 0.5 }, socialRank: citizen }
+  background_guild_raised: { paths: { trade: 1, craft: 0.5 }, socialRank: citizen }
+  background_skyfarer: { paths: { wanderer: 1, trade: 0.5 }, socialRank: citizen }
+  background_beastkeeper: { paths: { wilds: 1.5 }, socialRank: commoner }
+  background_war_orphan:
+    { paths: { warrior: 0.5, mercenary: 0.5, wanderer: 0.5 }, socialRank: outcast }
+  background_royal_bastard: { paths: { court: 2 }, socialRank: gentry }
+  background_masters_disciple: { paths: { warrior: 1, scholar: 1 }, socialRank: citizen }
+  background_arena_raised:
+    { paths: { warrior: 1, mercenary: 1 }, socialRank: commoner, arenaWins: 3 }
+  background_forbidden_scholar: { paths: { arcane: 1.5, scholar: 0.5 }, socialRank: citizen }
+  background_monsters_survivor: { paths: { wilds: 1, mercenary: 1 }, socialRank: commoner }
+  background_exiled_heir: { paths: { court: 1.5, wanderer: 0.5 }, socialRank: gentry }
+  background_child_of_a_legend: { paths: { warrior: 2, court: 1 }, socialRank: citizen }
+  background_raised_by_a_monster: { paths: { wilds: 3 }, socialRank: outcast }
+  background_last_disciple: { paths: { warrior: 1.5, arcane: 1.5 }, socialRank: commoner }
+  background_forgotten_dynasty: { paths: { court: 2, scholar: 1 }, socialRank: gentry }
+  background_heir_of_the_grand_archive: { paths: { arcane: 2, scholar: 1 }, socialRank: citizen }
+  background_the_sole_survivor: { paths: { wanderer: 2, wilds: 1 }, socialRank: commoner }
+  background_child_of_providence: { paths: { faith: 3 }, socialRank: commoner }
+  background_the_sleeping_heir: { paths: { scholar: 1.5, arcane: 1.5 }, socialRank: outcast }
+  background_heir_to_the_impossible: { paths: { arcane: 2, wanderer: 1 }, socialRank: commoner }
 
 tuning:
   cardSize: 6 # 5 best matches + 1 wildcard
@@ -136,7 +172,7 @@ tuning:
   bonus: { gainPerRank: 0.10, riskCutPerRank: 0.05, riskCutMax: 0.5 }
   # Path weight = rank x perRank + attribute fit x attributeFit (0-1)
   #             + recent (picked in the last recentYears) + membership.
-  weight: { perRank: 0.1, attributeFit: 0.5, recent: 0.3, recentYears: 2, membership: 0.2 }
+  weight: { perRank: 0.05, attributeFit: 0.5, recent: 0.3, recentYears: 2, membership: 0.2 }
   score:
     perWeight: 10 # option points per 1.0 of path weight
     secondPathShare: 0.6
@@ -148,5 +184,8 @@ tuning:
     place: 2
     randomMax: 3
     freshness: -4
+    pathRepeat: -3 # per recent pick (last 2) on the same main path (balance fix 1)
+    # Years an option stays off the card after you pick it, by path impact (balance fix 1).
+    restYears: { normal: 2, serious: 3, defining: 5 }
   wildcard: { maxRank: 1 }
   reputation: { honoredFrom: 25, infamousBelow: -25 }

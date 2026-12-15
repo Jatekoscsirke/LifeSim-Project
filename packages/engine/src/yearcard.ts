@@ -159,12 +159,19 @@ export function scoreOptions(
   const name = nameHere(state, content);
   const pathName = (id: string) => content.file.paths.find((p) => p.id === id)?.name ?? id;
   const lastPick = c.yearPicks.at(-1);
+  const recentMain = c.yearPicks
+    .slice(-2)
+    .map((p) => content.options.find((o) => o.id === p.optionId)?.paths[0]);
+  const repeats = (path: string) => recentMain.filter((x) => x === path).length;
   const scored: ScoredOption[] = [];
   // Stable order so the random draws line up the same way every time.
   const options = [...content.options].sort((a, b) => a.id.localeCompare(b.id));
   for (const o of options) {
     const random = rng.next() * t.randomMax; // drawn for every option, eligible or not
     if (ineligibleReason(state, content, o)) continue;
+    // Big options need time between them: a pilgrimage isn't made every year.
+    const rest = t.restYears[content.scenes.options[o.id]?.impact ?? ''] ?? 0;
+    if (rest && c.yearPicks.some((p) => p.optionId === o.id && c.age - p.age < rest)) continue;
     const parts: [string, number][] = [];
     o.paths.forEach((p, i) => {
       const w = weights[p] ?? 0;
@@ -185,6 +192,7 @@ export function scoreOptions(
     if (!o.where.includes('anywhere')) parts.push(['this place', t.place]);
     let score = random + parts.reduce((a, [, v]) => a + v, 0);
     if (lastPick?.optionId === o.id) score += t.freshness;
+    score += repeats(o.paths[0]!) * t.pathRepeat;
     parts.sort((a, b) => b[1] - a[1]);
     scored.push({
       option: o,

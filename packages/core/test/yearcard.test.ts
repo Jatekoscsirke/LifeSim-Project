@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildYearCard,
   fadePaths,
+  scoreOptions,
   ineligibleReason,
   pathRank,
   pathWeights,
@@ -110,10 +111,10 @@ describe('year card: path weights (no classes, D32)', () => {
     const w = pathWeights(mage, lore.yearContent);
     const order = Object.entries(w).sort((a, b) => b[1] - a[1]);
     expect(order[0]![0]).toBe('arcane');
-    expect(w.arcane).toBeCloseTo(0.6 + 0.5, 5); // rank 6 x 0.1 + full attribute fit
+    expect(w.arcane).toBeCloseTo(6 * 0.05 + 0.5, 5); // rank 6 x 0.05 + full attribute fit
     expect(w.craft).toBeGreaterThan(w.hearth!);
     // A hybrid fits several paths at once.
-    expect(Object.values(w).filter((x) => x >= 0.4).length).toBeGreaterThan(1);
+    expect(Object.values(w).filter((x) => x >= 0.35).length).toBeGreaterThan(1);
   });
 });
 
@@ -322,5 +323,37 @@ describe('year card: changing direction (mercenary to priest)', () => {
     expect(ineligibleReason(s, content, orders)).toBeNull();
     // The past stays: mercenary has faded a little, not vanished.
     expect(pathRank(s, 'mercenary')).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('year card: balance fix 1 and head starts (D40)', () => {
+  it('keeps a big option off the card for its rest years after you pick it', () => {
+    const { game, lore, saveId } = life();
+    const s = shaped(game.load(saveId), { age: 20, kind: 'village' });
+    const ids = (st: GameState) =>
+      scoreOptions(st, lore.yearContent, Rng.stream('seed', 'rest', 'x')).scored.map(
+        (x) => x.option.id,
+      );
+    expect(ids(s)).toContain('pilgrimage'); // serious impact: rests 3 years
+    s.character.yearPicks = [{ age: 18, optionId: 'pilgrimage' }];
+    expect(ids(s)).not.toContain('pilgrimage');
+    s.character.yearPicks = [{ age: 17, optionId: 'pilgrimage' }];
+    expect(ids(s)).toContain('pilgrimage');
+  });
+
+  it('gives every background its approved head start', () => {
+    const { lore } = setup();
+    const starts = lore.yearContent.file.backgroundStarts;
+    for (const b of lore.backgrounds.backgrounds) expect(starts[b.id], b.id).toBeDefined();
+    expect(starts.background_arena_raised!.arenaWins).toBe(3);
+    expect(starts.background_fallen_noble!.socialRank).toBe('gentry');
+    for (let i = 0; i < 6; i++) {
+      const t = setup();
+      const st = t.game.createLife({ name: 'x', characterName: 'Ilse', seed: `head-${i}` });
+      const start = starts[st.character.backgroundId!]!;
+      expect(st.character.socialRank).toBe(start.socialRank ?? 'commoner');
+      for (const [p, r] of Object.entries(start.paths)) expect(st.character.paths[p]!.rank).toBe(r);
+      expect(st.character.arenaWins).toBe(start.arenaWins ?? 0);
+    }
   });
 });
