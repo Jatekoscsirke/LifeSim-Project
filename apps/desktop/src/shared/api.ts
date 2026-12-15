@@ -38,6 +38,7 @@ export interface YearOptionView {
   group: 'rest' | 'train' | 'work' | 'travel';
   label: string;
   months: number;
+  risk: 'safe' | 'risky';
   action: Record<string, unknown> & { kind: string };
   blocked: string | null;
 }

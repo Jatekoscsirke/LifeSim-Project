@@ -198,11 +198,11 @@ function registerIpc(rt: Runtime): void {
 
 function createWindow(): void {
   const win = new BrowserWindow({
-    width: 1100,
-    height: 760,
-    minWidth: 800,
-    minHeight: 600,
-    backgroundColor: '#0e0d10',
+    width: 1440,
+    height: 900,
+    minWidth: 1100,
+    minHeight: 700,
+    backgroundColor: '#0a090b',
     title: 'The Hollow Age',
     show: false,
     autoHideMenuBar: true,
