@@ -33,6 +33,7 @@ Every creative, lore or architectural decision goes here with its date and who m
 | D25 | 2026-12-15 | **AI services:** the player can enter keys for Claude (Anthropic), ChatGPT (OpenAI) and DeepSeek and choose which one writes the story. Mock stays the default. | Dave | Keys encrypted with DPAPI like the Claude key (D14). |
 | D26 | 2026-12-15 | **Bloodlines** (29, Dave's text) in `lore/bloodlines.yaml`. Magic uses **essence and strain** (not mana). Tier odds: Common & Uncommon 60%, Rare 25%, Very Rare 10%, Legendary 4%, Mythical 1% (to be tuned). Mostly inherited from the parents, with exceptions. Overlaps to be made distinct. | Dave | Claude's rewordings, Unmarked and Mythical perks and the exact inheritance rule (1 in 10 awakens) are proposed, awaiting Dave (O15). Benefits take effect as their systems arrive. |
 | D27 | 2026-12-15 | **Backgrounds** (33, Dave's text) in `lore/backgrounds.yaml`, rolled at birth. | Dave | Odds, roll vs choose, The Sleeping Heir vs age-0 start and Last Disciple's "martial artist" are open (O16). Skyfarer fits: Vaelora has airship docks. |
+| D28 | 2026-12-15 | **Currency is Gold.** Target look is Dave's mockup (crimson and gold, left menu, story centre with choice cards, character panel right, bottom bar, Age Up); restyle is 2b step 1. Art: Dave's atlas is the style guide; frames are drawn in code. | Dave | Mockup and atlas in project files, art/. |
 
 ## Defaults (owner can change)
 

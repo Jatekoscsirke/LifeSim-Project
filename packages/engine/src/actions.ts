@@ -198,7 +198,7 @@ export function resolveAction(
       if (pay > 0) apply([{ type: 'money_change', amount: pay }]);
       spendTime(cost);
       result = pay > 0 ? 'success' : 'partial';
-      summary = pay > 0 ? `You work and earn ${pay} coin.` : 'You work, but earn nothing.';
+      summary = pay > 0 ? `You work and earn ${pay} gold.` : 'You work, but earn nothing.';
       break;
     }
     case 'travel': {

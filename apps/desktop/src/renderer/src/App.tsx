@@ -395,8 +395,8 @@ function Play(props: {
             <dd>{state.meta.currentYear}</dd>
             <dt>Health</dt>
             <dd>{c.health}</dd>
-            <dt>Coin</dt>
-            <dd data-testid="coin">{c.money}</dd>
+            <dt>Gold</dt>
+            <dd data-testid="gold">{c.money}</dd>
             <dt>Bloodline</dt>
             <dd data-testid="bloodline" title={blood?.benefit}>
               {blood ? `${blood.name} (${blood.tier})` : 'none'}
