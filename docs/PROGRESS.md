@@ -3,7 +3,7 @@
 Source: handover v0.2, "Milestones and acceptance checks". Build in order. A milestone does not start until the owner has played the previous one and approved it.
 
 **Last updated:** 2026-12-14
-**Current milestone:** 2 — Life loop (planning; Milestone 1 approved 2026-12-14)
+**Current milestone:** 2 — Life loop (part 1 built 2026-12-15; Milestone 1 approved 2026-12-14)
 
 ### Status key
 
@@ -60,23 +60,23 @@ Goal: a 15–20 minute life that feels alive.
 
 | Deliverable | Status | Tests | Notes |
 | --- | --- | --- | --- |
-| Character creation: pick from lists or Random | ⬜ | | |
+| Character creation: pick from lists or Random | 🟨 | life.test, m2.test, e2e | Realm and attributes (points or roll); bloodline and background rolled at birth |
 | Character creation: free description to bloodline, background, 2–4 traits | ⬜ | | |
 | Trait records with point budget (upside and downside) | ⬜ | | |
-| Age up and yearly AI call (summary + sub-options, structured JSON) | ⬜ | | |
-| Fixed categories with generated sub-options and option tags | ⬜ | | |
+| Age up and yearly AI call (summary + sub-options, structured JSON) | 🟨 | life.test | Yearly story done; AI-written sub-options next |
+| Fixed categories with generated sub-options and option tags | 🟨 | m2.test | Engine categories: rest, train, work, travel, with age gates |
 | Follow-up chains (1–3 steps) | ⬜ | | |
 | Custom free-text actions (intent parsing, same rules as buttons) | ⬜ | | |
 | Action pipeline: intent, validate, resolve and save, narrate | ⬜ | | |
-| Action ids so retries never apply twice | ⬜ | | |
-| Plain-summary fallback when AI fails | ⬜ | | |
-| Monthly time budget (12 months, diminishing returns) | ⬜ | | |
+| Action ids so retries never apply twice | 🟩 | store.test | From M1 |
+| Plain-summary fallback when AI fails | 🟩 | life.test | |
+| Monthly time budget (12 months, diminishing returns) | 🟩 | actions.test, e2e | |
 | Activities that cross into the next year | ⬜ | | |
-| Option dependency checks and refresh | ⬜ | | |
+| Option dependency checks and refresh | 🟨 | m2.test | Age and time checks |
 | Scene closer (summary, facts, relationship changes, threads, importance) | ⬜ | | |
 | NPC records, relationships and NPC memories | ⬜ | | |
 | Generated regional NPCs from owner tables, seeded per run (D16, D17) | ⬜ | | 10 per region, engine only, traits with effects, can become key NPCs |
-| Place records (key and generated) | ⬜ | | |
+| Place records (key and generated) | 🟩 | m2.test, life.test | Capitals from lore, settlements generated per run (D20) |
 | Event log (append-only) and layered summaries | ⬜ | | |
 | Open threads | ⬜ | | |
 | Context builder with token budget and prompt-cache ordering | ⬜ | | |
@@ -195,7 +195,7 @@ From the handover. Each check gets a test once the milestone that introduces it 
 | Item | Needed by | Status |
 | --- | --- | --- |
 | Starting region and its key locations | Milestone 2 | Open |
-| Starting age and backgrounds | Milestone 2 | Open |
+| Starting age and backgrounds | Milestone 2 | Age 0 (D19); backgrounds in (D27), odds open |
 | Schools of magic and their laws | Milestone 3 | Open |
 | One boss's lore | Milestone 4 | Open |
 | Central mystery and world deadline | Milestone 5 | Open |
@@ -203,5 +203,5 @@ From the handover. Each check gets a test once the milestone that introduces it 
 | API budget per life | Milestone 2 | Open |
 | Desktop shell for the Windows app | Milestone 1 | Decided: Electron |
 | Generated NPC tables: trait kind, NPCs per region, promotion to key NPC (O11) | Milestone 2 | Decided (D17); table contents from owner |
-| Real stats and schools of magic (O12) | Milestone 2 | Open |
+| Real stats and schools of magic (O12) | Milestone 2 | Stats decided (D22–D24) |
 | Final title, world map, regions | Before release | Open |

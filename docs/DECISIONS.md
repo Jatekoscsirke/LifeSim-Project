@@ -30,6 +30,9 @@ Every creative, lore or architectural decision goes here with its date and who m
 | D22 | 2026-12-15 | **Character attributes** (ten): Strength (physical power, melee damage), Dexterity (precision, fine motor control), Agility (speed, reflexes, balance), Endurance (stamina, fatigue resistance), Vitality (health, recovery, resilience), Intellect (learning, reasoning, magical theory, problem-solving), Perception (awareness, detection), Willpower (concentration, determination, mental resistance), Charisma (persuasion, leadership, social influence), Intuition (instinct, reading people, spotting deception). | Dave | Replaces the M1 placeholders. Ranges and point budget: O13. Magic stats (essence, strain resistance) live in the magic system, M3. |
 | D23 | 2026-12-15 | **Attributes grow to big numbers.** Small at birth, into the thousands by the endgame (for example 3,000 Strength). Checks compare an attribute against the task's difficulty as a ratio, not a flat d20 bonus, so the numbers can keep growing without breaking the dice. | Dave | Growth curve and caps are tuned in playtests. |
 | D24 | 2026-12-15 | **Starting attributes:** each of the ten attributes starts between 1 and 10. The player spends exactly 50 points, or Roll spreads the same 50 points at random, so chosen and rolled characters are equally strong. | Dave | Resolves O13. |
+| D25 | 2026-12-15 | **AI services:** the player can enter keys for Claude (Anthropic), ChatGPT (OpenAI) and DeepSeek and choose which one writes the story. Mock stays the default. | Dave | Keys encrypted with DPAPI like the Claude key (D14). |
+| D26 | 2026-12-15 | **Bloodlines** (29, Dave's text) in `lore/bloodlines.yaml`. Magic uses **essence and strain** (not mana). Tier odds: Common & Uncommon 60%, Rare 25%, Very Rare 10%, Legendary 4%, Mythical 1% (to be tuned). Mostly inherited from the parents, with exceptions. Overlaps to be made distinct. | Dave | Claude's rewordings, Unmarked and Mythical perks and the exact inheritance rule (1 in 10 awakens) are proposed, awaiting Dave (O15). Benefits take effect as their systems arrive. |
+| D27 | 2026-12-15 | **Backgrounds** (33, Dave's text) in `lore/backgrounds.yaml`, rolled at birth. | Dave | Odds, roll vs choose, The Sleeping Heir vs age-0 start and Last Disciple's "martial artist" are open (O16). Skyfarer fits: Vaelora has airship docks. |
 
 ## Defaults (owner can change)
 
@@ -56,6 +59,8 @@ Every creative, lore or architectural decision goes here with its date and who m
 | O12 | The real stats and schools of magic | M2 | D22 (stats) | 2026-12-15 |
 | O13 | Point budget numbers for entered stats | M2 | D24 | 2026-12-15 |
 | O14 | Settlement rule tables (D20): which fields (size, terrain, trade, danger, factions, names…) and their values (every realm, D20) | M2 | | |
+| O15 | Bloodlines: rewording of overlapping pairs, Unmarked perk, Mythical extra perks, inheritance rule | M2 | | |
+| O16 | Backgrounds: odds, rolled or chosen, The Sleeping Heir start, Last Disciple playstyle | M2 | | |
 
 ## Template
 

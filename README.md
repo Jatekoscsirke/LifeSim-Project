@@ -11,7 +11,7 @@ A single-player dark fantasy life simulation, built as a standalone Windows desk
 
 ## 1. Current state
 
-- **Current milestone:** 2 — Life loop (planning)
+- **Current milestone:** 2 — Life loop (in progress: part 1 built)
 - **Progress:** see [`PROGRESS.md`](docs/PROGRESS.md)
 - **Recent changes:** see [`CHANGELOG.md`](docs/CHANGELOG.md)
 - **Decisions:** see [`DECISIONS.md`](docs/DECISIONS.md)
@@ -48,8 +48,8 @@ The Windows installer is built automatically by CI on every push.
 
 ## 4. Configuration
 
-- **AI mode.** The mock provider is the default: free, offline and deterministic. To use Claude, paste an Anthropic API key in the app's AI panel and switch the mode to *Claude*. The key is encrypted with Windows' own credential protection (Electron `safeStorage`, DPAPI), is only decrypted in the app's main process, and never reaches the game window. For development only, an `ANTHROPIC_API_KEY` in a git-ignored `.env` also works (see `.env.example`).
-- **Models per job.** Each AI job (yearly call, follow-ups, intent parsing, skill creation, major moments...) has its own provider and model in `packages/core/src/ai/config.ts`. The Claude preset starts as the handover's budget setup (Haiku 5.5 for most jobs, Sonnet 5.5 for years, Opus 5.5 for major moments); final choices come from the Milestone 2 model bake-off.
+- **AI mode.** The mock provider is the default: free, offline and deterministic. To use a real AI, open *Settings*, paste a key for Claude (Anthropic), ChatGPT (OpenAI) or DeepSeek, and pick it under *Story written by*. The key is encrypted with Windows' own credential protection (Electron `safeStorage`, DPAPI), is only decrypted in the app's main process, and never reaches the game window. For development only, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `DEEPSEEK_API_KEY` in a git-ignored `.env` also work (see `.env.example`).
+- **Models per job.** Each AI job (yearly call, follow-ups, intent parsing, skill creation, major moments...) has its own provider and model in `packages/core/src/ai/config.ts`. Each service has a budget preset: a cheap model for most jobs, a mid model for the yearly story and the top model for major moments (Claude: Haiku 5.5 / Sonnet 5.5 / Opus 5.5; OpenAI: gpt-6-luna / gpt-6.2-sol / gpt-6.3-astra; DeepSeek: deepseek-flash / deepseek-v4-pro). Final choices come from the model bake-off. OpenAI enforces the JSON schema; DeepSeek only has JSON mode, so the schema goes in the prompt and the adapter validates and retries.
 - **Cost limit per save.** Every save has a cost limit (default $5). The adapter refuses any call that could cross it and the game falls back to a plain summary.
 - **Lore folder.** The packaged app reads the lore shipped next to it. Set `HOLLOW_LORE_DIR` to load lore from another folder (for example the repository's `lore/` while writing).
 - **Image generation** on/off: Milestone 9.
@@ -61,7 +61,7 @@ The Windows installer is built automatically by CI on every push.
 - React 19 for the window, built with electron-vite
 - SQLite through better-sqlite3 13 (Node-API prebuilds that load in both Node and Electron, so no native rebuilds)
 - Zod 4 schemas shared by the engine, the save store and AI output validation
-- The official Anthropic SDK for Claude, behind our own adapter; a mock provider by default
+- The official Anthropic SDK (Claude) and OpenAI SDK (ChatGPT, and DeepSeek through its OpenAI-compatible API), behind our own adapter; a mock provider by default
 - Vitest for unit and integration tests, Playwright for the Electron end-to-end test
 - electron-builder for the Windows NSIS installer and portable exe
 - No third-party game engine: the rules (year engine, action resolver, seeded dice) are our own deterministic TypeScript engine; Three.js only for optional 3D models in Milestone 9

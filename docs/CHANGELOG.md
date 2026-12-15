@@ -19,7 +19,37 @@ Section types used in each release:
 
 ---
 
-## [Unreleased]
+## [Unreleased] — Milestone 2: Life loop (part 1)
+
+### Added
+
+- AI settings: keys for Claude (Anthropic), ChatGPT (OpenAI) and DeepSeek, encrypted on disk; choose which service writes the story (D25). Mock remains the default.
+- New-life screen: name, realm of birth (Dave's five realms), and the ten attributes with a 50-point budget (1–10 each) or a roll that spreads the same 50 points (D19, D22, D24).
+- Every life starts at age 0 in a generated home village; each run also generates 5 villages or towns in every realm from rule tables, seeded per run (D20).
+- Bloodlines (29) and backgrounds (33) from Dave, rolled at birth; bloodlines mostly inherited from a parent, sometimes awakened (D26, D27).
+- Age gates: actions unlock with age (D21). New actions: work and travel (within a realm, or to another realm when older).
+- Year options from the engine, each with its time cost and the reason it's unavailable.
+- The yearly story: one AI call per year that narrates the engine's facts, stored once in the life log, plain summary if the AI fails.
+- Chat-style play screen: character sheet, running story with year dividers, choices with months left, Next year.
+
+### Changed
+
+- Attributes grow into the thousands (D23): training gains scale with the current value.
+
+### Lore
+
+- `lore/rules.yaml`: Dave's ten attributes, creation budget, age gates (placeholder ages), new time costs.
+- New: `lore/realms.yaml` (capital names are placeholders), `lore/tables/settlements.yaml` (placeholder tables), `lore/bloodlines.yaml`, `lore/backgrounds.yaml`.
+
+### Save format
+
+- Characters gain `realmId`; places gain `kind` and `attributes`. Both have defaults, so 0.1 saves still load.
+
+### Tests
+
+- Engine: attribute budget and rolls, settlement generation, age gates, travel, work, big-number training, options, bloodline odds and inheritance.
+- Core: realm and table import, new-life creation, yearly story (stored once, fallback), OpenAI/DeepSeek request building, provider presets.
+- End to end: settings, character creation, eight years of play, travel, replay check, restart.
 
 ### Decided
 
