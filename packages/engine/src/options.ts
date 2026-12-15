@@ -55,9 +55,8 @@ export function listOptions(state: GameState, rules: Ruleset): YearOption[] {
   return candidates.map(({ group, label, action }) => {
     const probe = { ...action, id: '00000000-0000-4000-8000-000000000000' } as ActionRequest;
     const months = rules.timeCosts[ruleKey(state, probe)] ?? rules.timeCosts[action.kind] ?? 0;
-    let blocked: string | null = null;
-    if (!c.alive || state.meta.endedAt) blocked = 'This life has ended.';
-    else blocked = ageGateReason(state, probe, rules);
+    let blocked =
+      !c.alive || state.meta.endedAt ? 'This life has ended.' : ageGateReason(state, probe, rules);
     if (!blocked && months > state.meta.monthsLeft)
       blocked = `Needs ${months} months; ${state.meta.monthsLeft} left this year.`;
     const key =

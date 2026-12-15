@@ -75,7 +75,7 @@ describe('starting attributes (D24)', () => {
     const v = Object.fromEntries(TEN.stats.map((s) => [s.key, 5]));
     expect(checkStats({ ...v, a: 6 }, TEN).join()).toContain('add up to 50');
     expect(checkStats({ ...v, a: 11, b: 4, c: 0, d: 10 }, TEN).length).toBeGreaterThan(0);
-    const { a: _a, ...missing } = v;
+    const missing = Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'a'));
     expect(checkStats(missing, TEN).join()).toContain('missing');
   });
   it('rolls spend the same 50 points, within limits, the same way for the same seed', () => {
