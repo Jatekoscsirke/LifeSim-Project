@@ -29,6 +29,7 @@ Every creative, lore or architectural decision goes here with its date and who m
 | D21 | 2026-12-15 | **Mechanics unlock with age.** A young child has only a few actions; more open up as the character grows (for example, travelling to another kingdom isn't possible at age 3 or 7). The engine checks an age gate on every action. | Dave | The list of unlock ages is creative content (D18): Claude proposes it, Dave decides. |
 | D22 | 2026-12-15 | **Character attributes** (ten): Strength (physical power, melee damage), Dexterity (precision, fine motor control), Agility (speed, reflexes, balance), Endurance (stamina, fatigue resistance), Vitality (health, recovery, resilience), Intellect (learning, reasoning, magical theory, problem-solving), Perception (awareness, detection), Willpower (concentration, determination, mental resistance), Charisma (persuasion, leadership, social influence), Intuition (instinct, reading people, spotting deception). | Dave | Replaces the M1 placeholders. Ranges and point budget: O13. Magic stats (essence, strain resistance) live in the magic system, M3. |
 | D23 | 2026-12-15 | **Attributes grow to big numbers.** Small at birth, into the thousands by the endgame (for example 3,000 Strength). Checks compare an attribute against the task's difficulty as a ratio, not a flat d20 bonus, so the numbers can keep growing without breaking the dice. | Dave | Growth curve and caps are tuned in playtests. |
+| D24 | 2026-12-15 | **Starting attributes:** each of the ten attributes starts between 1 and 10. The player spends exactly 50 points, or Roll spreads the same 50 points at random, so chosen and rolled characters are equally strong. | Dave | Resolves O13. |
 
 ## Defaults (owner can change)
 
@@ -53,7 +54,7 @@ Every creative, lore or architectural decision goes here with its date and who m
 | O10 | Installer format and packaging tool | M1 | D14 | 2026-12-14 |
 | O11 | Generated regional NPCs (D16): trait kind, NPCs per region, promotion to key NPC | M2 | D17 | 2026-12-14 |
 | O12 | The real stats and schools of magic | M2 | D22 (stats) | 2026-12-15 |
-| O13 | Point budget numbers for entered stats: total, minimums and maximums, so a player can't max everything | M2 | | |
+| O13 | Point budget numbers for entered stats | M2 | D24 | 2026-12-15 |
 | O14 | Settlement rule tables (D20): which fields (size, terrain, trade, danger, factions, names…) and their values (every realm, D20) | M2 | | |
 
 ## Template
