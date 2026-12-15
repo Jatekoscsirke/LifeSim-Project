@@ -286,6 +286,7 @@ export function Play(props: {
                     {typeof item.e.data.outcome === 'string' && (
                       <small className={`outcome ${item.e.data.outcome}`}>
                         {item.e.data.outcome}
+                        {typeof item.e.data.check === 'string' && <> · {item.e.data.check}</>}
                         {typeof item.e.data.roll === 'string' && <> · {item.e.data.roll}</>}
                       </small>
                     )}

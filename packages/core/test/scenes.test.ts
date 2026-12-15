@@ -286,6 +286,8 @@ describe('year scenes: the AI side', () => {
     expect(replies.length).toBeGreaterThanOrEqual(2);
     expect(replies[0]!.outcome).toMatch(/disaster|failure|mixed|success|triumph/);
     expect(replies[0]!.roll).toMatch(/1d20/);
+    // The player sees what their words were read as (playtest, Dave).
+    expect(replies[0]!.check).toMatch(/^[A-Z][a-z]+, (cautious|steady|bold)$|not possible/);
     expect(v!.entries.at(-1)!.text).toMatch(/It is done/);
     expect(t.game.verifyReplay(id).ok).toBe(true);
   });

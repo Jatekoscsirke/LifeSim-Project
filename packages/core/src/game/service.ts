@@ -70,8 +70,11 @@ export interface YearStoryView {
   age: number;
   story: string;
   mood: YearStory['mood'] | null;
-  /** provider, recorded, stored (already in the log) or plain (AI unavailable). */
-  source: 'provider' | 'recorded' | 'stored' | 'plain';
+  /**
+   * provider, recorded, stored (already in the log), plain (AI unavailable), or
+   * none: after birth there is no recap of last year (playtest, Dave, D41).
+   */
+  source: 'provider' | 'recorded' | 'stored' | 'plain' | 'none';
   note: string | null;
 }
 
@@ -95,6 +98,8 @@ export interface SceneEntryView {
   /** For replies: the beat's result word and the roll, e.g. "success" and "1d20+7 vs 12: 19". */
   outcome: string | null;
   roll: string | null;
+  /** For replies: what the reply was read as, e.g. "Strength, bold". */
+  check: string | null;
 }
 
 export interface SceneView {
@@ -236,6 +241,9 @@ export class GameService {
         note: null,
       };
     }
+    // Only the birth gets an opening. Later years start straight with the year card:
+    // the screen already shows what happened last year (playtest, Dave, D41).
+    if (age > 0) return { year, age, story: '', mood: null, source: 'none', note: null };
     const plain = plainYearSummary(state, log, this.lore.realms);
     // Reuse a recorded response on retry: key the call to the action that started this year.
     const ageUp = [...this.store.listActions(saveId)].reverse().find((a) => a.kind === 'age_up');
@@ -303,8 +311,9 @@ export class GameService {
               text: String(e.data.text ?? ''),
               outcome: (e.data.outcome as string) ?? null,
               roll: (e.data.roll as string) ?? null,
+              check: (e.data.check as string) ?? null,
             }
-          : { kind: 'narration' as const, text: e.summary, outcome: null, roll: null },
+          : { kind: 'narration' as const, text: e.summary, outcome: null, roll: null, check: null },
       ),
       suggestions: scene
         ? ((last?.data.suggestions as string[] | undefined) ?? tpl?.suggestions ?? [])
@@ -376,6 +385,10 @@ export class GameService {
         text: words,
         outcome: step === null ? null : OUTCOME_STEPS[step],
         roll: roll ? `${roll.expression}: ${roll.total}` : null,
+        // What the reply was read as, so the player sees their words matter.
+        check: intent.possible
+          ? `${this.lore.rules.stats.find((x) => x.key === intent.attribute)?.name ?? intent.attribute}, ${intent.boldness}`
+          : 'not possible',
       },
     });
     const note = await this.narrateBeat(

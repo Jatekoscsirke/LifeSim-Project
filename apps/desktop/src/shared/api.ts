@@ -66,7 +66,7 @@ export interface YearStoryView {
   age: number;
   story: string;
   mood: string | null;
-  source: 'provider' | 'recorded' | 'stored' | 'plain';
+  source: 'provider' | 'recorded' | 'stored' | 'plain' | 'none';
   note: string | null;
 }
 
@@ -88,6 +88,7 @@ export interface SceneEntryView {
   text: string;
   outcome: string | null;
   roll: string | null;
+  check: string | null;
 }
 
 export interface SceneView {
