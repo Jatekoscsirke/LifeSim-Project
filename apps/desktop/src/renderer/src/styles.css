@@ -495,6 +495,16 @@ select:focus {
   gap: 10px;
   padding: 16px 20px;
   min-height: 0;
+  /* On small windows the story shrinks and scrolls; the scene bar, panels and
+     write box stay inside the column instead of sliding under the bottom bar. */
+  overflow: hidden;
+}
+.g-main > * {
+  flex-shrink: 0;
+}
+.g-main > .feed {
+  flex: 1 1 0;
+  min-height: 80px;
 }
 .feed {
   flex: 1;
@@ -1098,4 +1108,10 @@ body {
   justify-content: center;
   gap: 12px;
   margin-top: 14px;
+}
+/* A tall panel scrolls inside itself so the write box below stays in view. */
+.g-main > .tab-panel {
+  flex-shrink: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
