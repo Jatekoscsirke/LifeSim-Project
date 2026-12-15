@@ -14,7 +14,13 @@ export const RulesetSchema = z.object({
   startingHealth: z.number().int().min(1).max(100),
   /** Traits must cost between these totals (upsides minus downsides). */
   traitBudget: z.object({ min: z.number(), max: z.number() }),
-  /** Months each M1 action uses. Tuned in playtests. */
+  /** Months each action uses. Tuned in playtests. */
   timeCosts: z.record(z.string(), z.number().min(0).max(12)),
+  /** Starting attributes (D24): each between min and max, spending exactly `points`. */
+  creation: z
+    .object({ min: z.number().int().min(0), max: z.number().int(), points: z.number().int() })
+    .refine((c) => c.min <= c.max, 'creation.min must not exceed creation.max'),
+  /** Youngest age for each action (D21). An action that isn't listed has no age limit. */
+  ageGates: z.record(z.string(), z.number().int().min(0)).default({}),
 });
 export type Ruleset = z.infer<typeof RulesetSchema>;

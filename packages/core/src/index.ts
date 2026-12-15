@@ -14,3 +14,4 @@ export * from './lore/importer';
 export * from './lore/schema';
 export * from './lore/tokens';
 export * from './lore/visibility';
+export * from './game/year';

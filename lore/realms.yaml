@@ -1,0 +1,33 @@
+# The five realms of Ejdrad, from Dave's realm files (names provisional).
+# Capitals are hand-written by Dave (D20). The capital names below are PLACEHOLDERS.
+realms:
+  - id: realm_aurelith
+    name: Aurelith
+    type: Kingdom
+    god: Astra, the Unborn Sun
+    specialization: Magical research, education, spell development
+    capital: { id: place_capital_aurelith, name: Capital of Aurelith (placeholder) }
+  - id: realm_valdren
+    name: Valdren
+    type: Republic
+    god: The Walking Cathedral
+    specialization: Swordsmanship, martial education, blacksmithing
+    capital: { id: place_capital_valdren, name: Capital of Valdren (placeholder) }
+  - id: realm_veyrath
+    name: Veyrath
+    type: Dominion
+    god: The Queen of Strings
+    specialization: Commerce, diplomacy, politics, espionage
+    capital: { id: place_capital_veyrath, name: Capital of Veyrath (placeholder) }
+  - id: realm_elaris
+    name: Elaris
+    type: Federation
+    god: The Choir of One
+    specialization: Medicine, healing magic, magical engineering
+    capital: { id: place_capital_elaris, name: Capital of Elaris (placeholder) }
+  - id: realm_vaelora
+    name: Vaelora
+    type: Free city
+    god: The Hollow Leviathan
+    specialization: Adventuring, monster hunting, exploration, traveling commerce
+    capital: { id: place_capital_vaelora, name: Capital of Vaelora (placeholder) }

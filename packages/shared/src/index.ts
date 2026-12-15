@@ -5,3 +5,4 @@ export * from './records';
 export * from './rng';
 export * from './ruleset';
 export * from './state';
+export * from './world';

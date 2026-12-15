@@ -22,6 +22,8 @@ describe('save store', () => {
     const { game, dbPath, store } = setup();
     const life = game.createLife({ name: 'Life one', characterName: 'Ilse', seed: 'keep' });
     const saveId = life.meta.saveId;
+    // Training opens at age 3 (age gate, D21).
+    for (let i = 0; i < 3; i++) game.perform(saveId, { id: uid(), kind: 'age_up' });
     game.perform(saveId, { id: uid(), kind: 'train_stat', stat: 'strength' });
     game.perform(saveId, {
       id: uid(),
@@ -47,7 +49,7 @@ describe('save store', () => {
     const reopened = new SaveStore(dbPath);
     const after = reopened.loadState(saveId);
     expect(after).toEqual(before);
-    expect(reopened.eventLog(saveId)).toHaveLength(3);
+    expect(reopened.eventLog(saveId)).toHaveLength(6);
     reopened.close();
   });
 
@@ -148,11 +150,12 @@ describe('actions', () => {
   it('replaying a saved life from its actions reproduces it exactly', () => {
     const { game } = setup();
     const id = game.createLife({ name: 'x', characterName: 'Ilse', seed: 'replay' }).meta.saveId;
+    for (let i = 0; i < 3; i++) game.perform(id, { id: uid(), kind: 'age_up' });
     for (let year = 0; year < 5; year++) {
       game.perform(id, { id: uid(), kind: 'train_stat', stat: 'intellect' });
       game.perform(id, { id: uid(), kind: 'rest' });
       game.perform(id, { id: uid(), kind: 'age_up' });
     }
-    expect(game.verifyReplay(id)).toEqual({ ok: true, actions: 15 });
+    expect(game.verifyReplay(id)).toEqual({ ok: true, actions: 18 });
   });
 });

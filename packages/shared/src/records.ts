@@ -60,6 +60,8 @@ export const CharacterSchema = BeingCoreSchema.extend({
   backgroundId: IdSchema.nullable(),
   birthplaceId: IdSchema.nullable(),
   birthYear: z.number().int(),
+  /** The realm the player chose at the start (D19). */
+  realmId: IdSchema.nullable().default(null),
 });
 export type Character = z.infer<typeof CharacterSchema>;
 
@@ -91,9 +93,13 @@ export const PlaceSchema = z.object({
   id: IdSchema,
   name: z.string().min(1).max(80),
   description: z.string().max(800),
+  /** For settlements, the realm they belong to. */
   regionId: IdSchema.nullable(),
   origin: OriginSchema,
   isKeyLocation: z.boolean(),
+  kind: z.enum(['capital', 'town', 'village', 'hamlet', 'other']).default('other'),
+  /** Rolled settlement facts (size, terrain, trade, danger); the engine owns them. */
+  attributes: z.record(z.string(), z.union([z.string(), z.number()])).default({}),
   state: z
     .enum(['intact', 'burned', 'abandoned', 'conquered', 'ruined', 'hidden'])
     .default('intact'),

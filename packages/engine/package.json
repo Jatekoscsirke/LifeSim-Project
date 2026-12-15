@@ -5,5 +5,7 @@
   "type": "module",
   "main": "src/index.ts",
   "types": "src/index.ts",
-  "dependencies": { "@hollow/shared": "workspace:*" }
+  "dependencies": {
+    "@hollow/shared": "workspace:*"
+  }
 }

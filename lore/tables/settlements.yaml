@@ -1,0 +1,25 @@
+# PLACEHOLDER settlement tables. Dave decides the real fields and values (D20, O14).
+# Each run the engine rolls a home village plus `perRealm` villages or towns in every realm.
+placeholder: true
+perRealm: 5
+homeSize: village
+sizes:
+  - { key: hamlet, weight: 3 }
+  - { key: village, weight: 4 }
+  - { key: town, weight: 2 }
+terrains:
+  - { key: forest, weight: 1 }
+  - { key: hills, weight: 1 }
+  - { key: river, weight: 1 }
+  - { key: marsh, weight: 1 }
+  - { key: coast, weight: 1 }
+trades:
+  - { key: farming, weight: 3 }
+  - { key: logging, weight: 1 }
+  - { key: mining, weight: 1 }
+  - { key: fishing, weight: 1 }
+  - { key: trade, weight: 1 }
+danger: { min: 1, max: 5 }
+names:
+  first: [Placeholder, Test, Sample, Draft, Temp]
+  last: [ford, wick, holm, stead, mere, by]

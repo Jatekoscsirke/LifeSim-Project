@@ -5,12 +5,14 @@
  */
 import { z } from 'zod';
 import { EffectSchema } from './effects';
-import { ActionIdSchema } from './ids';
+import { ActionIdSchema, IdSchema } from './ids';
 
 export const ActionRequestSchema = z.discriminatedUnion('kind', [
   z.object({ id: ActionIdSchema, kind: z.literal('age_up') }),
   z.object({ id: ActionIdSchema, kind: z.literal('rest') }),
   z.object({ id: ActionIdSchema, kind: z.literal('train_stat'), stat: z.string().min(1) }),
+  z.object({ id: ActionIdSchema, kind: z.literal('work') }),
+  z.object({ id: ActionIdSchema, kind: z.literal('travel'), placeId: IdSchema }),
   /** Development only: applies effects directly. Disabled in release builds. */
   z.object({
     id: ActionIdSchema,
