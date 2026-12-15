@@ -13,6 +13,8 @@ export const ActionRequestSchema = z.discriminatedUnion('kind', [
   z.object({ id: ActionIdSchema, kind: z.literal('train_stat'), stat: z.string().min(1) }),
   z.object({ id: ActionIdSchema, kind: z.literal('work') }),
   z.object({ id: ActionIdSchema, kind: z.literal('travel'), placeId: IdSchema }),
+  /** The free yearly pick from the year card (D31). Uses no months. */
+  z.object({ id: ActionIdSchema, kind: z.literal('year_pick'), optionId: z.string().min(1) }),
   /** Development only: applies effects directly. Disabled in release builds. */
   z.object({
     id: ActionIdSchema,

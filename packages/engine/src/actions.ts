@@ -9,8 +9,18 @@ import {
   type AppliedChange,
   type GameState,
   type Ruleset,
+  type YearContent,
 } from '@hollow/shared';
 import { applyEffects, passiveModifier } from './effects';
+import {
+  buildYearCard,
+  fadePaths,
+  growPath,
+  ineligibleReason,
+  pathRank,
+  realmHere,
+  socialIndex,
+} from './yearcard';
 
 export interface Resolution {
   state: GameState;
@@ -20,6 +30,8 @@ export interface Resolution {
 export interface ResolveOptions {
   /** Development builds allow debug actions; release builds do not. */
   allowDebug: boolean;
+  /** Year-card content from the lore (D31). Without it no card is built. */
+  content?: YearContent;
 }
 
 function reject(state: GameState, action: ActionRequest, reason: string): Resolution {
@@ -92,7 +104,7 @@ export function resolveAction(
   const rng = Rng.stream(state.meta.seed, `action:${action.kind}`, action.id);
   const key = ruleKey(state, action);
   const cost = rules.timeCosts[key] ?? rules.timeCosts[action.kind] ?? 0;
-  if (action.kind !== 'age_up' && cost > state.meta.monthsLeft) {
+  if (action.kind !== 'age_up' && action.kind !== 'year_pick' && cost > state.meta.monthsLeft) {
     return reject(
       state,
       action,
@@ -147,6 +159,125 @@ export function resolveAction(
       for (const id of expired)
         changes.push({ path: `character.conditions.${id}`, before: 'active', after: null });
       summary = `Age ${n.age}. A new year begins.`;
+      if (opts.content) {
+        for (const f of fadePaths(n.paths, n.age, opts.content))
+          changes.push({ path: `character.paths.${f.id}.rank`, before: f.before, after: f.after });
+        const cardRng = Rng.stream(state.meta.seed, 'yearcard', action.id);
+        n.yearCard = buildYearCard(next, opts.content, cardRng);
+        changes.push({
+          path: 'character.yearCard',
+          before: null,
+          after: n.yearCard?.optionIds ?? null,
+        });
+      }
+      break;
+    }
+    case 'year_pick': {
+      const content = opts.content;
+      const card = state.character.yearCard;
+      if (!content || !card || card.year !== state.meta.currentYear)
+        return reject(state, action, 'There is no year card this year.');
+      if (card.pickedId) return reject(state, action, 'You have already chosen this year.');
+      if (!card.optionIds.includes(action.optionId))
+        return reject(state, action, "That option is not on this year's card.");
+      const o = content.options.find((x) => x.id === action.optionId);
+      if (!o) return reject(state, action, 'That option no longer exists.');
+      const why = ineligibleReason(state, content, o);
+      if (why) return reject(state, action, `You can't do that now (${why}).`);
+      next = structuredClone(state);
+      const n = next.character;
+      const t = content.file.tuning;
+      const rank = pathRank(state, o.paths[0]!);
+      const boost = 1 + rank * t.bonus.gainPerRank;
+      const parts: string[] = [];
+      // Risk first: a bad turn still teaches something, but hurts.
+      let hurt = 0;
+      if (o.risk) {
+        const cut = Math.min(t.bonus.riskCutMax, rank * t.bonus.riskCutPerRank);
+        const chance = (o.risk.chance / 100) * (1 - cut);
+        const r = rng.next();
+        rolls.push({
+          label: `risk: ${o.risk.label}`,
+          expression: `${Math.round(chance * 100)}%`,
+          total: Math.round(r * 100),
+        });
+        if (r < chance) {
+          hurt = rng.int(o.risk.health[0], o.risk.health[1]);
+          result = 'partial';
+        }
+      }
+      for (const stat of o.gains.stats) {
+        if (n.stats[stat] === undefined) continue;
+        const roll = rng.roll('1d3');
+        rolls.push({ label: stat, expression: roll.expression, total: roll.total });
+        const scale = Math.max(1, Math.floor(n.stats[stat] / 10));
+        const gain = Math.max(1, Math.floor(roll.total * scale * boost));
+        const before = n.stats[stat];
+        n.stats[stat] = before + gain;
+        changes.push({ path: `character.stats.${stat}`, before, after: n.stats[stat] });
+        parts.push(`${stat} +${gain}`);
+      }
+      if (o.gains.gold) {
+        const gold = Math.floor(rng.int(o.gains.gold[0], o.gains.gold[1]) * boost);
+        if (gold !== 0) {
+          const before = n.money;
+          n.money = Math.max(0, before + gold);
+          changes.push({ path: 'character.money', before, after: n.money });
+          parts.push(gold > 0 ? `${gold} gold` : `${-gold} gold spent`);
+        }
+      }
+      const g = t.growth;
+      o.paths.forEach((p, i) => {
+        const r = growPath(n.paths, p, i === 0 ? g.main : g.second, n.age, content);
+        changes.push({ path: `character.paths.${p}.rank`, before: r.before, after: r.after });
+      });
+      const memberName = (id: string) =>
+        content.file.memberships.find((m) => m.id === id)?.name ?? id;
+      if (o.gains.joins && n.memberships[o.gains.joins] === undefined) {
+        n.memberships[o.gains.joins] = 1;
+        changes.push({ path: `character.memberships.${o.gains.joins}`, before: null, after: 1 });
+        parts.push(`joined the ${memberName(o.gains.joins)}`);
+      }
+      const up = o.gains.membershipRankUp;
+      if (up && n.memberships[up] !== undefined) {
+        const def = content.file.memberships.find((m) => m.id === up);
+        const before = n.memberships[up];
+        n.memberships[up] = Math.min(def?.ranks.length ?? before + 1, before + 1);
+        if (n.memberships[up] !== before) {
+          changes.push({ path: `character.memberships.${up}`, before, after: n.memberships[up] });
+          parts.push(`${memberName(up)} rank up`);
+        }
+      }
+      if (o.gains.socialStep) {
+        const ranks = content.file.socialRanks;
+        const i = socialIndex(content, n.socialRank);
+        // Options never raise you to the top rank; that takes a story event.
+        const j = Math.max(0, Math.min(ranks.length - 2, i + o.gains.socialStep));
+        if (j !== i && i >= 0) {
+          changes.push({ path: 'character.socialRank', before: n.socialRank, after: ranks[j]!.id });
+          n.socialRank = ranks[j]!.id;
+          parts.push(`now ${ranks[j]!.name}`);
+        }
+      }
+      const realm = realmHere(state);
+      if (realm && o.gains.renown) {
+        const before = n.renown[realm] ?? 0;
+        n.renown[realm] = Math.max(0, Math.min(100, before + o.gains.renown));
+        changes.push({ path: `character.renown.${realm}`, before, after: n.renown[realm] });
+      }
+      if (realm && o.gains.name) {
+        const before = n.repute[realm] ?? 0;
+        n.repute[realm] = Math.max(-100, Math.min(100, before + o.gains.name));
+        changes.push({ path: `character.repute.${realm}`, before, after: n.repute[realm] });
+      }
+      n.yearCard = { ...card, pickedId: o.id };
+      n.yearPicks.push({ age: n.age, optionId: o.id });
+      changes.push({ path: 'character.yearCard.pickedId', before: null, after: o.id });
+      if (hurt > 0) apply([{ type: 'health_change', amount: -hurt }]);
+      summary =
+        `This year: ${o.name}.` +
+        (parts.length ? ` ${parts.join(', ')}.` : '') +
+        (hurt > 0 ? ` ${o.risk!.label}: you lose ${hurt} health.` : '');
       break;
     }
     case 'rest': {
@@ -232,7 +363,7 @@ export function resolveAction(
       kind: action.kind,
       result,
       reason: null,
-      monthsUsed: action.kind === 'age_up' ? 0 : cost,
+      monthsUsed: action.kind === 'age_up' || action.kind === 'year_pick' ? 0 : cost,
       rolls,
       changes,
       plainSummary: summary,

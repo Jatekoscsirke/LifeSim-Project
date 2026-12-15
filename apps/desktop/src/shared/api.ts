@@ -52,6 +52,35 @@ export interface YearStoryView {
   note: string | null;
 }
 
+export interface YearCardOptionView {
+  id: string;
+  name: string;
+  description: string;
+  paths: string[];
+  gains: string;
+  risk: string | null;
+  risky: boolean;
+  wildcard: boolean;
+  bonusPct: number;
+  reasons: string[];
+}
+
+export interface YearCardView {
+  year: number;
+  age: number;
+  hasCard: boolean;
+  pickedId: string | null;
+  options: YearCardOptionView[];
+  profile: {
+    paths: { id: string; name: string; rank: number; weight: number }[];
+    socialRank: string;
+    memberships: { name: string; rank: string }[];
+    realmName: string | null;
+    renown: number;
+    name: 'honored' | 'infamous' | null;
+  };
+}
+
 export interface CostSummary {
   usd: number;
   calls: number;
@@ -77,6 +106,7 @@ export interface HollowApi {
   ): Promise<{ outcome: ActionOutcome; duplicate: boolean; state: GameState }>;
   options(saveId: string): Promise<YearOptionView[]>;
   yearStory(saveId: string): Promise<YearStoryView>;
+  yearCard(saveId: string): Promise<YearCardView>;
   eventLog(saveId: string): Promise<EventLogEntry[]>;
   cost(saveId: string): Promise<CostSummary>;
   verifyReplay(saveId: string): Promise<{ ok: boolean; actions: number }>;
@@ -94,6 +124,7 @@ export const CHANNELS = [
   'perform',
   'options',
   'yearStory',
+  'yearCard',
   'eventLog',
   'cost',
   'verifyReplay',

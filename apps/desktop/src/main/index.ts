@@ -168,6 +168,7 @@ function registerIpc(rt: Runtime): void {
     eventLog: (saveId: unknown) => rt.game.eventLog(SaveId.parse(saveId)),
     options: (saveId: unknown) => rt.game.options(SaveId.parse(saveId)),
     yearStory: (saveId: unknown) => rt.game.yearStory(SaveId.parse(saveId)),
+    yearCard: (saveId: unknown) => rt.game.yearCard(SaveId.parse(saveId)),
     cost: (saveId: unknown) => {
       const id = SaveId.parse(saveId);
       return { ...rt.game.cost(id), limitUsd: rt.game.load(id).meta.costLimitUsd };

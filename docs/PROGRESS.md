@@ -95,6 +95,16 @@ Goal: a 15–20 minute life that feels alive.
 | One starting region from the lore | ⬜ | | Owner lore needed |
 | Chat-style story feed UI with top bar, category buttons, Age up, option buttons | 🟨 | e2e | 2a: working screen. 2b step 1 built: Dave's mockup layout (crimson and gold, left menu, clean story centre, actions and travel in bottom-tab panels, character panel right, Age Up); awaiting Dave's playtest. Next step: the year card (plan first) |
 
+### 2b step 2: the year card (D31, D32)
+
+| Deliverable | Status | Tests | Notes |
+|---|---|---|---|
+| Year card after each Age Up: 5 best matches + 1 wildcard, one free pick | 🟨 | unit, e2e | Built; awaiting Dave's playtest |
+| Paths with growth, fading and rank bonuses; path weights (no classes) | 🟨 | unit | Mercenary-to-priest switch tested |
+| Standing: social rank, memberships, renown and name per realm | 🟨 | unit | Membership rank names are placeholders |
+| 40 options (batch 1) | 🟨 | lore check | Childhood (ages 3–9) is thin: 1–5 options. Batch 2 should fill it |
+| Background head starts | ⬜ | | Mapping of backgrounds to paths and social rank needs Dave |
+
 ### Planned step: choose AI models per function (D30)
 
 Plan approved by Dave on 2026-12-15; not built yet. Its place in the order is still to be decided.

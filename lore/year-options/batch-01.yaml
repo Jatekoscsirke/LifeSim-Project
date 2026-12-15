@@ -1,0 +1,304 @@
+# Year-card options, batch 1 (40 options; approved by Dave 2026-12-15).
+# Gold amounts, risk chances and renown values are FIRST GUESSES to tune in playtests.
+# Fields: ages {min, max}, where (spots, see year-card.yaml facilities), paths
+# (main first), needs, suits, gains, risk {label, chance %, health [low, high]}.
+options:
+  - id: play_in_the_fields
+    name: Play in the fields
+    ages: { min: 3, max: 9 }
+    where: [anywhere]
+    paths: [wilds, hearth]
+    gains: { stats: [agility, perception] }
+    risk: { label: Scraped knees, chance: 15, health: [1, 3] }
+  - id: help_at_home
+    name: Help at home
+    ages: { min: 5, max: 15 }
+    where: [home]
+    paths: [hearth, craft]
+    gains: { stats: [endurance], gold: [1, 3] }
+  - id: learn_your_letters
+    name: Learn your letters
+    ages: { min: 6, max: 14 }
+    where: [temple, school]
+    paths: [scholar, faith]
+    gains: { stats: [intellect] }
+  - id: follow_the_priest
+    name: Follow the priest on rounds
+    ages: { min: 6, max: 14 }
+    where: [temple]
+    paths: [faith, healer]
+    gains: { stats: [willpower, intuition] }
+  - id: travelers_tales
+    name: "Listen to travelers' tales"
+    ages: { min: 6, max: 16 }
+    where: [tavern, road]
+    paths: [wanderer, court]
+    gains: { stats: [perception, charisma] }
+  - id: street_children
+    name: Run with the street children
+    ages: { min: 6, max: 14 }
+    where: [market]
+    paths: [shadow]
+    gains: { stats: [dexterity, agility] }
+    risk: { label: Caught by the watch, chance: 15, health: [1, 4] }
+  - id: hunt_and_forage
+    name: Hunt and forage
+    ages: { min: 10, max: null }
+    where: [wilds]
+    paths: [wilds]
+    gains: { stats: [perception], gold: [3, 12] }
+    risk: { label: Beasts, chance: 15, health: [3, 10] }
+  - id: apprentice_smithy
+    name: Apprentice at the smithy
+    ages: { min: 10, max: 20 }
+    where: [smithy]
+    paths: [craft]
+    gains: { stats: [dexterity, strength] }
+    riskText: Bound for 2 years
+  - id: work_for_wages
+    name: Work for wages
+    ages: { min: 10, max: null }
+    where: [market]
+    paths: [trade, craft]
+    gains: { gold: [5, 15] }
+    risk: { label: Fatigue, chance: 20, health: [1, 3] }
+  - id: market_stall
+    name: Mind a market stall
+    ages: { min: 12, max: null }
+    where: [market]
+    paths: [trade]
+    gains: { stats: [charisma], gold: [0, 20] }
+    riskText: Losing money
+  - id: serve_at_the_temple
+    name: Serve at the temple
+    ages: { min: 12, max: null }
+    where: [temple]
+    paths: [faith]
+    gains: { stats: [willpower], membershipRankUp: clergy }
+  - id: pick_pockets
+    name: Pick pockets in the crowd
+    ages: { min: 12, max: null }
+    where: [market]
+    paths: [shadow]
+    gains:
+      {
+        stats: [dexterity],
+        gold: [2, 25],
+        joins: underworld,
+        membershipRankUp: underworld,
+        name: -3,
+      }
+    risk: { label: Caught and beaten, chance: 15, health: [2, 8] }
+  - id: temples_counsel
+    name: "Seek the temple's counsel"
+    ages: { min: 10, max: null }
+    where: [temple]
+    paths: [faith]
+    gains: { stats: [willpower] }
+  - id: drill_with_the_watch
+    name: Drill with the town watch
+    ages: { min: 14, max: null }
+    where: [barracks]
+    paths: [warrior]
+    gains: { stats: [strength, endurance], name: 1 }
+    risk: { label: Injury in drills, chance: 15, health: [2, 8] }
+  - id: study_at_the_academy
+    name: Study at the academy
+    ages: { min: 14, max: null }
+    where: [academy]
+    paths: [scholar, arcane]
+    gains:
+      { stats: [intellect, willpower], gold: [-40, -20], joins: academy, membershipRankUp: academy }
+    riskText: High fee, entrance test
+  - id: copy_texts
+    name: Copy texts in the archive
+    ages: { min: 14, max: null }
+    where: [archive]
+    paths: [scholar]
+    gains: { stats: [intellect, perception], gold: [3, 8] }
+  - id: tend_the_sick
+    name: Tend the sick
+    ages: { min: 14, max: null }
+    where: [temple, healer]
+    paths: [healer, faith]
+    gains: { stats: [intellect, intuition], name: 2 }
+    risk: { label: Catching an illness, chance: 15, health: [3, 10] }
+  - id: seek_rumors
+    name: Seek out rumors
+    ages: { min: 14, max: null }
+    where: [tavern]
+    paths: [shadow, wanderer]
+    gains: { stats: [intuition] }
+    riskText: Being cheated
+  - id: tavern_brawl
+    name: Brawl at the tavern
+    ages: { min: 14, max: null }
+    where: [tavern]
+    paths: [warrior, shadow]
+    gains: { stats: [strength, endurance], name: -1 }
+    risk: { label: Injury, chance: 30, health: [3, 10] }
+  - id: hedge_witch
+    name: Study essence with a hedge witch
+    ages: { min: 14, max: null }
+    where: [wilds]
+    paths: [arcane, healer]
+    gains: { stats: [intuition, willpower] }
+    risk: { label: Strange side effects, chance: 15, health: [2, 6] }
+  - id: travel_the_realm
+    name: Travel the realm
+    ages: { min: 14, max: null }
+    where: [anywhere]
+    paths: [wanderer]
+    gains: { stats: [endurance, perception] }
+    risk: { label: Bandits, chance: 15, health: [3, 12] }
+  - id: mercenary_contract
+    name: Take a mercenary contract
+    ages: { min: 16, max: null }
+    where: [guild_hall]
+    paths: [mercenary]
+    gains: { stats: [strength], gold: [20, 60], joins: guild, membershipRankUp: guild, renown: 1 }
+    risk: { label: Wounded, chance: 25, health: [5, 25] }
+  - id: enter_the_arena
+    name: Enter the arena
+    ages: { min: 16, max: null }
+    where: [arena]
+    paths: [warrior, mercenary]
+    gains: { stats: [strength, agility], gold: [10, 50], renown: 3 }
+    risk: { label: Wounded in the arena, chance: 30, health: [5, 30] }
+  - id: pilgrimage
+    name: Make a pilgrimage
+    ages: { min: 16, max: null }
+    where: [temple]
+    paths: [faith, wanderer]
+    gains: { stats: [willpower, endurance] }
+    risk: { label: Dangers on the road, chance: 15, health: [3, 10] }
+  - id: guard_the_temple
+    name: Guard the temple
+    ages: { min: 16, max: null }
+    where: [temple]
+    paths: [faith, warrior]
+    needs: { paths: { faith: 3 } }
+    gains: { stats: [strength, willpower], name: 2 }
+    risk: { label: A fight at the gates, chance: 20, health: [3, 12] }
+  - id: noble_feast
+    name: "Attend a noble's feast"
+    ages: { min: 16, max: null }
+    where: [court]
+    paths: [court]
+    needs: { socialMin: gentry }
+    suits: { social: [gentry, minor_noble, high_noble] }
+    gains: { stats: [charisma], renown: 1 }
+    riskText: Scandal
+  - id: court_someone
+    name: Court someone
+    ages: { min: 16, max: null }
+    where: [anywhere]
+    paths: [hearth]
+    gains: { stats: [charisma] }
+    riskText: Rejection
+  - id: hunt_a_bounty
+    name: Hunt a bounty
+    ages: { min: 18, max: null }
+    where: [guild_hall]
+    paths: [mercenary, wilds]
+    needs: { paths: { mercenary: 3 } }
+    gains: { stats: [agility], gold: [30, 90], membershipRankUp: guild, renown: 2 }
+    risk: { label: The quarry fights back, chance: 25, health: [5, 25] }
+  - id: take_holy_orders
+    name: Take holy orders
+    ages: { min: 18, max: null }
+    where: [temple]
+    paths: [faith]
+    needs: { paths: { faith: 5 } }
+    gains: { stats: [willpower], joins: clergy, name: 5 }
+    riskText: Vows (to be decided)
+  - id: hunt_gods_enemies
+    name: "Hunt the god's enemies"
+    ages: { min: 20, max: null }
+    where: [temple]
+    paths: [faith, mercenary]
+    needs: { paths: { faith: 3, mercenary: 3 } }
+    gains: { stats: [strength, willpower], renown: 3, name: 3 }
+    risk: { label: A deadly foe, chance: 30, health: [8, 35] }
+  - id: enlist
+    name: Enlist in the army
+    ages: { min: 16, max: null }
+    where: [barracks]
+    paths: [warrior]
+    needs: { socialMin: commoner }
+    gains: { stats: [strength], gold: [5, 10], joins: army }
+    risk: { label: Skirmish, chance: 15, health: [5, 20] }
+  - id: battle_mage
+    name: Serve as a battle mage
+    ages: { min: 18, max: null }
+    where: [anywhere]
+    paths: [arcane, warrior]
+    needs: { paths: { arcane: 4 }, memberships: [army] }
+    gains: { stats: [willpower, intellect], membershipRankUp: army, renown: 2 }
+    risk: { label: Battle, chance: 25, health: [5, 25] }
+  - id: ward_the_camp
+    name: Ward the camp at night
+    ages: { min: 18, max: null }
+    where: [anywhere]
+    paths: [arcane]
+    needs: { paths: { arcane: 2 }, memberships: [army] }
+    gains: { stats: [willpower, perception] }
+    risk: { label: Ambush, chance: 15, health: [3, 12] }
+  - id: lead_a_patrol
+    name: Lead a patrol
+    ages: { min: 20, max: null }
+    where: [anywhere]
+    paths: [warrior, wanderer]
+    needs: { memberships: [army], membershipRank: { army: 3 } }
+    gains: { stats: [charisma, endurance], membershipRankUp: army, renown: 2 }
+    risk: { label: Ambush, chance: 20, health: [5, 20] }
+  - id: host_a_salon
+    name: Host a salon of scholars
+    ages: { min: 20, max: null }
+    where: [anywhere]
+    paths: [scholar, court]
+    needs: { socialMin: gentry, anyPaths: { arcane: 4, scholar: 4 } }
+    suits: { social: [gentry, minor_noble, high_noble] }
+    gains: { stats: [intellect, charisma], gold: [-30, -10], renown: 2 }
+  - id: fund_a_laboratory
+    name: Fund your own laboratory
+    ages: { min: 22, max: null }
+    where: [anywhere]
+    paths: [arcane]
+    needs: { socialMin: minor_noble, paths: { arcane: 4 } }
+    suits: { social: [minor_noble, high_noble] }
+    gains: { stats: [intellect, willpower], gold: [-60, -20] }
+    risk: { label: An experiment goes wrong, chance: 10, health: [3, 12] }
+  - id: sell_charms
+    name: Sell charms at the market
+    ages: { min: 14, max: null }
+    where: [market]
+    paths: [arcane, trade]
+    needs: { paths: { arcane: 2 } }
+    gains: { stats: [charisma], gold: [5, 20], name: -1 }
+    riskText: A charlatan's reputation
+  - id: swear_to_a_lord
+    name: Swear to a lord
+    ages: { min: 18, max: null }
+    where: [anywhere]
+    paths: [court, warrior]
+    needs: { renown: 20 }
+    gains: { stats: [charisma], joins: court, renown: 2, name: 3 }
+    riskText: Bound by oath
+  - id: petition_the_court
+    name: Petition the court for a post
+    ages: { min: 20, max: null }
+    where: [court]
+    paths: [court]
+    needs: { memberships: [court], renown: 30, either: true }
+    gains: { stats: [charisma], socialStep: 1, membershipRankUp: court, renown: 2 }
+    riskText: Disgrace
+  - id: run_the_den
+    name: "Run the thieves' den"
+    ages: { min: 22, max: null }
+    where: [market]
+    paths: [shadow]
+    needs: { memberships: [underworld], name: infamous }
+    suits: { name: infamous }
+    gains: { stats: [dexterity, charisma], gold: [40, 120], membershipRankUp: underworld, name: -5 }
+    risk: { label: A rival's knife, chance: 25, health: [5, 25] }

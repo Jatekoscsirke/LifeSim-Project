@@ -8,6 +8,7 @@ import type { EventLogEntry, GameState } from '@hollow/shared';
 import type {
   AppStatus,
   CostSummary,
+  YearCardView,
   CreationInfo,
   YearOptionView,
   YearStoryView,
@@ -15,6 +16,7 @@ import type {
 import { aiLabel, api, Logo, Ribbon, SectionTitle } from './App';
 import castle from './assets/castle.png';
 import { Icon } from './icons';
+import { PathsPanel, YearCard } from './YearCard';
 
 type View = 'chronicle' | 'character' | 'log';
 type Tab = 'actions' | 'travel';
@@ -51,15 +53,19 @@ export function Play(props: {
   const [trainKey, setTrainKey] = useState('');
   const [travelKey, setTravelKey] = useState('');
   const [replay, setReplay] = useState('');
+  const [card, setCard] = useState<YearCardView | null>(null);
+  const [cardOpen, setCardOpen] = useState(false);
   const feedEnd = useRef<HTMLDivElement>(null);
 
   const refresh = useCallback(async () => {
-    const [s, l, o, c] = await Promise.all([
+    const [s, l, o, c, yc] = await Promise.all([
       api.load(saveId),
       api.eventLog(saveId),
       api.options(saveId),
       api.cost(saveId),
+      api.yearCard(saveId),
     ]);
+    setCard(yc);
     setState(s);
     setLog(l);
     setOptions(o);
@@ -84,8 +90,11 @@ export function Play(props: {
     try {
       const r = await api.perform(saveId, { id: crypto.randomUUID(), ...action });
       if (r.outcome.result === 'rejected') props.onError(`Not possible: ${r.outcome.reason}`);
-      if (action.kind === 'age_up' && r.outcome.result !== 'rejected') await narrate();
-      else await refresh();
+      if (action.kind === 'age_up' && r.outcome.result !== 'rejected') {
+        await narrate();
+        setCardOpen(Boolean(r.state.character.yearCard));
+      } else await refresh();
+      if (action.kind === 'year_pick' && r.outcome.result !== 'rejected') setCardOpen(false);
     } catch (err) {
       props.onError((err as Error).message);
     } finally {
@@ -200,9 +209,20 @@ export function Play(props: {
       <main className="g-main frame">
         {view === 'chronicle' && (
           <>
-            <Ribbon>
-              Year {state.meta.currentYear} — {here?.name ?? 'Unknown'}
-            </Ribbon>
+            <div className="ribbon-row">
+              <Ribbon>
+                Year {state.meta.currentYear} — {here?.name ?? 'Unknown'}
+              </Ribbon>
+              {card?.hasCard && !card.pickedId && !cardOpen && (
+                <button
+                  className="year-choice"
+                  data-testid="open-year-card"
+                  onClick={() => setCardOpen(true)}
+                >
+                  <Icon name="star" size={16} /> Choose this year&apos;s path
+                </button>
+              )}
+            </div>
             <div className="feed" data-testid="feed">
               {log.map((e) => (
                 <Entry key={e.seq} e={e} />
@@ -398,6 +418,9 @@ export function Play(props: {
           ))}
         </dl>
 
+        <SectionTitle icon="compass">Paths &amp; Standing</SectionTitle>
+        <PathsPanel card={card} />
+
         <SectionTitle>Current Conditions</SectionTitle>
         {c.conditions.length === 0 ? (
           <p className="quiet small">None.</p>
@@ -453,6 +476,15 @@ export function Play(props: {
         <Icon name="hourglass" size={30} />
         <span>AGE UP</span>
       </button>
+
+      {cardOpen && card?.hasCard && !card.pickedId && (
+        <YearCard
+          card={card}
+          busy={busy}
+          onPick={(optionId) => void act({ kind: 'year_pick', optionId })}
+          onLater={() => setCardOpen(false)}
+        />
+      )}
     </div>
   );
 }

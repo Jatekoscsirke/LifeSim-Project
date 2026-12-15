@@ -12,14 +12,21 @@ import {
   createInitialState,
   generateWorld,
   listOptions,
+  nameHere,
+  pathRank,
+  pathWeights,
+  renownHere,
   resolveAction,
+  scoreOptions,
   resolveStats,
   type StatChoice,
   type YearOption,
 } from '@hollow/engine';
 import {
   ActionRequestSchema,
+  Rng,
   type ActionOutcome,
+  type YearOptionDef,
   type GameState,
   type SaveMeta,
 } from '@hollow/shared';
@@ -54,6 +61,36 @@ export interface YearStoryView {
   /** provider, recorded, stored (already in the log) or plain (AI unavailable). */
   source: 'provider' | 'recorded' | 'stored' | 'plain';
   note: string | null;
+}
+
+export interface YearCardOptionView {
+  id: string;
+  name: string;
+  description: string;
+  paths: string[];
+  gains: string;
+  risk: string | null;
+  risky: boolean;
+  wildcard: boolean;
+  /** Extra gain from the main path's rank, in percent. */
+  bonusPct: number;
+  reasons: string[];
+}
+
+export interface YearCardView {
+  year: number;
+  age: number;
+  hasCard: boolean;
+  pickedId: string | null;
+  options: YearCardOptionView[];
+  profile: {
+    paths: { id: string; name: string; rank: number; weight: number }[];
+    socialRank: string;
+    memberships: { name: string; rank: string }[];
+    realmName: string | null;
+    renown: number;
+    name: 'honored' | 'infamous' | null;
+  };
 }
 
 export interface GameServiceOptions {
@@ -108,6 +145,10 @@ export class GameService {
         world,
         bloodlineId: blood.bloodlineId,
         backgroundId,
+        start: {
+          socialRank: this.lore.yearContent.file.startingSocialRank,
+          ...this.lore.yearContent.file.backgroundStarts[backgroundId],
+        },
       },
       rules,
     );
@@ -184,6 +225,79 @@ export class GameService {
     return { year, age, story: r.value.story, mood: r.value.mood, source: r.source, note: null };
   }
 
+  /** This year's card and the character's paths and standing, ready to show. */
+  yearCard(saveId: string): YearCardView {
+    const state = this.store.loadState(saveId);
+    const content = this.lore.yearContent;
+    const c = state.character;
+    const file = content.file;
+    const pathName = (id: string) => file.paths.find((p) => p.id === id)?.name ?? id;
+    // Reasons don't depend on the random part, so any fixed stream will do.
+    const { scored } = scoreOptions(state, content, new Rng(`view:${state.meta.seed}`));
+    const card = c.yearCard && c.yearCard.year === state.meta.currentYear ? c.yearCard : null;
+    const describe = (o: YearOptionDef) => {
+      const g = o.gains;
+      const bits = [
+        ...g.stats.map((x) => this.lore.rules.stats.find((s) => s.key === x)?.name ?? x),
+      ];
+      if (g.gold) bits.push(g.gold[1] < 0 ? 'costs gold' : 'gold');
+      const memberName = (id: string) => file.memberships.find((m) => m.id === id)?.name ?? id;
+      if (g.joins && c.memberships[g.joins] === undefined)
+        bits.push(`join the ${memberName(g.joins)}`);
+      if (g.socialStep) bits.push('social rank');
+      if (g.renown) bits.push('renown');
+      return bits.join(', ');
+    };
+    const options: YearCardOptionView[] = (card?.optionIds ?? []).flatMap((id) => {
+      const o = content.options.find((x) => x.id === id);
+      if (!o) return [];
+      const rank = pathRank(state, o.paths[0]!);
+      return [
+        {
+          id: o.id,
+          name: o.name,
+          description: o.description,
+          paths: o.paths.map(pathName),
+          gains: describe(o),
+          risk: o.risk?.label ?? o.riskText ?? null,
+          risky: Boolean(o.risk),
+          wildcard: card?.wildcardId === o.id,
+          bonusPct: Math.round(rank * file.tuning.bonus.gainPerRank * 100),
+          reasons: scored.find((x) => x.option.id === o.id)?.reasons ?? [],
+        },
+      ];
+    });
+    const weights = pathWeights(state, content);
+    const realm = state.character.locationId
+      ? (state.places[state.character.locationId]?.regionId ?? c.realmId)
+      : c.realmId;
+    return {
+      year: state.meta.currentYear,
+      age: c.age,
+      hasCard: Boolean(card),
+      pickedId: card?.pickedId ?? null,
+      options,
+      profile: {
+        paths: file.paths
+          .map((p) => ({
+            id: p.id,
+            name: p.name,
+            rank: Math.floor(c.paths[p.id]?.rank ?? 0),
+            weight: weights[p.id] ?? 0,
+          }))
+          .sort((a, b) => b.weight - a.weight || a.name.localeCompare(b.name)),
+        socialRank: file.socialRanks.find((r) => r.id === c.socialRank)?.name ?? c.socialRank,
+        memberships: Object.entries(c.memberships).map(([id, r]) => {
+          const m = file.memberships.find((x) => x.id === id);
+          return { name: m?.name ?? id, rank: m?.ranks[r - 1] ?? `rank ${r}` };
+        }),
+        realmName: this.lore.realms.find((r) => r.id === realm)?.name ?? null,
+        renown: renownHere(state),
+        name: nameHere(state, content),
+      },
+    };
+  }
+
   listSaves(): SaveMeta[] {
     return this.store.listSaves();
   }
@@ -204,6 +318,7 @@ export class GameService {
     const before = this.store.loadState(saveId);
     const { state, outcome } = resolveAction(before, action, this.lore.rules, {
       allowDebug: this.opts.allowDebugActions,
+      content: this.lore.yearContent,
     });
     if (outcome.result === 'rejected') {
       // Rejected actions change nothing and are not stored, so the player can try again.
@@ -236,7 +351,10 @@ export class GameService {
     let state = this.store.initialState(saveId);
     const actions = this.store.listActions(saveId);
     for (const a of actions) {
-      state = resolveAction(state, a, this.lore.rules, { allowDebug: true }).state;
+      state = resolveAction(state, a, this.lore.rules, {
+        allowDebug: true,
+        content: this.lore.yearContent,
+      }).state;
     }
     const saved = this.store.loadState(saveId);
     return { ok: canonicalJson(state) === canonicalJson(saved), actions: actions.length };

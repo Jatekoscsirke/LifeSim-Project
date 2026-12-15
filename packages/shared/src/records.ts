@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import { ConditionInstanceSchema, ConditionSchema, EffectSchema } from './effects';
 import { ActionIdSchema, IdSchema } from './ids';
+import { PathProgressSchema, YearCardStateSchema, YearPickSchema } from './yearcard';
 
 /** Bumped whenever a record shape changes; each change ships with a migration. */
 export const SAVE_SCHEMA_VERSION = 1;
@@ -62,6 +63,19 @@ export const CharacterSchema = BeingCoreSchema.extend({
   birthYear: z.number().int(),
   /** The realm the player chose at the start (D19). */
   realmId: IdSchema.nullable().default(null),
+  // --- Year card (D31, D32). Defaults keep older saves loading. ---
+  /** Path progress by path id. */
+  paths: z.record(z.string(), PathProgressSchema).default({}),
+  socialRank: z.string().default('commoner'),
+  /** Membership id -> membership rank (1 = lowest). */
+  memberships: z.record(z.string(), z.number().int().min(1)).default({}),
+  /** Per realm id: how well known (0-100) and what people say (-100 infamous to 100 honored). */
+  renown: z.record(z.string(), z.number().int()).default({}),
+  repute: z.record(z.string(), z.number().int()).default({}),
+  /** This year's card, or null when there is none. */
+  yearCard: YearCardStateSchema.nullable().default(null),
+  /** Past year-card picks, oldest first. */
+  yearPicks: z.array(YearPickSchema).default([]),
 });
 export type Character = z.infer<typeof CharacterSchema>;
 

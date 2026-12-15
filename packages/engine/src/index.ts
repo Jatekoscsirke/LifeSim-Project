@@ -7,3 +7,4 @@ export * from './creation';
 export * from './options';
 export * from './world';
 export * from './bloodline';
+export * from './yearcard';

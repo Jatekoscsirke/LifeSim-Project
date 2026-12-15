@@ -1,0 +1,152 @@
+# The year card (D31, D32): paths, standing and tuning numbers.
+# Approved by Dave on 2026-12-15 as a first version; every number can be tuned
+# here without code changes. Names and values are Dave's to decide (D18).
+
+paths:
+  - {
+      id: faith,
+      name: Faith,
+      about: "Devotion to the god you serve (your realm's god by default).",
+      keyAttributes: [willpower, intuition],
+    }
+  - {
+      id: warrior,
+      name: Warrior,
+      about: 'Drills, soldiering, the arena.',
+      keyAttributes: [strength, endurance],
+    }
+  - {
+      id: mercenary,
+      name: Mercenary,
+      about: 'Fighting for pay, contracts, bounties.',
+      keyAttributes: [strength, agility],
+    }
+  - {
+      id: scholar,
+      name: Scholar,
+      about: 'Letters, study, libraries.',
+      keyAttributes: [intellect, perception],
+    }
+  - {
+      id: arcane,
+      name: Arcane,
+      about: 'Essence and the study of magic.',
+      keyAttributes: [intellect, willpower],
+    }
+  - {
+      id: craft,
+      name: Craft,
+      about: 'Smithing, trades, making things.',
+      keyAttributes: [dexterity, endurance],
+    }
+  - {
+      id: trade,
+      name: Trade,
+      about: 'Buying, selling, haggling, money.',
+      keyAttributes: [charisma, intellect],
+    }
+  - {
+      id: wilds,
+      name: Wilds,
+      about: 'Hunting, foraging, survival.',
+      keyAttributes: [perception, agility],
+    }
+  - {
+      id: healer,
+      name: Healer,
+      about: 'Tending the sick and wounded.',
+      keyAttributes: [intellect, intuition],
+    }
+  - {
+      id: shadow,
+      name: Shadow,
+      about: 'Theft, spying, the underworld.',
+      keyAttributes: [dexterity, perception],
+    }
+  - {
+      id: court,
+      name: Court,
+      about: 'Charm, nobles, intrigue.',
+      keyAttributes: [charisma, intuition],
+    }
+  - {
+      id: wanderer,
+      name: Wanderer,
+      about: 'Travel and exploration.',
+      keyAttributes: [endurance, perception],
+    }
+  - { id: hearth, name: Hearth, about: 'Family, home, love.', keyAttributes: [charisma, vitality] }
+
+socialRanks:
+  - { id: outcast, name: Outcast }
+  - { id: commoner, name: Commoner }
+  - { id: citizen, name: Citizen }
+  - { id: gentry, name: Gentry }
+  - { id: minor_noble, name: Minor noble }
+  - { id: high_noble, name: High noble }
+  - { id: royal, name: Royal }
+startingSocialRank: commoner
+
+# Membership rank names are PLACEHOLDERS until Dave names them.
+memberships:
+  - { id: army, name: Army, paths: [warrior], ranks: [Recruit, Soldier, Officer, Commander] }
+  - { id: clergy, name: Clergy, paths: [faith], ranks: [Acolyte, Priest, High priest] }
+  - {
+      id: guild,
+      name: Guild,
+      paths: [mercenary, craft, trade],
+      ranks: [Apprentice, Member, Master],
+    }
+  - { id: academy, name: Academy, paths: [scholar, arcane], ranks: [Student, Adept, Magister] }
+  - { id: court, name: Court, paths: [court], ranks: [Retainer, Courtier, Councillor] }
+  - { id: underworld, name: Underworld, paths: [shadow], ranks: [Runner, Thief, Boss] }
+
+# Which spots each settlement kind has. PLACEHOLDER until places arrive (2b step 4).
+facilities:
+  capital:
+    [
+      tavern,
+      temple,
+      smithy,
+      market,
+      guild_hall,
+      healer,
+      school,
+      barracks,
+      academy,
+      archive,
+      arena,
+      court,
+      road,
+    ]
+  town: [tavern, temple, smithy, market, guild_hall, healer, school, barracks, road]
+  village: [tavern, temple, wilds, road]
+  hamlet: [wilds, road]
+  other: [wilds, road]
+
+# Head starts from backgrounds (paths and social rank). Empty until Dave
+# approves the mapping in a later batch; everyone starts as a commoner.
+backgroundStarts: {}
+
+tuning:
+  cardSize: 6 # 5 best matches + 1 wildcard
+  maxRank: 10
+  growth: { main: 1, second: 0.5, freshStartBelow: 3, freshStartGrowth: 2 }
+  fading: { everyYears: 3, amount: 1, floorShareOfPeak: 0.5, fromAge: 12 }
+  bonus: { gainPerRank: 0.10, riskCutPerRank: 0.05, riskCutMax: 0.5 }
+  # Path weight = rank x perRank + attribute fit x attributeFit (0-1)
+  #             + recent (picked in the last recentYears) + membership.
+  weight: { perRank: 0.1, attributeFit: 0.5, recent: 0.3, recentYears: 2, membership: 0.2 }
+  score:
+    perWeight: 10 # option points per 1.0 of path weight
+    secondPathShare: 0.6
+    socialSuits: 3
+    membership: 4
+    reputationSuits: 2
+    background: 4
+    topAttribute: 1
+    place: 2
+    randomMax: 3
+    freshness: -4
+  wildcard: { maxRank: 1 }
+  reputation: { honoredFrom: 25, infamousBelow: -25 }

@@ -19,6 +19,16 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2b: The year (step 2, the year card)
+
+### Added
+- The year card: after each Age Up, a card with 6 options for the year (the 5 that best match the character plus 1 wildcard, "A different road"). One free pick per year; it uses none of the 12 months. "Decide later" closes the card and a glowing button reopens it.
+- Paths: 13 paths (Faith, Warrior, Mercenary, Scholar, Arcane, Craft, Trade, Wilds, Healer, Shadow, Court, Wanderer, Hearth) with ranks 0 to 10. Picks grow them (+2 while below rank 3), unused paths fade 1 rank every 3 years from age 12, never below half their peak. Each rank gives +10% gains and -5% risk.
+- No classes: a weight per path is read from the whole character and drives the matching (D32).
+- Standing: social rank (Outcast to Royal), memberships (Army, Clergy, Guild, Academy, Court, Underworld) and renown and name per realm. Options can need or suit them.
+- 40 options from Dave's approved first batch, in lore/year-options/, with every tuning number in lore/year-card.yaml.
+- Character panel: Paths & Standing section.
+
 ## [Unreleased] — Milestone 2b: The year (step 1, new interface)
 
 ### Changed

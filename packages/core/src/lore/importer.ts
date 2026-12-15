@@ -16,6 +16,10 @@ import {
   type Realm,
   type Ruleset,
   type SettlementTables,
+  YearCardFileSchema,
+  YearOptionFileSchema,
+  type YearContent,
+  type YearOptionDef,
 } from '@hollow/shared';
 import {
   ID_PREFIX,
@@ -33,6 +37,8 @@ export interface LoreBible {
   settlements: SettlementTables;
   bloodlines: BloodlineFile;
   backgrounds: BackgroundFile;
+  /** The year card: paths, standing, tuning and all options (D31, D32). */
+  yearContent: YearContent;
   entries: Map<string, LoreEntry>;
 }
 
@@ -141,6 +147,23 @@ export function importLore(dir: string): LoreBible {
     }
   }
 
+  const cardRaw = readYaml(join(dir, 'year-card.yaml'), problems, dir);
+  const cardParsed = YearCardFileSchema.safeParse(cardRaw);
+  if (!cardParsed.success) problems.push(...zodProblems('year-card.yaml', cardParsed.error));
+  const yearOptions: YearOptionDef[] = [];
+  const optDir = join(dir, 'year-options');
+  const optFiles = readdirSync(optDir)
+    .filter((f) => f.endsWith('.yaml'))
+    .sort();
+  for (const f of optFiles) {
+    const parsed = YearOptionFileSchema.safeParse(readYaml(join(optDir, f), problems, dir));
+    if (!parsed.success) problems.push(...zodProblems(`year-options/${f}`, parsed.error));
+    else yearOptions.push(...parsed.data.options);
+  }
+  if (cardParsed.success) {
+    problems.push(...checkYearContent(cardParsed.data, yearOptions, rulesParsed.data?.stats));
+  }
+
   const entries = new Map<string, LoreEntry>();
   for (const path of listMarkdown(dir)) {
     const file = relative(dir, path).replace(/\\/g, '/');
@@ -215,7 +238,8 @@ export function importLore(dir: string): LoreBible {
     !realmsParsed.success ||
     !tablesParsed.success ||
     !bloodParsed.success ||
-    !bgParsed.success
+    !bgParsed.success ||
+    !cardParsed.success
   ) {
     throw new LoreImportError(problems);
   }
@@ -226,6 +250,54 @@ export function importLore(dir: string): LoreBible {
     settlements: tablesParsed.data,
     bloodlines: bloodParsed.data,
     backgrounds: bgParsed.data,
+    yearContent: { file: cardParsed.data, options: yearOptions },
     entries,
   };
+}
+
+/** Cross-checks the year card: every id an option uses must exist. */
+function checkYearContent(
+  file: YearContent['file'],
+  options: YearOptionDef[],
+  stats: { key: string }[] | undefined,
+): string[] {
+  const out: string[] = [];
+  const paths = new Set(file.paths.map((p) => p.id));
+  const ranks = new Set(file.socialRanks.map((r) => r.id));
+  const members = new Set(file.memberships.map((m) => m.id));
+  const statKeys = new Set((stats ?? []).map((s) => s.key));
+  const spots = new Set(['anywhere', 'home', ...Object.values(file.facilities).flat()]);
+  if (!ranks.has(file.startingSocialRank))
+    out.push(
+      `year-card.yaml: startingSocialRank "${file.startingSocialRank}" is not a social rank`,
+    );
+  for (const p of file.paths)
+    for (const a of p.keyAttributes)
+      if (statKeys.size && !statKeys.has(a))
+        out.push(`year-card.yaml: path ${p.id} uses unknown attribute "${a}"`);
+  for (const m of file.memberships)
+    for (const p of m.paths)
+      if (!paths.has(p)) out.push(`year-card.yaml: membership ${m.id} uses unknown path "${p}"`);
+  const seen = new Set<string>();
+  for (const o of options) {
+    const at = `year-options: ${o.id}`;
+    if (seen.has(o.id)) out.push(`${at}: duplicate id`);
+    seen.add(o.id);
+    for (const p of [...o.paths, ...Object.keys(o.needs.paths), ...Object.keys(o.needs.anyPaths)])
+      if (!paths.has(p)) out.push(`${at}: unknown path "${p}"`);
+    for (const w of o.where) if (!spots.has(w)) out.push(`${at}: unknown spot "${w}"`);
+    for (const st of o.gains.stats)
+      if (statKeys.size && !statKeys.has(st)) out.push(`${at}: unknown attribute "${st}"`);
+    for (const r of [o.needs.socialMin, o.needs.socialMax, ...o.suits.social])
+      if (r && !ranks.has(r)) out.push(`${at}: unknown social rank "${r}"`);
+    for (const m of [
+      ...o.needs.memberships,
+      ...Object.keys(o.needs.membershipRank),
+      o.gains.joins,
+      o.gains.membershipRankUp,
+    ])
+      if (m && !members.has(m)) out.push(`${at}: unknown membership "${m}"`);
+    if (o.ages.max !== null && o.ages.max < o.ages.min) out.push(`${at}: ages max is below min`);
+  }
+  return out;
 }
