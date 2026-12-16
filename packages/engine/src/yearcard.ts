@@ -191,7 +191,8 @@ export function scoreOptions(
       parts.push(['your background', t.background]);
     const attrHits = o.gains.stats.filter((s) => tops.has(s)).length;
     if (attrHits) parts.push(['your strengths', attrHits * t.topAttribute]);
-    if (!o.where.includes('anywhere')) parts.push(['this place', t.place]);
+    // Anywhere and the road are open in every settlement, so they are no reason to pick this place.
+    if (!o.where.some((w) => w === 'anywhere' || w === 'road')) parts.push(['this place', t.place]);
     let score = random + parts.reduce((a, [, v]) => a + v, 0);
     if (lastPick?.optionId === o.id) score += t.freshness;
     score += repeats(o.paths[0]!) * t.pathRepeat;

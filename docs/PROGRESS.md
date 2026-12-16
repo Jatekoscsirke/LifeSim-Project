@@ -3,7 +3,7 @@
 Source: handover v0.2, "Milestones and acceptance checks". Build in order. A milestone does not start until the owner has played the previous one and approved it.
 
 **Last updated:** 2026-12-16
-**Current milestone:** 2 — Life loop (2a approved 2026-12-15; 2b in progress, PRs 3–6 merged; Milestone 1 approved 2026-12-14). The foundation audit (D54) is in review.
+**Current milestone:** 2 — Life loop (2a approved 2026-12-15; 2b in progress, PRs 3–10 merged; Milestone 1 approved 2026-12-14).
 
 ### Status key
 
@@ -32,7 +32,7 @@ Source: handover v0.2, "Milestones and acceptance checks". Build in order. A mil
 | # | Milestone | Status | Started | Built | Owner playtest | Approved | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Setup | ✅ Approved | 2026-12-14 | 2026-12-14 | 2026-12-14 | 2026-12-14 | 63 unit tests, 9 end-to-end checks |
-| 2 | Life loop (text only) | 🟦 In progress | 2026-12-14 | | | | 2a, 2b interface, year card, scenes and childhood options merged; foundation audit in review |
+| 2 | Life loop (text only) | 🟦 In progress | 2026-12-14 | | | | 2a, 2b interface, year card, scenes, childhood and realm options, reward icons, the foundation audit and youth and adult options merged |
 | 2.5 | NPCs and relationships | ⬜ Design for review | | | | | NPCs, family, relationships, NPC memory, living world, People tab (D37) |
 | 3 | Skills | ⬜ Not started | | | | | Needs schools of magic from owner |
 | 4 | Items and combat | ⬜ Not started | | | | | Needs one boss's lore from owner |
@@ -74,7 +74,7 @@ Goal: a 15–20 minute life that feels alive.
 | Trait records with point budget (upside and downside) | ⬜ | | |
 | Age up and yearly AI call (summary + sub-options, structured JSON) | 🟨 | life.test | Yearly story done; AI-written sub-options next |
 | Fixed categories with generated sub-options and option tags | 🟨 | m2.test | Engine categories: rest, train, work, travel, with age gates |
-| Follow-up chains (1–3 steps) | ⬜ | | |
+| Follow-up chains (1–3 steps) | 🟩 | scenes.test | Leads: 1–3 step follow-ups found in scenes, shown on the next card (D48, D59) |
 | Custom free-text actions (intent parsing, same rules as buttons) | ⬜ | | |
 | Action pipeline: intent, validate, resolve and save, narrate | ⬜ | | |
 | Action ids so retries never apply twice | 🟩 | store.test | From M1 |
@@ -90,8 +90,8 @@ Goal: a 15–20 minute life that feels alive.
 | Context builder with token budget and prompt-cache ordering | ⬜ | | |
 | Minimal world scheduler and yearly chronicle | ⬜ | | |
 | Personal ambitions (steps ticked only by saved facts) | ⬜ | | |
-| Save and load | ⬜ | | |
-| Death and epitaph | ⬜ | | |
+| Save and load | 🟩 | store.test, e2e | Every action saves at once; the title screen lists saved lives to continue |
+| Death and epitaph | 🟨 | actions.test | A character dies at 0 health and can't act; the epitaph is not built |
 | One starting region from the lore | ⬜ | | Owner lore needed |
 | Chat-style story feed UI with top bar, category buttons, Age up, option buttons | 🟩 | e2e | Dave's mockup layout (2b step 1, merged in PR 3) |
 
@@ -105,6 +105,7 @@ Goal: a 15–20 minute life that feels alive.
 | 40 options (batch 1) + 20 childhood (batch 2) + 45 childhood (batch 3): 105 in all | 🟩 | lore check, unit, e2e | All approved by Dave; every path is the main path of exactly 6 childhood options (D50). Merged in PR 5 |
 | Realm childhoods (batch 4): `needs.realms` plus 3 options per realm, 120 in all | 🟩 | lore check, unit, e2e | Approved by Dave (D55); playtested and merged in PR 8 |
 | Reward icons on the year card (knowledge, lead, item) | 🟩 | unit, e2e | Approved by Dave (D56); rewards made reachable (D58), follow-ups fixed (D59); playtested and merged in PR 8 |
+| Youth and adult options (batch 5): 44 options for 14+, 164 in all | 🟩 | lore check, unit, e2e | Approved by Dave (D60); every path is the main path of 6 adult options. Card tuning with it, chosen by Dave (D61). Playtested and merged in PR 10 |
 | Background head starts | 🟩 | unit | D40 |
 
 ### 2b: year scenes and the scene package (D34-D49, D51, D52)
@@ -168,10 +169,11 @@ Dave, playtest 2026-12-16: suggested replies circled the problem instead of movi
 |---|---|---|
 | Family situation at birth | Milestone 2.5b (Family) | Choose or roll how you were born and raised: with both parents, one parent, orphanage, raised by the temple and so on. Year-card options then check it, e.g. "Follow a parent at work", "Listen to bedtime stories", "Help at home", "Help in the kitchen" and "Tend the family animals" need a family; an orphan gets orphanage options instead. Backgrounds like Temple Orphan and War Orphan should set it. |
 | "Make a friend" and other people options | Milestone 2.5 (NPCs and relationships) | Revisit when relationships and NPCs exist, so the option creates or deepens a real relationship with a named NPC instead of only raising Charisma. Same for "Court someone". |
-| Village variety (first content batch after the year-card playtest) | Next content batch | Dave sees today's 60 options as a test set and wants many more. Faith wins 58% of simulated lives because villages only have a tavern, temple, wilds and road. Draft more village spots (a smithy and market tested: faith 41%) and more village options for craft, trade, warrior and wilds, for Dave to approve. |
+| Village variety (first content batch after the year-card playtest) | Done: batches 3 to 5 | Faith now wins 10% of simulated lives (was 64%). Original note: Dave sees today's 60 options as a test set and wants many more. Faith wins 58% of simulated lives because villages only have a tavern, temple, wilds and road. Draft more village spots (a smithy and market tested: faith 41%) and more village options for craft, trade, warrior and wilds, for Dave to approve. |
 | World events | Later milestone (not built) | Dave, 2026-12-16: things happen in the world on their own (a war, a plague, a new ruler) and show up in the story and on the year card. |
 | Returning consequences | Later milestone (not built) | Dave, 2026-12-16: what you did years ago comes back (a rival you made, a debt, a favour owed, a crime someone saw). Builds on story hooks and leads. |
 | Rewards for path ranks | Step after the year-card playtest | Approved: some year-card options only appear past a certain rank in a path (rank-gated options). Not decided: capstone perks and titles. Dave's concern is that fixed per-path perks and titles don't fit custom hybrid builds. Idea to design then: titles and perks come from the blend of the character's top 2-3 weighted paths, built from parts, so 13 paths don't need 78 hand-written combinations. |
+| Academy and army options leave the card | When the academy and military systems are built | Dave, 2026-12-16: the year-card options about the academy and the army move into those systems. Each option removed gets a replacement on the same main path, so the 6-per-path balance holds (D60). |
 | Academy or school system | Later milestone (not built) | Dave, 2026-12-16: idea only, no design yet. |
 | Military system | Later milestone (not built) | Dave, 2026-12-16: idea only, no design yet. |
 | Kingdom management with buildings | Later milestone (not built) | Dave, 2026-12-16: a system for managing a kingdom and its buildings. Idea only, no design yet. |

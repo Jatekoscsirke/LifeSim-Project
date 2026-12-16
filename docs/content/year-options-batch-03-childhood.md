@@ -1,6 +1,6 @@
 # Year options, batch 3: childhood (ages 3 to 13)
 
-Status: **APPROVED by Dave on 2026-12-16.** 45 new options (the 26 plus the 19 below) and 6 retags are locked. Childhood = 78 options, 6 main per path. Not built yet.
+Status: **APPROVED by Dave on 2026-12-16.** 45 new options (the 26 plus the 19 below) and 6 retags are locked. Childhood = 78 options, 6 main per path. Built in `lore/year-options/batch-03-childhood.yaml` (D50, merged in PR 5).
 
 ## Why these 26
 

@@ -1,6 +1,6 @@
 # Year options, batch 4: realm childhoods (draft for Dave)
 
-Status: **APPROVED by Dave on 2026-12-16 as written.** Not built yet; built in the realm step together with the `needs.realms` condition, after the childhood batch.
+Status: **APPROVED by Dave on 2026-12-16 as written.** Built in `lore/year-options/batch-04-realms.yaml` with the `needs.realms` condition (D55, merged in PR 8).
 
 ## The engine change (its own step)
 
