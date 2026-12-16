@@ -1,9 +1,13 @@
 /** What the debug panel shows (D63): the character's values and every list it picks from. */
 import { ineligibleReason, pathWeights, realmHere } from '@hollow/engine';
-import type { DebugInfoView, GameState } from '@hollow/shared';
+import type { DebugInfoView, EventLogEntry, GameState } from '@hollow/shared';
 import type { LoreBible } from '../lore/importer';
 
-export function buildDebugInfo(state: GameState, lore: LoreBible): DebugInfoView {
+export function buildDebugInfo(
+  state: GameState,
+  lore: LoreBible,
+  log: EventLogEntry[],
+): DebugInfoView {
   const c = state.character;
   const file = lore.yearContent.file;
   const weights = pathWeights(state, lore.yearContent);
@@ -57,5 +61,14 @@ export function buildDebugInfo(state: GameState, lore: LoreBible): DebugInfoView
         blocked: ineligibleReason(state, lore.yearContent, o),
       })),
     debugUsed: state.meta.debugUsed,
+    events: [...log].reverse().map((e) => ({
+      seq: e.seq,
+      year: e.year,
+      age: e.age,
+      kind: e.data.job ? `${e.kind}: ${String(e.data.job)}` : e.kind,
+      importance: e.importance,
+      why: Array.isArray(e.data.why) ? e.data.why.map(String) : [],
+      summary: e.summary,
+    })),
   };
 }

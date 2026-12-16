@@ -296,13 +296,13 @@ Goal: a 15–20 minute life that feels alive.
 | Scene closer (summary, facts, threads, importance) | ⬜ | | Relationship changes moved to Milestone 2.5 |
 | NPC records, relationships, NPC memories, generated regional NPCs | ➡️ | | Moved to Milestone 2.5 |
 | Place records (key and generated) | 🟩 | m2.test, life.test | Capitals from lore, settlements generated per run (D20) |
-| Event log (append-only) and layered summaries | ⬜ | | |
+| Event log (append-only) and layered summaries | 🟨 | importance.test, debug.test, e2e | Every action's line is scored 1–10 by the engine with its reasons (D66), shown in the debug panel. Layered summaries are not built |
 | Open threads | ⬜ | | |
 | Context builder with token budget and prompt-cache ordering | ⬜ | | |
 | Minimal world scheduler and yearly chronicle | ⬜ | | |
 | Personal ambitions (steps ticked only by saved facts) | ⬜ | | |
 | Save and load | 🟩 | store.test, e2e | Every action saves at once; the title screen lists saved lives to continue |
-| Death and epitaph | 🟨 | actions.test, debug.test | A character dies at 0 health and can't act; the epitaph is not built. The debug panel's Kill button tests it (D63) |
+| Death and epitaph | 🟨 | actions.test, debug.test | Designed with Dave (D65); step 1 of 3, event log importance, built (D66). Today a character dies at 0 health and can't act; ageing, the death screen and the epitaph come in steps 2 and 3 |
 | Debug panel for playtesting (F9) | 🟩 | debug.test, e2e | D63: set age (quiet years), health, gold, months, attributes, path ranks, standing, place, flags, conditions; kill; play any option now; reveal mode. Playtest builds only; marks the life "debug used" |
 | One starting region from the lore | ⬜ | | Owner lore needed |
 | Chat-style story feed UI with top bar, category buttons, Age up, option buttons | 🟩 | e2e | Dave's mockup layout (2b step 1, merged in PR 3) |
@@ -369,6 +369,16 @@ Dave, playtest 2026-12-16: suggested replies circled the problem instead of movi
 | A certain act could learn the hint with no roll | ✅ Done | Audit B1 |
 | "You die." and some action lines are still second person | ⬜ Open | Small wording pass, with Dave's OK on the text |
 
+### Death and epitaph (D65), in three steps
+
+Design: `docs/design/lifespan-and-ageing.md` and `docs/design/death-and-epitaph.md`.
+
+| Step | Status | Tests | Notes |
+|---|---|---|---|
+| 1. Event log importance: each line scored 1–10 by rules in `rules.yaml`, with reasons; Event log section in the debug panel | 🟨 | importance.test, debug.test, e2e | D66. In review |
+| 2. Death: body age and strain, lifespan modifiers, old-age warnings, the life really ends, the death record | ⬜ | | Dave writes the warning lines first |
+| 3. Death screen and epitaph: headstone line, epithet, chronicle paragraph, hidden traits revealed, facts panel, deathbed scene, no-AI fallback | ⬜ | | Dave writes the epithet table, fallback wording and deathbed choices first |
+
 ### Known issues (reported by Dave)
 
 | Issue | Cause | Status |
@@ -390,6 +400,10 @@ Dave, playtest 2026-12-16: suggested replies circled the problem instead of movi
 | Military system | Later milestone (not built) | Dave, 2026-12-16: idea only, no design yet. |
 | Kingdom management with buildings | Later milestone (not built) | Dave, 2026-12-16: a system for managing a kingdom and its buildings. Idea only, no design yet. |
 | Save fix (parked) | Before outside players or long test lives | Dave, 2026-12-16: saves may break after updates while we only test. The plan for later: stamp each action with a fingerprint of the rules it was played under, checkpoint the state when the rules change so "Check save integrity" replays only from the last checkpoint (today it reports FAILED for any life older than a rule change, though the life itself is fine), a chain of save-format upgrades run on load, and a library of saves from older builds that CI opens every run. |
+| Successor in the same world | Later milestone (not built) | Dave, 2026-12-16: after a death, start a new character in the same world, where the old one is history (a grave, a legend NPCs remember). Death records (D65 step 2) are kept separate from the world so this can be added without a rebuild. |
+| Deaths with lasting effects | Milestone 2.5 and later | Dave, 2026-12-16: when a character dies, especially a powerful one, the world reacts (heirs, a grave as a place, rumours, a faction losing its leader). Builds on the death record. |
+| NPC lifespans | Milestone 2.5e (living world) | NPCs age with the same body-age function as the player; powerful characters can live 150 years or more (D65). |
+| Illness as a cause of death | With a health or living-world step | Left out of D65 because without an illness system it would be random dice. |
 | Debug panel: traits | When traits exist in the game | The debug panel (D63) has no trait section because no traits exist yet. Add one with the system that adds traits. |
 
 ### Roadmap notes from the audit (D54)

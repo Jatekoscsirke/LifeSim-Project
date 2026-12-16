@@ -29,6 +29,35 @@ creation: { min: 1, max: 10, points: 50 }
 # The calendar year every life starts in, and the months in each year (D31).
 startYear: 1000
 monthsPerYear: 12
+# Event log importance (1-10), so the epitaph can pick a life's key moments.
+# A log line scores the highest of its action's base and every rule its changes match.
+# Numbers are Dave's to tune. `when`: any, added (from nothing), up or down (numbers);
+# `atLeast`: the smallest number change that counts. `*` matches one path part.
+importance:
+  default: 1
+  base:
+    year_pick: 2 # choosing what the year is about
+    travel: 2
+  sceneOutcomes: # how a scene step turned out
+    disaster: 4
+    triumph: 4
+  rules:
+    - { path: character.alive, score: 10, why: Died }
+    - { path: character.socialRank, score: 7, why: Social rank changed }
+    - { path: character.wounds, score: 6, why: Lasting wound, when: up }
+    - { path: character.memberships.*, score: 6, why: Joined or rose in an order, when: up }
+    - { path: character.paths.*.rank, score: 5, why: Rose in a path, when: up }
+    - { path: character.items.*, score: 4, why: Found an item, when: added }
+    - { path: character.knowledge.*, score: 4, why: Learned something rare, when: added }
+    - { path: character.discoveries.*, score: 4, why: Made a discovery, when: added }
+    - { path: character.conditions.*, score: 4, why: Struck by a condition, when: added }
+    - { path: character.health, score: 4, why: Badly hurt, when: down, atLeast: 25 }
+    - { path: character.money, score: 4, why: Came into money, when: up, atLeast: 50 }
+    - { path: character.money, score: 4, why: Lost a lot of money, when: down, atLeast: 50 }
+    - { path: character.arenaWins, score: 3, why: Won in the arena, when: up }
+    - { path: character.renown.*, score: 3, why: Grew in renown, when: up, atLeast: 5 }
+    - { path: character.repute.*, score: 3, why: Reputation shifted, atLeast: 10 }
+    - { path: character.leads.*, score: 3, why: Took up a lead, when: added }
 # Actions tab activities. Numbers are Dave's to tune.
 activities:
   repeatFactor: 0.6 # each repeat in the same year gives 0.6 of the last
