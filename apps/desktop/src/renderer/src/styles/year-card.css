@@ -192,3 +192,20 @@
   border-left: 2px solid var(--crimson);
   background: rgba(143, 28, 38, 0.12);
 }
+
+/* Reward icons (D56): small gold marks beside the year's size, one line on hover. */
+.yc-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.yc-rewards {
+  display: inline-flex;
+  gap: 7px;
+  color: var(--gold);
+}
+.yc-reward {
+  display: inline-flex;
+  cursor: help;
+}

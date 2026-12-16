@@ -104,6 +104,7 @@ Goal: a 15–20 minute life that feels alive.
 | Standing: social rank, memberships, renown and name per realm | 🟩 | unit | Membership rank names are placeholders |
 | 40 options (batch 1) + 20 childhood (batch 2) + 45 childhood (batch 3): 105 in all | 🟩 | lore check, unit, e2e | All approved by Dave; every path is the main path of exactly 6 childhood options (D50). Merged in PR 5 |
 | Realm childhoods (batch 4): `needs.realms` plus 3 options per realm, 120 in all | 🟨 | lore check, unit, e2e | Approved by Dave (D55); built, waiting for the playtest |
+| Reward icons on the year card (knowledge, lead, item) | 🟨 | unit, e2e | Approved by Dave (D56); built with the realm batch, waiting for the playtest |
 | Background head starts | 🟩 | unit | D40 |
 
 ### 2b: year scenes and the scene package (D34-D49, D51, D52)

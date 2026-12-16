@@ -9,6 +9,7 @@ import {
   ineligibleReason,
   leadOptionId,
   openLead,
+  possibleRewards,
   realizeReward,
   resolveAction,
   sceneSize,
@@ -160,6 +161,54 @@ describe('realm childhoods, batch 4 (approved by Dave 2026-12-16)', () => {
     expect(ineligibleReason(st, lore.yearContent, o)).not.toBeNull();
     st.character.socialRank = 'commoner';
     expect(ineligibleReason(st, lore.yearContent, o)).toBeNull();
+  });
+});
+
+describe('reward icons on the year card (D56)', () => {
+  it('shows nothing for an instant year', () => {
+    const t = at(8, 'help_at_home', 'home');
+    expect(sceneSize(t.lore.yearContent, 'help_at_home')).toBe('instant');
+    expect(possibleRewards(t.s, t.lore.yearContent, 'help_at_home')).toEqual({
+      knowledge: false,
+      lead: false,
+      item: false,
+    });
+  });
+  it('shows knowledge only while something fitting is left to learn', () => {
+    const t = at(20, 'drill_with_the_watch');
+    const c = t.lore.yearContent;
+    const st = structuredClone(t.s);
+    expect(possibleRewards(st, c, 'drill_with_the_watch').knowledge).toBe(true);
+    st.character.knowledge = c.rewards.knowledge.map((k) => k.id);
+    expect(possibleRewards(st, c, 'drill_with_the_watch').knowledge).toBe(false);
+  });
+  it('shows a lead only while one can still open', () => {
+    const t = at(20, 'drill_with_the_watch');
+    const c = t.lore.yearContent;
+    const st = structuredClone(t.s);
+    // A fresh adult: some scene can still open a lead.
+    expect(c.options.some((o) => possibleRewards(st, c, o.id).lead)).toBe(true);
+    // Every lead done: none can.
+    st.character.leadsDone = c.rewards.leads.map((l) => l.id);
+    for (const o of c.options) expect(possibleRewards(st, c, o.id).lead, o.id).toBe(false);
+  });
+  it('shows an item only while a fitting find is left', () => {
+    const t = at(20, 'drill_with_the_watch');
+    const c = t.lore.yearContent;
+    const st = structuredClone(t.s);
+    const tpl = c.scenes.options['drill_with_the_watch']!.template;
+    const finds = c.rewards.finds[tpl] ?? [];
+    expect(possibleRewards(st, c, 'drill_with_the_watch').item).toBe(finds.length > 0);
+    st.character.items = finds.map((f, i) => ({
+      id: `x${i}`,
+      name: f.name,
+      about: '',
+      year: 0,
+      source: 'test',
+      rare: false,
+      helps: null,
+    }));
+    expect(possibleRewards(st, c, 'drill_with_the_watch').item).toBe(false);
   });
 });
 

@@ -138,7 +138,7 @@ export function pickHint(
   rng: Rng,
 ): string | null {
   const n = state.character;
-  const pool = fitting(
+  const pool = fittingRewards(
     content,
     { template, source: optionId },
     content.rewards.knowledge.filter((k) => k.minAge <= n.age && !n.knowledge.includes(k.id)),
@@ -151,7 +151,7 @@ export function pickHint(
  * Only what belongs to the scene you're in (Dave): a lead's own scenes give what comes
  * from that lead; other scenes give what fits their template. Nothing fitting, nothing given.
  */
-function fitting<T extends { fits: string[]; from?: string | undefined }>(
+export function fittingRewards<T extends { fits: string[]; from?: string | undefined }>(
   content: YearContent,
   ctx: { template: string; source: string },
   list: T[],
@@ -165,7 +165,7 @@ function fitting<T extends { fits: string[]; from?: string | undefined }>(
   return list.filter((x) => x.from === undefined && x.fits.includes(ctx.template));
 }
 
-function placeKind(state: GameState): string {
+export function placeKind(state: GameState): string {
   const id = state.character.locationId;
   return (id && state.places[id]?.kind) || 'other';
 }
@@ -253,7 +253,7 @@ export function realizeReward(
     }
     case 'discover': {
       const kindHere = placeKind(next);
-      const pool = fitting(
+      const pool = fittingRewards(
         content,
         ctx,
         rw.discoveries.filter(
@@ -279,7 +279,7 @@ export function realizeReward(
         const lead = openLead(n, content, k.lead, year, changes);
         return `learned: ${k.text}${lead ? ` Lead: ${lead}` : ''}`;
       }
-      const pool = fitting(
+      const pool = fittingRewards(
         content,
         ctx,
         rw.knowledge.filter((k) => k.minAge <= age && !n.knowledge.includes(k.id)),

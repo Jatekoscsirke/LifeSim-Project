@@ -32,6 +32,8 @@ export interface YearCardOptionView {
   lead: boolean;
   /** How much the year will hold: instant, quiet, normal or big (D46). */
   size: string;
+  /** Rewards the scene can still give if played well (D56): never a promise. */
+  rewards: { knowledge: boolean; lead: boolean; item: boolean };
 }
 
 export interface SceneEntryView {

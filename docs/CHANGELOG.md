@@ -19,14 +19,16 @@ Section types used in each release:
 
 ---
 
-## [Unreleased] — Milestone 2b: realm childhoods (D55)
+## [Unreleased] — Milestone 2b: realm childhoods and reward icons (D55, D56)
 
 ### Added
 - Year options can require a realm (`needs.realms`): they appear only while the character lives there (current realm, not birth realm).
 - 15 realm childhood options, 3 per realm, approved by Dave (batch 4, `lore/year-options/batch-04-realms.yaml`). 120 options in all.
 - The lore check rejects unknown realm ids in options.
+- Reward icons on the year card (D56): a scroll (knowledge), compass (lead) and pouch (item) show next to an option's size when its scene can still give that reward. Each one has a line of hover text. Instant years never show them.
 
 ### Tests
+- Reward icons: none on instant years; knowledge, lead and item icons disappear once nothing fitting is left; the end-to-end test checks the hover text.
 - Every realm has exactly 3; a realm option follows the realm you live in; the Veyrath depths market needs commoner rank or lower; the shared pool still has exactly 6 childhood options per path.
 
 ## [Unreleased] — Foundation audit (D54)
