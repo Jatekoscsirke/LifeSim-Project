@@ -19,6 +19,31 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2b: youth and adult options, batch 5 (D60, D61)
+
+Dave's approved batch 5: before it, a village commoner had 10 options from 15 to the end of life, 3 of them Faith, and ages 14 and 15 had almost nothing.
+
+### Lore
+- 44 new year-card options for ages 14 and up in `lore/year-options/batch-05-adult.yaml`: 19 village options (reworked from the village draft) and 25 new ones, each with its scene template and size. 164 options in all.
+- Every path is now the main path of exactly 6 adult options. Faith gets none (it already had 6).
+- Standing locks: smuggling and debt collecting are for commoners and below; the page, the money lender and the village feast need citizen; the family estate needs gentry. Some options ask for a path first (for example the masterpiece needs Craft 5).
+- "Keep a garden and a goat" is an instant year.
+- Dave's list is in `docs/content/year-options-batch-05-adult.md`.
+
+### Changed (card tuning, chosen by Dave)
+- A path picked in the last 2 years weighs more on the card (0.3 to 0.8), so a character turning to a new path keeps seeing it. Without this, the new mercenary options crowded faith out and a veteran mercenary could no longer become a priest within 10 years.
+- Options on the road no longer get the +2 "this place" bonus, since every settlement has a road. Without this, road options took over: wanderer and trade ended up the strongest path in about half of 300 simulated lives.
+
+### Balance (300 simulated lives)
+- Strongest path at the end, before: faith 64%. After: trade 19%, healer 19%, wanderer 14%, scholar 13%, hearth 13%, faith 10%, wilds 7%, others 2% or less.
+
+### Tests
+- 164 options; 6 adult options per path; standing locks; at least 15 options at 14 in a village; the road bonus; the masterpiece's Craft need; the instant garden.
+- The odds test picks an option that opens a scene (the first card option can now be an instant year).
+
+### Docs
+- Read through every document: README layout and test list fixed, PROGRESS brought up to date (audit merged, PRs 3 to 8, Milestone 2 rows that were already built), old "not built yet" notes on batches 3 and 4 updated, decision log defaults marked where later decisions replaced them.
+
 ## [Unreleased] — Milestone 2b: follow-ups show up again (D59)
 
 Dave's playtest: leads found as a child never came back as follow-ups. A child could open a lead meant for age 14 or older; it stayed hidden on the card until that age and usually faded first.

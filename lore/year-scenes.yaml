@@ -166,6 +166,51 @@ options:
   watch_the_airships_dock: { template: quiet, impact: trivial }
   clean_monster_trophies: { template: work, impact: light }
   leviathans_heartbeat: { template: quiet, impact: trivial }
+  # Youth and adult, batch 5 (approved 2026-12-16)
+  mend_roofs_and_fences: { template: work, impact: light }
+  carve_tools_to_sell: { template: work, impact: normal }
+  fell_timber: { template: work, impact: normal }
+  bring_in_the_harvest: { template: work, impact: light }
+  care_for_an_elder: { template: quiet, impact: light }
+  goods_to_town_market: { template: journey, impact: normal }
+  haggle_with_a_peddler: { template: social, impact: light }
+  keep_the_tavern_books: { template: work, impact: light }
+  train_with_the_militia: { template: service, impact: normal }
+  guard_a_caravan: { template: journey, impact: normal }
+  hunt_the_flock_beast: { template: hunt, impact: serious }
+  run_a_trapline: { template: hunt, impact: light }
+  tame_a_wild_animal: { template: quiet, impact: light }
+  guide_travelers: { template: journey, impact: normal }
+  explore_the_old_ruin: { template: journey, impact: normal }
+  set_bones: { template: service, impact: normal }
+  smuggle_past_the_toll: { template: shadow, impact: normal }
+  tell_tales_by_the_fire: { template: social, impact: light }
+  teach_village_letters: { template: study, impact: light }
+  apprentice_wandering_mage: { template: study, impact: normal }
+  fence_stolen_goods: { template: shadow, impact: normal }
+  spy_on_a_rival: { template: shadow, impact: normal }
+  tutor_merchant_children: { template: study, impact: light }
+  write_down_memories: { template: quiet, impact: light }
+  page_in_a_noble_house: { template: service, impact: normal }
+  manage_the_estate: { template: work, impact: normal }
+  lend_money_at_interest: { template: work, impact: normal }
+  join_traveling_players: { template: journey, impact: normal }
+  carry_the_post: { template: journey, impact: light }
+  a_year_alone_in_the_wild: { template: quiet, impact: normal }
+  hire_on_as_bodyguard: { template: service, impact: normal }
+  collect_debts: { template: work, impact: normal }
+  herd_high_pastures: { template: work, impact: light }
+  track_for_a_noble_hunt: { template: hunt, impact: normal }
+  forage_for_alchemists: { template: hunt, impact: normal }
+  carpenters_hand: { template: work, impact: light }
+  forge_your_masterpiece: { template: work, impact: serious }
+  assist_the_midwife: { template: service, impact: normal }
+  nurse_a_fever_season: { template: service, impact: serious }
+  brew_remedies_to_sell: { template: work, impact: normal }
+  army_camp_surgeon: { template: service, impact: normal }
+  build_a_house: { template: work, impact: normal }
+  throw_a_village_feast: { template: social, impact: normal }
+  keep_a_garden_and_goat: { template: work, impact: light, size: instant }
   # Childhood
   play_in_the_fields: { template: quiet, impact: trivial }
   follow_a_parent: { template: work, impact: light, size: instant }

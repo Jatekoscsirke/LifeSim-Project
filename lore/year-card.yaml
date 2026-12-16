@@ -171,7 +171,7 @@ tuning:
   bonus: { gainPerRank: 0.10, riskCutPerRank: 0.05, riskCutMax: 0.5 }
   # Path weight = rank x perRank + attribute fit x attributeFit (0-1)
   #             + recent (picked in the last recentYears) + membership.
-  weight: { perRank: 0.05, attributeFit: 0.5, recent: 0.3, recentYears: 2, membership: 0.2 }
+  weight: { perRank: 0.05, attributeFit: 0.5, recent: 0.8, recentYears: 2, membership: 0.2 }
   score:
     perWeight: 10 # option points per 1.0 of path weight
     secondPathShare: 0.6

@@ -1,6 +1,6 @@
 # The Hollow Age
 
-> **Status:** Milestone 1 (Setup) approved; Milestone 2 (Life loop) in progress: birth, the year card, year scenes and childhood options are playable. Sections marked _TBD_ get filled in as milestones land.
+> **Status:** Milestone 1 (Setup) approved; Milestone 2 (Life loop) in progress: birth, the year card, year scenes, childhood and adult options are playable. Sections marked _TBD_ get filled in as milestones land.
 > **Source of truth:** [`docs/handover-v0.2.md`](docs/handover-v0.2.md), as changed by the decisions in [`docs/DECISIONS.md`](docs/DECISIONS.md) (for example D8: a Windows app, not a browser game). Where they disagree, the newer decision wins.
 
 A single-player dark fantasy life simulation, built as a standalone Windows desktop application. Each turn is one year of a character's life. An AI narrator writes the story; a deterministic game engine decides what actually happens and remembers it.
@@ -11,7 +11,7 @@ A single-player dark fantasy life simulation, built as a standalone Windows desk
 
 ## 1. Current state
 
-- **Current milestone:** 2 — Life loop (2a approved; 2b in progress: new interface, year card with 120 options (including realm childhoods), interactive scenes, earned knowledge, light novel narrator)
+- **Current milestone:** 2 — Life loop (2a approved; 2b in progress: new interface, year card with 164 options (childhood, realm childhoods, youth and adult), reward icons, interactive scenes, earned knowledge and leads, light novel narrator)
 - **Progress:** see [`PROGRESS.md`](docs/PROGRESS.md)
 - **Recent changes:** see [`CHANGELOG.md`](docs/CHANGELOG.md)
 - **Decisions:** see [`DECISIONS.md`](docs/DECISIONS.md)
@@ -101,14 +101,14 @@ Modules from the handover:
 
 ```
 apps/desktop/          Electron app: main process (owns saves, lore, AI, keys), preload bridge, React window
+  src/renderer/src/    App.tsx, screens/ (title, new life, settings), play/ (the play screen's parts), styles/
   e2e/                 End-to-end smoke test of the real app
 packages/shared/       Zod schemas for every record, the effect and condition language, seeded RNG
-  src/renderer/src/    App.tsx, screens/ (title, new life, settings), play/ (the play screen's parts), styles/
 packages/engine/       Pure deterministic rules: effects, actions, year card, scenes/ (start, roll, finish, events), rewards. No I/O, no AI
 packages/core/         Node side: SQLite save store and migrations, lore importer, AI adapter and providers,
                        game/ (service, scene-flow, year-card-view, prompts), sim/ (balance simulation)
 lore/                  The lore bible: manifest, rules and tuning YAML, year options, narrator voice, one Markdown file per entry
-docs/                  Handover, changelog, decision log, progress tracker
+docs/                  Handover, changelog, decision log, progress tracker; content/ holds Dave's approved option lists
 .github/workflows/     CI: checks on Linux, Windows installer build and packaged-app test on Windows
 ```
 
@@ -155,8 +155,9 @@ The true answer. Never sent until the player has unlocked it.
   - AI adapter: schema validation, retries, plain fallback, cost limit, unknown-id rejection, recorded responses reused on retry
   - prompt cache: the fixed prompt prefix is byte-identical between calls and changes only deliberately (snapshot)
   - lore: importer errors, and leak tests that a locked secret (a canary string) never leaves the lore store
-- `pnpm e2e`: launches the built Electron app, creates a life, takes actions, asks the mock AI, checks replay and restarts the app. CI runs it against the packaged Windows build.
-- scenes: crash and retry safety (a reply saved just before a crash is narrated on retry, never applied twice), the window cannot send scene actions straight to the engine
+  - year card: path weights, the 6-options-per-path balance for childhood and adulthood, social-rank and realm locks, changing direction (a mercenary turning priest)
+  - scenes: odds, certain acts, rewards, hints and leads; crash and retry safety (a reply saved just before a crash is narrated on retry, never applied twice); the window cannot send scene actions straight to the engine
+- `pnpm e2e`: launches the built Electron app, creates a life, plays years and scenes with the mock AI, checks replay and restarts the app. CI runs it against the packaged Windows build.
 - `apps/desktop/test`: settings recovery (a key that can't be decrypted, a damaged settings file, old setting names)
 - `pnpm balance`: 300 simulated lives; refactors must leave its output identical
 

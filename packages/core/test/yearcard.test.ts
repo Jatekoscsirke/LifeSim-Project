@@ -8,6 +8,7 @@ import {
   scoreOptions,
   ineligibleReason,
   pathRank,
+  sceneSize,
   pathWeights,
   resolveAction,
   resolveBeat,
@@ -92,11 +93,11 @@ function pickAndPlay(s: GameState, optionId: string, rules: Ruleset, content: Ye
 }
 
 describe('year card: lore', () => {
-  it('loads the 13 paths, 6 memberships and 120 options', () => {
+  it('loads the 13 paths, 6 memberships and 164 options', () => {
     const lore = importLore(LORE_DIR);
     expect(lore.yearContent.file.paths).toHaveLength(13);
     expect(lore.yearContent.file.memberships).toHaveLength(6);
-    expect(lore.yearContent.options).toHaveLength(120);
+    expect(lore.yearContent.options).toHaveLength(164);
   });
   it('rejects an option that points at a path that does not exist', () => {
     const dir = tempDir();
@@ -105,6 +106,69 @@ describe('year card: lore', () => {
     writeFileSync(f, readFileSync(f, 'utf8').replace('paths: [wilds, hearth]', 'paths: [nope]'));
     expect(() => importLore(dir)).toThrow(LoreImportError);
     expect(() => importLore(dir)).toThrow(/unknown path "nope"/);
+  });
+});
+
+describe('year card: youth and adult options (D60)', () => {
+  const lore = importLore(LORE_DIR);
+  const content = lore.yearContent;
+  const opt = (id: string) => findOption(content, id)!;
+  it('makes every path the main path of exactly 6 adult options', () => {
+    const adult = content.options.filter(
+      (o) => (o.ages.max === null || o.ages.max >= 18) && o.needs.realms.length === 0,
+    );
+    for (const p of content.file.paths)
+      expect(
+        adult.filter((o) => o.paths[0] === p.id).map((o) => o.id),
+        p.id,
+      ).toHaveLength(6);
+  });
+  it('fills the gap at 14 and 15 in a village', () => {
+    const { game, saveId } = life();
+    const s = shaped(game.load(saveId), { age: 14, kind: 'village', socialRank: 'commoner' });
+    const open = content.options.filter((o) => ineligibleReason(s, content, o) === null);
+    expect(open.length).toBeGreaterThanOrEqual(15);
+  });
+  it('locks options to the right standing', () => {
+    const { game, saveId } = life();
+    const base = game.load(saveId);
+    const at = (rank: string, age = 20) => {
+      const s = shaped(base, { age, kind: 'town', socialRank: rank });
+      // The estate is at home: the place the character was born.
+      s.character.locationId = s.character.birthplaceId;
+      return s;
+    };
+    expect(ineligibleReason(at('commoner'), content, opt('smuggle_past_the_toll'))).toBeNull();
+    expect(ineligibleReason(at('citizen'), content, opt('smuggle_past_the_toll'))).not.toBeNull();
+    expect(ineligibleReason(at('citizen'), content, opt('manage_the_estate'))).not.toBeNull();
+    expect(ineligibleReason(at('gentry'), content, opt('manage_the_estate'))).toBeNull();
+    expect(ineligibleReason(at('citizen', 15), content, opt('page_in_a_noble_house'))).toBeNull();
+    expect(
+      ineligibleReason(at('citizen', 19), content, opt('page_in_a_noble_house')),
+    ).not.toBeNull();
+    expect(
+      ineligibleReason(at('commoner', 15), content, opt('page_in_a_noble_house')),
+    ).not.toBeNull();
+  });
+  it('gives road options no "this place" bonus, since every settlement has a road', () => {
+    const { game, saveId } = life();
+    const s = shaped(game.load(saveId), { age: 20, kind: 'town' });
+    const score = (where: string[]) => {
+      const c = { ...content, options: content.options.map((o) => ({ ...o })) };
+      c.options.find((o) => o.id === 'carry_the_post')!.where = where;
+      const { scored } = scoreOptions(s, c, Rng.stream('t', 'card', 'road'));
+      return scored.find((x) => x.option.id === 'carry_the_post')!.score;
+    };
+    const place = content.file.tuning.score.place;
+    expect(score(['tavern'])).toBeCloseTo(score(['road']) + place, 5);
+    expect(score(['anywhere'])).toBeCloseTo(score(['road']), 5);
+  });
+  it('asks for a path first where the proposal says so, and keeps the garden instant', () => {
+    expect(opt('forge_your_masterpiece').needs.paths).toEqual({ craft: 5 });
+    expect(opt('teach_village_letters').needs.paths).toEqual({ scholar: 2 });
+    expect(sceneSize(content, 'keep_a_garden_and_goat')).toBe('instant');
+    expect(opt('lend_money_at_interest').gains.gold).toEqual([-20, 40]);
+    expect(opt('build_a_house').gains.gold).toEqual([-40, -15]);
   });
 });
 

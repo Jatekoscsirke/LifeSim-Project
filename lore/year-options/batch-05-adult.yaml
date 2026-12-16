@@ -1,0 +1,443 @@
+# Year-card options, batch 5: youth and adult, ages 14 and up (approved by Dave 2026-12-16).
+# From docs/content/year-options-batch-05-adult.md: 19 village options (reworked) and 25 new,
+# so every path is the main path of exactly 6 adult options. Faith gets none (already 6).
+options:
+  - {
+      id: mend_roofs_and_fences,
+      name: 'Mend roofs and fences',
+      ages: { min: 14, max: null },
+      where: [home, anywhere],
+      paths: [craft, hearth],
+      suits: { backgrounds: [background_village_child] },
+      gains: { stats: [dexterity, endurance], gold: [2, 8] },
+      risk: { label: 'Fall from a roof', chance: 10, health: [2, 6] },
+    }
+  - {
+      id: carve_tools_to_sell,
+      name: 'Carve tools to sell',
+      ages: { min: 14, max: null },
+      where: [home],
+      paths: [craft, trade],
+      suits: { backgrounds: [background_smiths_apprentice] },
+      gains: { stats: [dexterity, intellect], gold: [3, 12] },
+    }
+  - {
+      id: fell_timber,
+      name: 'Fell timber with the woodcutters',
+      ages: { min: 14, max: null },
+      where: [wilds],
+      paths: [craft, warrior],
+      gains: { stats: [strength, endurance], gold: [5, 15] },
+      risk: { label: 'A falling tree', chance: 15, health: [3, 12] },
+    }
+  - {
+      id: bring_in_the_harvest,
+      name: 'Bring in the harvest',
+      ages: { min: 14, max: null },
+      where: [anywhere],
+      paths: [hearth, craft],
+      suits: { backgrounds: [background_village_child] },
+      gains: { stats: [endurance, vitality], gold: [3, 10] },
+      risk: { label: 'A bad harvest', chance: 20, fail: true },
+    }
+  - {
+      id: care_for_an_elder,
+      name: 'Care for an ailing elder',
+      ages: { min: 14, max: null },
+      where: [home],
+      paths: [hearth, healer],
+      suits: { backgrounds: [background_temple_orphan] },
+      gains: { stats: [willpower, intuition], name: 1 },
+    }
+  - {
+      id: goods_to_town_market,
+      name: 'Take goods to the town market',
+      ages: { min: 14, max: null },
+      where: [road],
+      paths: [trade, wanderer],
+      suits: { backgrounds: [background_merchants_child, background_guild_raised] },
+      gains: { stats: [charisma, intellect], gold: [5, 25] },
+      risk: { label: 'Robbed', chance: 15, gold: [5, 15] },
+    }
+  - {
+      id: haggle_with_a_peddler,
+      name: 'Haggle with a passing peddler',
+      ages: { min: 14, max: null },
+      where: [road, tavern],
+      paths: [trade],
+      suits: { backgrounds: [background_merchants_child] },
+      gains: { stats: [charisma, intuition], gold: [0, 10] },
+      risk: { label: 'Cheated', chance: 20, gold: [2, 8] },
+    }
+  - {
+      id: keep_the_tavern_books,
+      name: "Keep the tavern's books",
+      ages: { min: 14, max: null },
+      where: [tavern],
+      paths: [trade, scholar],
+      suits: { backgrounds: [background_tavern_child] },
+      gains: { stats: [intellect, perception], gold: [4, 10] },
+    }
+  - {
+      id: train_with_the_militia,
+      name: 'Train with the village militia',
+      ages: { min: 14, max: null },
+      where: [anywhere],
+      paths: [warrior],
+      suits: { backgrounds: [background_knights_squire, background_war_orphan] },
+      gains: { stats: [strength, endurance], name: 1 },
+      risk: { label: 'Drill injury', chance: 15, health: [2, 8] },
+    }
+  - {
+      id: guard_a_caravan,
+      name: 'Guard a merchant caravan',
+      ages: { min: 16, max: null },
+      where: [road],
+      paths: [mercenary, wanderer],
+      suits: { backgrounds: [background_mercenarys_child] },
+      gains: { stats: [strength, perception], gold: [15, 40], renown: 1 },
+      risk: { label: 'Ambush', chance: 25, health: [5, 20] },
+    }
+  - {
+      id: hunt_the_flock_beast,
+      name: 'Hunt the beast that takes the flocks',
+      ages: { min: 16, max: null },
+      where: [wilds],
+      paths: [mercenary, wilds],
+      suits: { backgrounds: [background_monsters_survivor, background_hunters_child] },
+      gains: { stats: [agility, strength], gold: [10, 30], renown: 2, name: 2 },
+      risk: { label: 'Mauled', chance: 30, health: [6, 25] },
+    }
+  - {
+      id: run_a_trapline,
+      name: 'Run a trapline',
+      ages: { min: 14, max: null },
+      where: [wilds],
+      paths: [wilds, trade],
+      suits: { backgrounds: [background_hunters_child] },
+      gains: { stats: [dexterity, perception], gold: [3, 12] },
+      risk: { label: 'Caught in your own snare', chance: 10, health: [1, 4] },
+    }
+  - {
+      id: tame_a_wild_animal,
+      name: 'Tame a wild animal',
+      ages: { min: 14, max: null },
+      where: [wilds],
+      paths: [wilds, hearth],
+      suits: { backgrounds: [background_beastkeeper, background_raised_by_a_monster] },
+      gains: { stats: [intuition, agility] },
+      risk: { label: 'Bitten', chance: 20, health: [2, 6] },
+    }
+  - {
+      id: guide_travelers,
+      name: 'Guide travelers through the hills',
+      ages: { min: 14, max: null },
+      where: [road, wilds],
+      paths: [wanderer, wilds],
+      suits: { backgrounds: [background_wandering_nomad, background_the_sole_survivor] },
+      gains: { stats: [endurance, perception], gold: [5, 15] },
+      risk: { label: 'Lost in a storm', chance: 15, health: [3, 10] },
+    }
+  - {
+      id: explore_the_old_ruin,
+      name: 'Explore the old ruin past the ridge',
+      ages: { min: 14, max: null },
+      where: [wilds],
+      paths: [wanderer, scholar],
+      suits: { backgrounds: [background_forbidden_scholar] },
+      gains: { stats: [perception, intellect] },
+      risk: { label: 'A collapse', chance: 20, health: [3, 12] },
+    }
+  - {
+      id: set_bones,
+      name: 'Set bones and stitch wounds',
+      ages: { min: 14, max: null },
+      where: [anywhere],
+      paths: [healer],
+      suits: { backgrounds: [background_alchemists_apprentice] },
+      gains: { stats: [intellect, dexterity], name: 2 },
+      risk: { label: 'Someone dies under your hands', chance: 15, name: -3 },
+    }
+  - {
+      id: smuggle_past_the_toll,
+      name: 'Smuggle goods past the toll road',
+      ages: { min: 16, max: null },
+      where: [road],
+      paths: [shadow, trade],
+      needs: { socialMax: commoner },
+      suits: { backgrounds: [background_underworld_heir, background_street_urchin] },
+      gains: { stats: [dexterity, perception], gold: [10, 40], name: -2 },
+      risk: { label: 'Caught by tollmen', chance: 20, gold: [5, 20], health: [2, 6] },
+    }
+  - {
+      id: tell_tales_by_the_fire,
+      name: 'Tell tales by the tavern fire',
+      ages: { min: 14, max: null },
+      where: [tavern],
+      paths: [court, scholar],
+      suits: { backgrounds: [background_tavern_child] },
+      gains: { stats: [charisma, intellect], gold: [1, 5] },
+    }
+  - {
+      id: teach_village_letters,
+      name: 'Teach the village children their letters',
+      ages: { min: 18, max: null },
+      where: [anywhere],
+      paths: [scholar, hearth],
+      needs: { paths: { scholar: 2 } },
+      suits: { backgrounds: [background_academy_student] },
+      gains: { stats: [intellect, charisma], gold: [2, 6], name: 2 },
+    }
+  - {
+      id: apprentice_wandering_mage,
+      name: 'Apprentice to a wandering mage',
+      ages: { min: 16, max: null },
+      where: [road, tavern],
+      paths: [arcane, wanderer],
+      suits: { backgrounds: [background_forbidden_scholar, background_heir_to_the_impossible] },
+      gains: { stats: [intellect, willpower], gold: [-20, -5] },
+      risk: { label: 'A spell backfires', chance: 15, health: [3, 10] },
+    }
+  - {
+      id: fence_stolen_goods,
+      name: 'Fence stolen goods',
+      ages: { min: 16, max: null },
+      where: [tavern, market],
+      paths: [shadow, trade],
+      needs: { paths: { shadow: 2 } },
+      suits: { backgrounds: [background_underworld_heir] },
+      gains: { stats: [charisma, intuition], gold: [10, 40], name: -2 },
+      risk: { label: 'A sting by the watch', chance: 20, gold: [5, 20], name: -3 },
+    }
+  - {
+      id: spy_on_a_rival,
+      name: 'Spy on a rival for coin',
+      ages: { min: 18, max: null },
+      where: [anywhere],
+      paths: [shadow, court],
+      suits: { backgrounds: [background_tavern_child] },
+      gains: { stats: [perception, intuition], gold: [15, 45] },
+      risk: { label: 'Spotted', chance: 20, health: [3, 10], name: -2 },
+    }
+  - {
+      id: tutor_merchant_children,
+      name: "Tutor a merchant's children",
+      ages: { min: 16, max: null },
+      where: [anywhere],
+      paths: [scholar, trade],
+      needs: { paths: { scholar: 2 } },
+      suits: { backgrounds: [background_academy_student] },
+      gains: { stats: [intellect, charisma], gold: [8, 20] },
+    }
+  - {
+      id: write_down_memories,
+      name: "Write down the old folks' memories",
+      ages: { min: 18, max: null },
+      where: [anywhere],
+      paths: [scholar, hearth],
+      suits: { backgrounds: [background_heir_of_the_grand_archive] },
+      gains: { stats: [intellect, intuition], name: 1 },
+    }
+  - {
+      id: page_in_a_noble_house,
+      name: 'Serve as a page in a noble house',
+      ages: { min: 14, max: 18 },
+      where: [court, anywhere],
+      paths: [court],
+      needs: { socialMin: citizen },
+      suits: { backgrounds: [background_knights_squire] },
+      gains: { stats: [charisma, agility], gold: [3, 10], name: 1 },
+      risk: { label: "Blamed for a lord's mistake", chance: 15, name: -2 },
+    }
+  - {
+      id: manage_the_estate,
+      name: 'Manage the family estate',
+      ages: { min: 18, max: null },
+      where: [home],
+      paths: [court, trade],
+      needs: { socialMin: gentry },
+      suits: { backgrounds: [background_fallen_noble, background_forgotten_dynasty] },
+      gains: { stats: [intellect, charisma], gold: [10, 40] },
+      risk: { label: 'A bad year for tenants', chance: 20, gold: [10, 30] },
+    }
+  - {
+      id: lend_money_at_interest,
+      name: 'Lend money at interest',
+      ages: { min: 18, max: null },
+      where: [anywhere],
+      paths: [trade],
+      needs: { socialMin: citizen },
+      suits: { backgrounds: [background_merchants_child, background_guild_raised] },
+      gains: { stats: [intellect, intuition], gold: [-20, 40] },
+      risk: { label: 'A debtor vanishes', chance: 25, gold: [10, 30] },
+    }
+  - {
+      id: join_traveling_players,
+      name: 'Join a troupe of traveling players',
+      ages: { min: 14, max: null },
+      where: [road, tavern],
+      paths: [wanderer, court],
+      suits: { backgrounds: [background_wandering_nomad] },
+      gains: { stats: [charisma, agility], gold: [2, 10] },
+    }
+  - {
+      id: carry_the_post,
+      name: 'Carry the post between towns',
+      ages: { min: 14, max: null },
+      where: [road],
+      paths: [wanderer, trade],
+      suits: { backgrounds: [background_skyfarer] },
+      gains: { stats: [endurance, agility], gold: [5, 15] },
+      risk: { label: 'Thrown from the horse', chance: 10, health: [2, 8] },
+    }
+  - {
+      id: a_year_alone_in_the_wild,
+      name: 'Live a year alone in the wild',
+      ages: { min: 20, max: null },
+      where: [wilds],
+      paths: [wanderer, wilds],
+      suits: { backgrounds: [background_the_sole_survivor] },
+      gains: { stats: [willpower, endurance] },
+      risk: { label: 'A hard winter', chance: 20, health: [3, 10] },
+    }
+  - {
+      id: hire_on_as_bodyguard,
+      name: 'Hire on as a bodyguard',
+      ages: { min: 18, max: null },
+      where: [tavern, guild_hall],
+      paths: [mercenary, court],
+      needs: { paths: { mercenary: 2 } },
+      suits: { backgrounds: [background_mercenarys_child] },
+      gains: { stats: [perception, strength], gold: [20, 50] },
+      risk: { label: 'The blade meant for them', chance: 25, health: [5, 20] },
+    }
+  - {
+      id: collect_debts,
+      name: 'Collect debts for a moneylender',
+      ages: { min: 16, max: null },
+      where: [market, tavern],
+      paths: [mercenary, shadow],
+      needs: { socialMax: commoner },
+      suits: { backgrounds: [background_war_orphan, background_arena_raised] },
+      gains: { stats: [strength, intuition], gold: [10, 30], name: -2 },
+      risk: { label: 'A debtor fights back', chance: 20, health: [3, 12] },
+    }
+  - {
+      id: herd_high_pastures,
+      name: 'Herd flocks on the high pastures',
+      ages: { min: 14, max: null },
+      where: [wilds],
+      paths: [wilds, hearth],
+      suits: { backgrounds: [background_beastkeeper] },
+      gains: { stats: [endurance, vitality], gold: [3, 10] },
+      risk: { label: 'Wolves', chance: 15, health: [2, 8] },
+    }
+  - {
+      id: track_for_a_noble_hunt,
+      name: "Track game for a noble's hunt",
+      ages: { min: 16, max: null },
+      where: [wilds],
+      paths: [wilds, court],
+      needs: { paths: { wilds: 3 } },
+      suits: { backgrounds: [background_hunters_child] },
+      gains: { stats: [perception, intuition], gold: [10, 30], renown: 1 },
+      risk: { label: 'The noble blames you', chance: 15, name: -3 },
+    }
+  - {
+      id: forage_for_alchemists,
+      name: 'Forage rare ingredients for alchemists',
+      ages: { min: 16, max: null },
+      where: [wilds],
+      paths: [wilds, healer],
+      suits: { backgrounds: [background_alchemists_apprentice] },
+      gains: { stats: [perception, intellect], gold: [8, 25] },
+      risk: { label: 'A poisonous look-alike', chance: 15, health: [2, 8] },
+    }
+  - {
+      id: carpenters_hand,
+      name: "Work as a carpenter's hand",
+      ages: { min: 14, max: null },
+      where: [anywhere],
+      paths: [craft],
+      suits: { backgrounds: [background_guild_raised] },
+      gains: { stats: [dexterity, strength], gold: [5, 15] },
+      risk: { label: 'A hammered thumb', chance: 10, health: [1, 4] },
+    }
+  - {
+      id: forge_your_masterpiece,
+      name: 'Forge your masterpiece',
+      ages: { min: 20, max: null },
+      where: [smithy],
+      paths: [craft],
+      needs: { paths: { craft: 5 } },
+      suits: { backgrounds: [background_smiths_apprentice] },
+      gains: { stats: [dexterity, willpower], gold: [-20, 60], renown: 2, name: 2 },
+      risk: { label: 'It cracks in the quench', chance: 25, fail: true },
+    }
+  - {
+      id: assist_the_midwife,
+      name: 'Assist the midwife',
+      ages: { min: 16, max: null },
+      where: [anywhere],
+      paths: [healer, hearth],
+      suits: { backgrounds: [background_temple_orphan] },
+      gains: { stats: [dexterity, intuition], name: 1 },
+      risk: { label: 'A birth goes wrong', chance: 15, name: -2 },
+    }
+  - {
+      id: nurse_a_fever_season,
+      name: 'Nurse the town through a fever season',
+      ages: { min: 18, max: null },
+      where: [healer, temple],
+      paths: [healer, hearth],
+      needs: { paths: { healer: 2 } },
+      gains: { stats: [willpower, vitality], name: 3 },
+      risk: { label: 'Catch the fever', chance: 30, health: [5, 15] },
+    }
+  - {
+      id: brew_remedies_to_sell,
+      name: 'Brew remedies to sell',
+      ages: { min: 16, max: null },
+      where: [market, healer],
+      paths: [healer, trade],
+      suits: { backgrounds: [background_alchemists_apprentice] },
+      gains: { stats: [intellect, dexterity], gold: [5, 20] },
+      risk: { label: 'A remedy makes someone sick', chance: 15, name: -3 },
+    }
+  - {
+      id: army_camp_surgeon,
+      name: 'Follow an army as camp surgeon',
+      ages: { min: 18, max: null },
+      where: [barracks, anywhere],
+      paths: [healer, warrior],
+      needs: { paths: { healer: 3 } },
+      suits: { backgrounds: [background_war_orphan] },
+      gains: { stats: [dexterity, endurance], gold: [10, 25], renown: 1 },
+      risk: { label: 'Caught in a raid', chance: 20, health: [4, 15] },
+    }
+  - {
+      id: build_a_house,
+      name: 'Build a house of your own',
+      ages: { min: 20, max: null },
+      where: [home],
+      paths: [hearth, craft],
+      gains: { stats: [endurance, strength], gold: [-40, -15] },
+    }
+  - {
+      id: throw_a_village_feast,
+      name: 'Throw a feast for the village',
+      ages: { min: 18, max: null },
+      where: [home, tavern],
+      paths: [hearth, court],
+      needs: { socialMin: citizen },
+      gains: { stats: [charisma, intuition], gold: [-25, -10], name: 3 },
+    }
+  - {
+      id: keep_a_garden_and_goat,
+      name: 'Keep a garden and a goat',
+      ages: { min: 14, max: null },
+      where: [home],
+      paths: [hearth, wilds],
+      needs: { socialMax: commoner },
+      gains: { stats: [vitality, endurance], gold: [0, 5] },
+    }

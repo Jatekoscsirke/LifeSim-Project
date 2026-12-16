@@ -5,6 +5,7 @@ import {
   beatTarget,
   resolveBeat,
   resolveAction,
+  sceneSize,
   stepForRoll,
   traitCandidates,
 } from '@hollow/engine';
@@ -188,7 +189,9 @@ describe('odds before you roll (D44): the service', () => {
     const id = life.meta.saveId;
     for (let i = 0; i < 16; i++) t.game.perform(id, { id: uid(), kind: 'age_up' });
     const card = t.game.load(id).character.yearCard!;
-    t.game.perform(id, { id: uid(), kind: 'year_pick', optionId: card.optionIds[0]! });
+    // An instant year plays itself, so pick one that opens a scene.
+    const pick = card.optionIds.find((o) => sceneSize(t.lore.yearContent, o) !== 'instant')!;
+    t.game.perform(id, { id: uid(), kind: 'year_pick', optionId: pick });
     await t.game.sceneOpen(id);
     const actionId = uid();
     const odds = (await t.game.sceneOdds(id, actionId, 'I watch closely, then act.'))!;
