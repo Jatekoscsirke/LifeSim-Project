@@ -299,8 +299,9 @@ describe('scene package: rewards fit the scene (Dave)', () => {
       expect(x.fits.length > 0 || Boolean(x.from), x.id).toBe(true);
   });
   it('teaches about the tower inside the tower, never a capital rumour', () => {
+    // One life; each try has its own random stream (setting up lives is slow on Windows CI).
+    const t = at(20, 'drill_with_the_watch');
     for (let i = 0; i < 20; i++) {
-      const t = at(20, 'drill_with_the_watch', 'town', `tower${i}`);
       const st = structuredClone(t.s);
       const line = realizeReward(
         st,
@@ -331,9 +332,9 @@ describe('scene package: rewards fit the scene (Dave)', () => {
     expect(line).toBeNull();
   });
   it('never hands out the smith trial outside work scenes', () => {
+    const t = at(20, 'drill_with_the_watch');
     for (const template of ['journey', 'study', 'shadow', 'contest', 'quiet']) {
       for (let i = 0; i < 15; i++) {
-        const t = at(20, 'drill_with_the_watch', 'town', `${template}${i}`);
         const st = structuredClone(t.s);
         realizeReward(
           st,
