@@ -205,9 +205,11 @@ export function Chronicle(props: {
           value={reply}
           onChange={(e) => setReply(e.target.value)}
           placeholder={
-            scene?.open
-              ? 'What do you do? Say it in your own words…'
-              : "Choose this year's path to start its scene"
+            !c.alive
+              ? 'This life has ended.'
+              : scene?.open
+                ? 'What do you do? Say it in your own words…'
+                : "Choose this year's path to start its scene"
           }
         />
         <button

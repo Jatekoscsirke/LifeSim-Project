@@ -22,6 +22,128 @@ export const ImportanceRuleSchema = z.object({
 });
 export type ImportanceRule = z.infer<typeof ImportanceRuleSchema>;
 
+const LinesSchema = z.object({
+  name: z.string().min(1),
+  about: z.string().min(1),
+  /** Shown on the year card; null for none. */
+  warning: z.string().nullable(),
+  /** Warn every year in this condition, or only the year it is reached. */
+  warnEveryYear: z.boolean(),
+});
+
+/**
+ * Ageing (D65). Each Age Up: body age grows by the rate (bloodline, Vitality,
+ * comfort), hardship adds strain (mostly recoverable), then death is rolled
+ * from body age plus strain on a Gompertz-Makeham curve.
+ */
+export const AgeingRulesSchema = z.object({
+  baseRate: z.number().min(0),
+  minRate: z.number().min(0),
+  vitality: z.object({
+    stat: z.string(),
+    average: z.number(),
+    perPoint: z.number().min(0),
+    maxBonus: z.number().min(0),
+    maxPenalty: z.number().min(0),
+  }),
+  risk: z.object({
+    /** Flat yearly risk from this age on (none for children). */
+    background: z.number().min(0).max(1),
+    backgroundFromAge: z.number().int().min(0),
+    /** Ageing risk: scale * e^(growth * (body age + strain)). */
+    scale: z.number().min(0),
+    growth: z.number().min(0),
+  }),
+  strain: z.object({
+    /** Share of hardship that ages the body for good; the rest is strain. */
+    permanentShare: z.number().min(0).max(1),
+    /** Share of strain that heals each year without hardship. */
+    recoverPerYear: z.number().min(0).max(1),
+  }),
+  /** Social ranks that live in comfort (slower ageing) or poverty (strain). */
+  comfortRanks: z.array(z.string()),
+  comfort: z.number(),
+  povertyRanks: z.array(z.string()),
+  poverty: z.number().min(0),
+  /** Strain in a year the character worked. */
+  labour: z.number().min(0),
+  /** Permanent wear in a year with an arena scene. */
+  arenaWear: z.number().min(0),
+  /** Body years added by each new lasting wound. */
+  woundYears: z.number().min(0),
+  /** Strain from a year's picked option, by option id (drink, hard trades...). */
+  optionStrain: z.record(z.string(), z.number().min(0)).default({}),
+  /** Ageing speed by bloodline id (1 = normal, 0.6 = slow); unlisted bloodlines age normally. */
+  bloodlines: z.record(z.string(), z.number().min(0.05).max(3)).default({}),
+  /** Bands: hale when the body is this many years younger, worn when this many older. */
+  haleBelow: z.number(),
+  wornAbove: z.number(),
+  /** Failing and dying by this year's risk of death. */
+  failingRisk: z.number().min(0).max(1),
+  dyingRisk: z.number().min(0).max(1),
+  conditions: z.object({
+    hale: LinesSchema,
+    sound: LinesSchema,
+    worn: LinesSchema,
+    failing: LinesSchema,
+    dying: LinesSchema,
+  }),
+  /** Causes of death as recorded; {scene} is the scene's name. */
+  causes: z.object({
+    old_age: z.string(),
+    wounds: z.string(),
+    arena: z.string(),
+    scene: z.string(),
+    debug: z.string(),
+  }),
+  /** The line added to the story when the character dies; {name} is their name. */
+  deathLine: z.string(),
+});
+export type AgeingRules = z.infer<typeof AgeingRulesSchema>;
+
+const line = (name: string, about: string) => ({
+  name,
+  about,
+  warning: null,
+  warnEveryYear: false,
+});
+/** Fallback for rulesets without an ageing section (tests); the game's values are in rules.yaml. */
+export const DEFAULT_AGEING: AgeingRules = {
+  baseRate: 1,
+  minRate: 0.3,
+  vitality: { stat: 'vitality', average: 5.5, perPoint: 0.01, maxBonus: 0.1, maxPenalty: 0.06 },
+  risk: { background: 0.0005, backgroundFromAge: 16, scale: 0.00002, growth: 0.115 },
+  strain: { permanentShare: 0.2, recoverPerYear: 0.15 },
+  comfortRanks: [],
+  comfort: -0.1,
+  povertyRanks: [],
+  poverty: 0.1,
+  labour: 0.08,
+  arenaWear: 0.4,
+  woundYears: 2,
+  optionStrain: {},
+  bloodlines: {},
+  haleBelow: 5,
+  wornAbove: 5,
+  failingRisk: 0.05,
+  dyingRisk: 0.25,
+  conditions: {
+    hale: line('Hale', 'Younger than your years'),
+    sound: line('Sound', 'About your age'),
+    worn: line('Worn', 'Older than your years'),
+    failing: line('Failing', 'Decline has begun'),
+    dying: line('Dying', 'This year may be your last'),
+  },
+  causes: {
+    old_age: 'Died of old age',
+    wounds: 'Died of wounds',
+    arena: 'Killed in the arena',
+    scene: 'Died in {scene}',
+    debug: 'Killed by the debug panel',
+  },
+  deathLine: '{name} dies.',
+};
+
 export const RulesetSchema = z.object({
   stats: z.array(z.object({ key: KeySchema, name: z.string(), start: z.number().int() })).min(1),
   affinities: z.array(z.object({ key: KeySchema, name: z.string() })),
@@ -56,6 +178,8 @@ export const RulesetSchema = z.object({
       rules: z.array(ImportanceRuleSchema).default([]),
     })
     .default({ base: {}, default: 1, sceneOutcomes: {}, rules: [] }),
+  /** Ageing and death (D65, D67). Every number and line is Dave's to tune. */
+  ageing: AgeingRulesSchema.default(DEFAULT_AGEING),
   /** Numbers for the Actions tab activities. */
   activities: z.object({
     /** Each repeat of an activity in the same year gives this share of the last: 1, 0.6, 0.36... */

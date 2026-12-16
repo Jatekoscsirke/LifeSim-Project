@@ -39,6 +39,11 @@ export function YearCard(props: {
             Year {card.year} · Age {card.age}
           </small>
           <h2>What will you do this year?</h2>
+          {card.warning && (
+            <p className="yc-warning" data-testid="yc-warning">
+              {card.warning}
+            </p>
+          )}
           <p className="quiet small">
             One choice, free of your months. Your months stay for the Actions tab.
           </p>

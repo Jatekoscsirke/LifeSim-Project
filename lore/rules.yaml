@@ -44,6 +44,7 @@ importance:
   rules:
     - { path: character.alive, score: 10, why: Died }
     - { path: character.socialRank, score: 7, why: Social rank changed }
+    - { path: character.body.condition, score: 4, why: Body condition changed }
     - { path: character.wounds, score: 6, why: Lasting wound, when: up }
     - { path: character.memberships.*, score: 6, why: Joined or rose in an order, when: up }
     - { path: character.paths.*.rank, score: 5, why: Rose in a path, when: up }
@@ -58,6 +59,71 @@ importance:
     - { path: character.renown.*, score: 3, why: Grew in renown, when: up, atLeast: 5 }
     - { path: character.repute.*, score: 3, why: Reputation shifted, atLeast: 10 }
     - { path: character.leads.*, score: 3, why: Took up a lead, when: added }
+# Ageing and death (D65, D67). Design: docs/design/lifespan-and-ageing.md.
+# Each Age Up: body age grows by the rate, hardship adds strain (mostly heals), then death is
+# rolled from body age + strain. Weights are prototype values to tune; texts approved by Dave.
+ageing:
+  baseRate: 1 # body years per year for a normal human
+  minRate: 0.3 # no mix of modifiers ages slower than this
+  vitality: { stat: vitality, average: 5.5, perPoint: 0.01, maxBonus: 0.1, maxPenalty: 0.06 }
+  risk:
+    background: 0.0005 # flat yearly risk (accidents, bad luck) from backgroundFromAge on
+    backgroundFromAge: 16 # children are spared it, so child deaths stay rare
+    scale: 0.00002 # ageing risk = scale * e^(growth * (body age + strain)): doubles about every 6 years
+    growth: 0.115
+  strain:
+    permanentShare: 0.2 # a fifth of hardship ages the body for good
+    recoverPerYear: 0.15 # the rest fades by 15% each year without hardship
+  comfortRanks: [gentry, minor_noble, high_noble, royal]
+  comfort: -0.1 # comfortable lives age 0.1 years slower each year
+  povertyRanks: [outcast]
+  poverty: 0.1 # strain per year in poverty
+  labour: 0.08 # strain in a year with work
+  arenaWear: 0.4 # body years in a year with an arena scene
+  woundYears: 2 # body years for each new lasting wound
+  optionStrain: {} # option id: strain in a year it is picked (drink, hard trades). Dave fills.
+  bloodlines: {} # bloodline id: ageing speed (1 normal, 0.6 slow). Dave sets these (see PROGRESS).
+  haleBelow: 5 # hale when the body is 5+ years younger than the age
+  wornAbove: 5 # worn when 5+ years older
+  failingRisk: 0.05 # failing from a 5% yearly risk of death
+  dyingRisk: 0.25 # dying from 25%
+  conditions:
+    hale:
+      {
+        name: Hale,
+        about: Your body is younger than your years.,
+        warning: null,
+        warnEveryYear: false,
+      }
+    sound:
+      {
+        name: Sound,
+        about: Your body is about as old as you are.,
+        warning: null,
+        warnEveryYear: false,
+      }
+    worn:
+      name: Worn
+      about: Your body is older than your years.
+      warning: Your joints ache in the cold now, and wounds close slower than they used to.
+      warnEveryYear: false
+    failing:
+      name: Failing
+      about: Your body is much older than your years, and decline has begun.
+      warning: Your body is failing. Each winter takes more than the last.
+      warnEveryYear: true
+    dying:
+      name: Dying
+      about: This year may well be your last.
+      warning: You sense this year may be your last. If there is anything left to settle, settle it now.
+      warnEveryYear: true
+  causes:
+    old_age: Died of old age
+    wounds: Died of wounds
+    arena: Killed in the arena
+    scene: Died in {scene}
+    debug: Killed by the debug panel
+  deathLine: '{name} dies.'
 # Actions tab activities. Numbers are Dave's to tune.
 activities:
   repeatFactor: 0.6 # each repeat in the same year gives 0.6 of the last

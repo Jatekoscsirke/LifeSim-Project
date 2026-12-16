@@ -15,6 +15,9 @@ import { SceneIntentSchema } from './scenes';
  */
 export const DebugSetSchema = z.object({
   age: z.number().int().min(0).max(300).optional(),
+  /** Ageing (D67): body age and strain, to test old age quickly. */
+  bodyAge: z.number().min(0).max(400).optional(),
+  strain: z.number().min(0).max(200).optional(),
   health: z.number().int().min(0).max(100).optional(),
   maxHealth: z.number().int().min(1).max(100).optional(),
   money: z.number().int().optional(),

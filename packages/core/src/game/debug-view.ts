@@ -1,5 +1,12 @@
 /** What the debug panel shows (D63): the character's values and every list it picks from. */
-import { ineligibleReason, pathWeights, realmHere } from '@hollow/engine';
+import {
+  ageingRate,
+  bodyOf,
+  deathRisk,
+  ineligibleReason,
+  pathWeights,
+  realmHere,
+} from '@hollow/engine';
 import type { DebugInfoView, EventLogEntry, GameState } from '@hollow/shared';
 import type { LoreBible } from '../lore/importer';
 
@@ -61,6 +68,18 @@ export function buildDebugInfo(
         blocked: ineligibleReason(state, lore.yearContent, o),
       })),
     debugUsed: state.meta.debugUsed,
+    body: (() => {
+      const b = bodyOf(state);
+      const a = lore.rules.ageing;
+      const r2 = (n: number) => Math.round(n * 100) / 100;
+      return {
+        age: r2(b.age),
+        strain: r2(b.strain),
+        condition: b.condition,
+        risk: Math.round(deathRisk(c.age, b.age + b.strain, a) * 1000) / 10,
+        rate: r2(ageingRate(state, a)),
+      };
+    })(),
     events: [...log].reverse().map((e) => ({
       seq: e.seq,
       year: e.year,

@@ -26,7 +26,7 @@ const ARENA = process.argv[4] === 'arena';
 const RANDOM = process.argv[4] === 'random';
 const topSlot: Record<string, number> = {};
 const picked: Record<string, number> = {};
-const CHECK_AGES = [10, 16, 20, 30, 40, 50].filter((a) => a <= MAX_AGE);
+const CHECK_AGES = [10, 16, 20, 30, 40, 50, 60, 70, 80, 90, 100].filter((a) => a <= MAX_AGE);
 
 const lore = importLore(resolve(import.meta.dirname, '../../../../lore'));
 const content = lore.yearContent;
@@ -59,6 +59,7 @@ const stepsByTemplate = new Map<string, number[]>();
 const capHits = { hit: 0, gains: 0 };
 let deaths = 0;
 const deathAges: number[] = [];
+const causes: Record<string, number> = {};
 let legendary = 0;
 let hooks = 0;
 const arenaWins: number[] = [];
@@ -77,7 +78,14 @@ for (let life = 0; life < LIVES; life++) {
   const choose = Rng.stream(seed, 'sim', 'choices');
   for (let age = 1; age <= MAX_AGE && s.character.alive; age++) {
     s = resolveAction(s, { id: id(), kind: 'age_up' }, lore.rules, opts).state;
-    if (!s.character.alive) break;
+    if (!s.character.alive) {
+      // Died of age at Age Up (D67).
+      deaths += 1;
+      deathAges.push(s.character.age);
+      causes[s.character.death?.causeText ?? '?'] =
+        (causes[s.character.death?.causeText ?? '?'] ?? 0) + 1;
+      break;
+    }
     // Like a real player, half of all lives move once as young adults:
     // to a random town or capital of their realm (the arena run always picks the capital).
     if (!ARENA && s.character.age === 16 && choose.next() < 0.5) {
@@ -182,6 +190,8 @@ for (let life = 0; life < LIVES; life++) {
     if (!s.character.alive) {
       deaths += 1;
       deathAges.push(s.character.age);
+      causes[s.character.death?.causeText ?? '?'] =
+        (causes[s.character.death?.causeText ?? '?'] ?? 0) + 1;
     }
     if (CHECK_AGES.includes(s.character.age)) {
       const c = s.character;
@@ -246,7 +256,15 @@ out.push(
   `- Attribute gains that hit the rule-sheet cap: ${Math.round((100 * capHits.hit) / (capHits.gains || 1))}% of ${capHits.gains}`,
 );
 out.push(
-  `- Deaths before ${MAX_AGE}: ${deaths} of ${LIVES}${deathAges.length ? ` (median age ${pct(deathAges, 0.5)})` : ''}`,
+  `- Deaths before ${MAX_AGE}: ${deaths} of ${LIVES}${deathAges.length ? ` (age at death: ${pct(deathAges, 0.25)} / ${pct(deathAges, 0.5)} / ${pct(deathAges, 0.75)})` : ''}`,
+);
+out.push(
+  `- Causes of death: ${
+    Object.entries(causes)
+      .sort((a, b) => b[1] - a[1])
+      .map(([k, v]) => `${k} ${v}`)
+      .join(', ') || 'none'
+  }`,
 );
 out.push(`- Legendary turns: ${legendary} in ${total} scenes`);
 out.push(`- People met (story hooks) per life: ${(hooks / LIVES).toFixed(1)}`);
