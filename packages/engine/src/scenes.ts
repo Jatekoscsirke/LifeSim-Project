@@ -8,7 +8,7 @@ import {
   PATH_IMPACT,
   type AppliedChange,
   type GameState,
-  type Rng,
+  Rng,
   type Ruleset,
   type SceneBeatResult,
   type SceneIntent,
@@ -131,7 +131,14 @@ export function startScene(
     size,
     twist,
     events: [],
-    hint: pickHint(state, content, template.id, option.id, rng),
+    // Its own stream, so the hint never shifts the scene's other rolls (older saves replay).
+    hint: pickHint(
+      state,
+      content,
+      template.id,
+      option.id,
+      Rng.stream(state.meta.seed, 'scene_hint', `${state.meta.currentYear}:${option.id}`),
+    ),
   };
 }
 
@@ -412,7 +419,7 @@ export function finishScene(
       legendary: false,
       healthLoss: 0,
       wounded: false,
-      summary: `This year: ${o.name}. You walk away before it begins.`,
+      summary: `This year: ${o.name}. I walk away before it begins.`,
     };
   }
   let step = sceneStep(scene.results);
@@ -457,7 +464,7 @@ export function finishScene(
       if (gain <= 0) continue;
       n.stats[stat] = cur + gain;
       changes.push({ path: `character.stats.${stat}`, before: cur, after: n.stats[stat] });
-      parts.push(`${statName(stat)} +${gain}${usual.has(stat) ? '' : ' (you used it)'}`);
+      parts.push(`${statName(stat)} +${gain}${usual.has(stat) ? '' : ' (I used it)'}`);
     }
   }
 
@@ -580,7 +587,7 @@ export function finishScene(
         n.money = Math.max(0, before - Math.max(0, loss));
         if (n.money !== before) {
           changes.push({ path: 'character.money', before, after: n.money });
-          bad.push(`you lose ${before - n.money} gold`);
+          bad.push(`I lose ${before - n.money} gold`);
         }
       }
       if (realm && o.risk.name) {
@@ -613,7 +620,7 @@ export function finishScene(
     }
     bad.push('a wound that will not fully heal');
   }
-  if (healthLoss > 0) bad.push(`you lose ${healthLoss} health`);
+  if (healthLoss > 0) bad.push(`I lose ${healthLoss} health`);
 
   // Paths grow by the option's impact, scaled by the outcome (D34).
   o.paths.forEach((p, i) => {

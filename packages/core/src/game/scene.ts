@@ -87,7 +87,8 @@ export function guessIntent(text: string, allowed: string[], fallback: string): 
     traits: [],
     aims: guessAims(t),
     // Offline: a question is taken as following up whatever came up.
-    pursuesHint: possible && /\?|\b(ask|why|who|tell me|what happened)\b/.test(t),
+    pursuesHint:
+      possible && /\b(ask|asks|why|who|where|tell me|what happened|look into|follow)\b/.test(t),
     certain:
       possible &&
       /\b(let go|i (fall|drop|jump down|give up|sit down|lie down|surrender|yield|walk away)|on purpose)\b/.test(

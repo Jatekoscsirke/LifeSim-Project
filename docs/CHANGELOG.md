@@ -24,6 +24,9 @@ Section types used in each release:
 ### Changed
 - Knowledge is earned (D51): each scene has one hint topic that comes up in the story; you learn it only by going after it in a reply. No more random knowledge at the end of a scene.
 - Narrator voice v3 (D52): light novel style, first person, past tense, plain and light.
+- Engine facts and plain fallback text are first person too ("I lose 3 gold"), so they match the narrator.
+- A lead's payoff only teaches that lead's own knowledge; once known, it teaches nothing instead of something random.
+- The scene hint has its own random stream, so it doesn't shift any other roll.
 
 ### Tests
 - Hint picked at scene start and fits the scene; nothing learned without pursuing it; exactly the hint learned when pursued; default rewards never give knowledge.

@@ -142,6 +142,7 @@ export function pickHint(
     content,
     { template, source: optionId },
     content.rewards.knowledge.filter((k) => k.minAge <= n.age && !n.knowledge.includes(k.id)),
+    content.rewards.knowledge,
   );
   return pick(rng, pool)?.id ?? null;
 }
@@ -154,12 +155,13 @@ function fitting<T extends { fits: string[]; from?: string | undefined }>(
   content: YearContent,
   ctx: { template: string; source: string },
   list: T[],
+  all?: T[],
 ): T[] {
   const lead = parseLeadOption(content, ctx.source)?.lead.id;
-  if (lead) {
-    const own = list.filter((x) => x.from === lead);
-    if (own.length) return own;
-  }
+  // A lead with its own entries gives only those, even once they are all known (no
+  // random fallback). `all` is the unfiltered list, so known entries still count.
+  if (lead && (all ?? list).some((x) => x.from === lead))
+    return list.filter((x) => x.from === lead);
   return list.filter((x) => x.from === undefined && x.fits.includes(ctx.template));
 }
 
@@ -281,6 +283,7 @@ export function realizeReward(
         content,
         ctx,
         rw.knowledge.filter((k) => k.minAge <= age && !n.knowledge.includes(k.id)),
+        rw.knowledge,
       );
       const k = pick(rng, pool);
       if (!k) return null;

@@ -665,7 +665,7 @@ export class GameService {
           o?.name ?? optionId,
           tpl,
           this.lore.realms,
-          left ? `I walk away. ${facts}` : facts,
+          left && !/walk away/.test(facts) ? `I walk away. ${facts}` : facts,
           done,
           earlier,
           impossible,

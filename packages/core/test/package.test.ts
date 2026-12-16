@@ -405,6 +405,21 @@ describe('knowledge is earned: hints first (Dave)', () => {
     while (st.character.scene) st = reply(t.run, st, { pursuesHint: true }).state;
     expect(st.character.knowledge).toEqual([hint]);
   });
+  it('a lead pays only its own knowledge, and nothing random once that is known', () => {
+    const t = at(20, 'drill_with_the_watch');
+    const st = structuredClone(t.s);
+    st.character.knowledge = ['tower_workshop'];
+    const line = realizeReward(
+      st,
+      t.lore.yearContent,
+      'learn',
+      { template: 'journey', source: leadOptionId('sunken_tower', 0), big: true },
+      new Rng('tower-known'),
+      [],
+    );
+    expect(line).toBeNull();
+    expect(st.character.knowledge).toEqual(['tower_workshop']);
+  });
   it('never gives knowledge as the default end-of-scene reward', () => {
     const d = setup().lore.yearContent.rewards.defaultReward;
     for (const kind of Object.values(d)) expect(kind).not.toBe('learn');
