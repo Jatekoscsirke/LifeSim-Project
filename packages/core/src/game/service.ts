@@ -31,6 +31,7 @@ import {
 } from '@hollow/engine';
 import {
   ActionRequestSchema,
+  PlayerActionRequestSchema,
   OUTCOME_STEPS,
   Rng,
   SceneIntentSchema,
@@ -40,6 +41,7 @@ import {
   type YearOptionDef,
   type GameState,
   type SaveMeta,
+  type EventLogEntry,
 } from '@hollow/shared';
 import type { AiAdapter, AiResult } from '../ai/adapter';
 import { buildFixedPrefix } from '../ai/prefix';
@@ -202,6 +204,9 @@ export class GameService {
     { key: string; read: { intent: SceneIntent; ok: boolean; detail: string | null } }
   >();
 
+  /** Narration calls already running, so two at once (React's dev double-run) share one AI call. */
+  private readonly running = new Map<string, Promise<unknown>>();
+
   constructor(
     private readonly store: SaveStore,
     private readonly lore: LoreBible,
@@ -241,7 +246,6 @@ export class GameService {
       },
       rules,
     );
-    this.store.createSave(state);
     const home = state.places[world.homeId]!;
     const realm = this.lore.realms.find((r) => r.id === realmId)!;
     const bloodName = (id: string) =>
@@ -250,15 +254,18 @@ export class GameService {
       blood.source === 'awakening'
         ? `an awakened ${bloodName(blood.bloodlineId)} bloodline`
         : `the ${bloodName(blood.bloodlineId)} bloodline of their ${blood.source}`;
-    this.store.appendEvent(state.meta.saveId, {
-      year: state.meta.currentYear,
-      age: 0,
-      actionId: null,
-      kind: 'system',
-      summary: `${state.character.name} is born in ${home.name}, ${realm.name}, with ${inherited}.`,
-      importance: 5,
-      data: { realmId, homeId: world.homeId, backgroundId, ...blood },
-    });
+    // The save and its birth line are written together, so a crash leaves neither half.
+    this.store.createSave(state, [
+      {
+        year: state.meta.currentYear,
+        age: 0,
+        actionId: null,
+        kind: 'system',
+        summary: `${state.character.name} is born in ${home.name}, ${realm.name}, with ${inherited}.`,
+        importance: 5,
+        data: { realmId, homeId: world.homeId, backgroundId, ...blood },
+      },
+    ]);
     return state;
   }
 
@@ -272,7 +279,20 @@ export class GameService {
    * event log; later calls return the stored text. Never fails: without the AI
    * it returns the plain summary.
    */
-  async yearStory(saveId: string): Promise<YearStoryView> {
+  yearStory(saveId: string): Promise<YearStoryView> {
+    return this.once(`year:${saveId}`, () => this.tellYear(saveId));
+  }
+
+  /** Runs fn once per key at a time: a second call while it runs gets the same promise. */
+  private once<T>(key: string, fn: () => Promise<T>): Promise<T> {
+    const live = this.running.get(key);
+    if (live) return live as Promise<T>;
+    const p = fn().finally(() => this.running.delete(key));
+    this.running.set(key, p);
+    return p;
+  }
+
+  private async tellYear(saveId: string): Promise<YearStoryView> {
     const state = this.store.loadState(saveId);
     const { currentYear: year } = state.meta;
     const age = state.character.age;
@@ -379,7 +399,11 @@ export class GameService {
   }
 
   /** Narrates the opening of this year's scene, once. Call after the pick. */
-  async sceneOpen(saveId: string): Promise<SceneView | null> {
+  sceneOpen(saveId: string): Promise<SceneView | null> {
+    return this.once(`open:${saveId}`, () => this.openScene(saveId));
+  }
+
+  private async openScene(saveId: string): Promise<SceneView | null> {
     const state = this.store.loadState(saveId);
     const scene = state.character.scene;
     const year = state.meta.currentYear;
@@ -417,7 +441,6 @@ export class GameService {
     return this.scene(saveId, note);
   }
 
-  /** One reply in the scene: the AI reads the intent, the engine rolls, the AI narrates. */
   /**
    * Reads a reply against the whole character (D44). The reading is kept, so the
    * odds card and the roll that follows use the same one and cost one AI call.
@@ -536,7 +559,8 @@ export class GameService {
   async sceneReply(saveId: string, actionId: string, text: string): Promise<SceneView | null> {
     const words = text.trim().slice(0, 600);
     if (!words) throw new Error('Write what you do.');
-    if (this.store.getAction(actionId)) return this.scene(saveId);
+    // A retry of a reply that was already applied: finish the story if a crash cut it off.
+    if (this.store.getAction(actionId)) return this.finishNarration(saveId, actionId);
     const state = this.store.loadState(saveId);
     const scene = state.character.scene;
     if (!scene) return this.scene(saveId);
@@ -546,70 +570,127 @@ export class GameService {
     // Impossible here (a phone, a rocket launcher, flying to the moon): refused in-story,
     // with no roll and no beat used up. The player answers the same moment again.
     if (!intent.possible) {
-      this.store.appendEvent(saveId, {
-        year: state.meta.currentYear,
-        age: state.character.age,
-        actionId: null,
-        kind: 'scene',
-        summary: words.slice(0, 600),
-        importance: 1,
-        data: {
-          job: 'scene_reply',
-          optionId: scene.optionId,
-          text: words,
-          outcome: 'not possible',
-          roll: null,
-          check: 'no roll',
-        },
-      });
-      const note = await this.narrateBeat(saveId, state, actionId, '', undefined, false, words);
+      const log = this.store.eventLog(saveId);
+      // Retried with the same id: the refusal is already in the story, so it isn't told twice.
+      if (!log.some((e) => e.data.replyId === actionId))
+        this.store.appendEvent(saveId, {
+          year: state.meta.currentYear,
+          age: state.character.age,
+          actionId: null,
+          kind: 'scene',
+          summary: words.slice(0, 600),
+          importance: 1,
+          data: {
+            job: 'scene_reply',
+            replyId: actionId,
+            optionId: scene.optionId,
+            text: words,
+            outcome: 'not possible',
+            roll: null,
+            check: 'no roll',
+          },
+        });
+      const note = log.some((e) => e.data.forAction === actionId)
+        ? null
+        : await this.narrateBeat(saveId, state, actionId, '', undefined, false, words);
       return this.scene(saveId, r.ok ? note : (note ?? r.detail));
     }
     const odds = this.oddsView(state, scene, words, intent, false);
-    const done = this.perform(saveId, { id: actionId, kind: 'scene_reply', text: words, intent });
-    if (done.outcome.result === 'rejected') throw new Error(done.outcome.reason ?? 'Rejected');
-    const roll = done.outcome.rolls[0];
-    const res =
-      done.state.character.scene?.results.at(-1) ??
-      // The scene just ended: the last result is in the stored action's outcome.
-      null;
-    const step = res?.step ?? stepFromSummary(done.outcome.plainSummary);
-    this.store.appendEvent(saveId, {
-      year: state.meta.currentYear,
-      age: state.character.age,
-      actionId: null,
-      kind: 'scene',
-      summary: words.slice(0, 600),
-      importance: 1,
-      data: {
-        job: 'scene_reply',
-        optionId: scene.optionId,
-        text: words,
-        outcome: step === null ? null : OUTCOME_STEPS[step],
-        roll: roll ? `${roll.expression}: ${roll.total}` : null,
-        // What the reply was read as, so the player sees their words matter.
-        check: intent.certain
-          ? 'certain, no roll'
-          : `${this.lore.rules.stats.find((x) => x.key === intent.attribute)?.name ?? intent.attribute}, ${intent.boldness}`,
-        // Every modifier on the roll, as the odds card showed it (D44).
-        mods: odds.mods,
+    const done = this.perform(
+      saveId,
+      { id: actionId, kind: 'scene_reply', text: words, intent },
+      // The reply line is saved with the action itself, never one without the other.
+      (outcome) => {
+        const roll = outcome.rolls[0];
+        return [
+          {
+            year: state.meta.currentYear,
+            age: state.character.age,
+            actionId: null,
+            kind: 'scene',
+            summary: words.slice(0, 600),
+            importance: 1,
+            data: {
+              job: 'scene_reply',
+              replyId: actionId,
+              optionId: scene.optionId,
+              text: words,
+              outcome: outcome.beatStep === undefined ? null : OUTCOME_STEPS[outcome.beatStep],
+              roll: roll ? `${roll.expression}: ${roll.total}` : null,
+              // What the reply was read as, so the player sees their words matter.
+              check: intent.certain
+                ? 'certain, no roll'
+                : `${this.lore.rules.stats.find((x) => x.key === intent.attribute)?.name ?? intent.attribute}, ${intent.boldness}`,
+              // Every modifier on the roll, as the odds card showed it (D44).
+              mods: odds.mods,
+            },
+          },
+        ];
       },
-    });
+    );
+    if (done.outcome.result === 'rejected') throw new Error(done.outcome.reason ?? 'Rejected');
     const note = await this.narrateBeat(
       saveId,
       done.state,
       actionId,
-      intent.certain
-        ? `${done.outcome.plainSummary} The player's act was deliberate and certain: it happens exactly as they wrote it, with no roll, and you show its natural consequences.`
-        : done.outcome.plainSummary,
+      this.replyFacts(done.outcome, intent),
       scene,
     );
     return this.scene(saveId, r.ok ? note : (note ?? r.detail));
   }
 
+  /** The facts the narrator gets for a reply's beat. */
+  private replyFacts(outcome: ActionOutcome, intent: { certain: boolean }): string {
+    return intent.certain
+      ? `${outcome.plainSummary} The player's act was deliberate and certain: it happens exactly as they wrote it, with no roll, and you show its natural consequences.`
+      : outcome.plainSummary;
+  }
+
+  /**
+   * After a crash between saving a scene action and narrating it, a retry with the
+   * same id narrates what is missing instead of leaving the story with a gap.
+   */
+  private async finishNarration(saveId: string, actionId: string): Promise<SceneView | null> {
+    if (this.store.eventLog(saveId).some((e) => e.data.forAction === actionId))
+      return this.scene(saveId);
+    const actions = this.store.listActions(saveId);
+    const i = actions.findIndex((a) => a.id === actionId);
+    const action = actions[i];
+    if (!action || (action.kind !== 'scene_reply' && action.kind !== 'scene_leave'))
+      return this.scene(saveId);
+    const before = this.stateBefore(saveId, i);
+    const scene = before.character.scene;
+    if (!scene) return this.scene(saveId);
+    const stored = this.store.getAction(actionId)!.outcome;
+    const facts =
+      action.kind === 'scene_reply'
+        ? this.replyFacts(stored, action.intent)
+        : stored.plainSummary;
+    const note = await this.narrateBeat(
+      saveId,
+      this.store.loadState(saveId),
+      actionId,
+      facts,
+      scene,
+      action.kind === 'scene_leave',
+    );
+    return this.scene(saveId, note);
+  }
+
+  /** The save's state just before its i-th stored action, rebuilt by replaying the ones before. */
+  private stateBefore(saveId: string, i: number): GameState {
+    let state = this.store.initialState(saveId);
+    for (const a of this.store.listActions(saveId).slice(0, i))
+      state = resolveAction(state, a, this.lore.rules, {
+        allowDebug: true,
+        content: this.lore.yearContent,
+      }).state;
+    return state;
+  }
+
   /** Walk away from the scene: it ends with what was done so far. */
   async sceneLeave(saveId: string, actionId: string): Promise<SceneView | null> {
-    if (this.store.getAction(actionId)) return this.scene(saveId);
+    if (this.store.getAction(actionId)) return this.finishNarration(saveId, actionId);
     const state = this.store.loadState(saveId);
     const scene = state.character.scene;
     if (!scene) return this.scene(saveId);
@@ -697,6 +778,8 @@ export class GameService {
       importance: done ? 3 : 1,
       data: {
         job: 'scene',
+        // The action this narration tells, so a retry can see the story is complete.
+        forAction: actionId,
         text: narration,
         optionId,
         beat: scene ? scene.results.length : 'end',
@@ -821,8 +904,24 @@ export class GameService {
     return this.store.loadState(saveId);
   }
 
-  /** Validates, resolves and saves one action. A repeated action id returns the first outcome. */
-  perform(saveId: string, rawAction: unknown): ActionResponse {
+  /**
+   * An action sent by the game window. Scene replies and walking away are refused
+   * here: they must go through sceneReply/sceneLeave, which build the intent themselves.
+   */
+  performPlayerAction(saveId: string, rawAction: unknown): ActionResponse {
+    return this.perform(saveId, PlayerActionRequestSchema.parse(rawAction));
+  }
+
+  /**
+   * Validates, resolves and saves one action. A repeated action id returns the first outcome.
+   * `extraEvents` adds log entries that are saved in the same transaction as the action,
+   * so a crash can never keep the action and lose them (or the other way round).
+   */
+  perform(
+    saveId: string,
+    rawAction: unknown,
+    extraEvents?: (outcome: ActionOutcome) => Omit<EventLogEntry, 'seq'>[],
+  ): ActionResponse {
     const action = ActionRequestSchema.parse(rawAction);
     const existing = this.store.getAction(action.id);
     if (existing) {
@@ -850,6 +949,7 @@ export class GameService {
         importance: state.character.alive ? 2 : 10,
         data: { kind: action.kind, result: outcome.result },
       },
+      ...(extraEvents?.(outcome) ?? []),
     ]);
     return {
       outcome: committed.outcome,
@@ -897,10 +997,4 @@ export class GameService {
   eventLog(saveId: string) {
     return this.store.eventLog(saveId);
   }
-}
-
-/** The scene's result word from an outcome summary ("... success."), for the last beat. */
-function stepFromSummary(summary: string): number | null {
-  const m = /^[^:]*: (disaster|failure|mixed|success|triumph)\./.exec(summary);
-  return m ? OUTCOME_STEPS.indexOf(m[1] as (typeof OUTCOME_STEPS)[number]) : null;
 }

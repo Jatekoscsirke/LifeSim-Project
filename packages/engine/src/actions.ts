@@ -113,6 +113,8 @@ export function resolveAction(
   const changes: AppliedChange[] = [];
   let result: ActionOutcome['result'] = 'success';
   let summary = '';
+  /** A scene reply's beat result, kept on the outcome so nothing has to parse the summary. */
+  let beatStep: number | undefined;
 
   const apply = (effects: Parameters<typeof applyEffects>[1]) => {
     const r = applyEffects(next, effects, rules);
@@ -266,6 +268,7 @@ export function resolveAction(
         total: r.roll === null ? 0 : r.roll + r.bonus,
       });
       n.scene!.results.push(r);
+      beatStep = r.step;
       // What the reply aimed at becomes real as the beat happens (D46).
       const found = r.possible
         ? beatEvents(
@@ -398,6 +401,7 @@ export function resolveAction(
       rolls,
       changes,
       plainSummary: summary,
+      ...(beatStep === undefined ? {} : { beatStep }),
     },
   };
 }
