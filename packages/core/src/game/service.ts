@@ -408,13 +408,7 @@ export class GameService {
         twist: false,
         events: [],
       };
-      const note = await this.narrateBeat(
-        saveId,
-        state,
-        pick?.id ?? randomUUID(),
-        facts,
-        closed,
-      );
+      const note = await this.narrateBeat(saveId, state, pick?.id ?? randomUUID(), facts, closed);
       return this.scene(saveId, note);
     }
     const note = await this.narrateBeat(saveId, state, pick?.id ?? randomUUID(), facts);

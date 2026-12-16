@@ -287,6 +287,64 @@ describe('scene package: leads and knowledge', () => {
   });
 });
 
+describe('scene package: rewards fit the scene (Dave)', () => {
+  it('gives knowledge and discoveries only from scenes they belong to', () => {
+    const { lore } = setup();
+    const rw = lore.yearContent.rewards;
+    for (const x of [...rw.knowledge, ...rw.discoveries])
+      expect(x.fits.length > 0 || Boolean(x.from), x.id).toBe(true);
+  });
+  it('teaches about the tower inside the tower, never a capital rumour', () => {
+    for (let i = 0; i < 20; i++) {
+      const t = at(20, 'drill_with_the_watch', 'town', `tower${i}`);
+      const st = structuredClone(t.s);
+      const line = realizeReward(
+        st,
+        t.lore.yearContent,
+        'learn',
+        { template: 'journey', source: leadOptionId('sunken_tower', 0), big: true },
+        new Rng(`tower-${i}`),
+        [],
+      );
+      expect(line).toMatch(/sunken tower/);
+      expect(st.character.knowledge).toEqual(['tower_workshop']);
+    }
+  });
+  it('gives nothing rather than something that does not fit', () => {
+    const t = at(20, 'drill_with_the_watch');
+    const st = structuredClone(t.s);
+    st.character.knowledge = t.lore.yearContent.rewards.knowledge
+      .filter((k) => k.fits.includes('work'))
+      .map((k) => k.id);
+    const line = realizeReward(
+      st,
+      t.lore.yearContent,
+      'learn',
+      { template: 'work', source: 'x', big: false },
+      new Rng('none'),
+      [],
+    );
+    expect(line).toBeNull();
+  });
+  it('never hands out the smith trial outside work scenes', () => {
+    for (const template of ['journey', 'study', 'shadow', 'contest', 'quiet']) {
+      for (let i = 0; i < 15; i++) {
+        const t = at(20, 'drill_with_the_watch', 'town', `${template}${i}`);
+        const st = structuredClone(t.s);
+        realizeReward(
+          st,
+          t.lore.yearContent,
+          'learn',
+          { template, source: 'x', big: false },
+          new Rng(`${template}-${i}`),
+          [],
+        );
+        expect(st.character.knowledge).not.toContain('smith_trial');
+      }
+    }
+  });
+});
+
 describe('scene package: the service', () => {
   it('narrates an instant year in a few lines after the pick', async () => {
     const t = setup();

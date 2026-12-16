@@ -371,6 +371,19 @@ function checkRewards(
   for (const k of rw.knowledge)
     if (k.lead && !leads.has(k.lead))
       out.push(`${f}: knowledge ${k.id} opens unknown lead "${k.lead}"`);
+  // Every entry belongs to some scene: fitting templates, or a lead's own scenes.
+  for (const [kind, list] of [
+    ['discovery', rw.discoveries],
+    ['knowledge', rw.knowledge],
+  ] as const)
+    for (const x of list) {
+      for (const t of x.fits)
+        if (!templates.has(t)) out.push(`${f}: ${kind} ${x.id} fits unknown template "${t}"`);
+      if (x.from && !leads.has(x.from))
+        out.push(`${f}: ${kind} ${x.id} comes from unknown lead "${x.from}"`);
+      if (!x.from && x.fits.length === 0)
+        out.push(`${f}: ${kind} ${x.id} fits no scene (add fits or from)`);
+    }
   for (const t of Object.keys(rw.finds))
     if (!templates.has(t)) out.push(`${f}: finds for unknown template "${t}"`);
   for (const x of [...Object.values(rw.finds).flat(), ...rw.rareFinds]) {

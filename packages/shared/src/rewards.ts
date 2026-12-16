@@ -47,6 +47,10 @@ export const DiscoverySchema = z.object({
   where: z.array(Key).default([]),
   minAge: z.number().int().min(0).default(0),
   lead: Key.nullable().default(null),
+  /** Scene templates this belongs to: only those scenes can give it (Dave: rewards fit the scene). */
+  fits: z.array(Key).default([]),
+  /** A lead whose own scenes give this, and no other scene. */
+  from: Key.optional(),
 });
 export type Discovery = z.infer<typeof DiscoverySchema>;
 
@@ -56,6 +60,10 @@ export const KnowledgeSchema = z.object({
   kind: z.enum(['lore', 'politics', 'rumour', 'opportunity', 'secret']),
   minAge: z.number().int().min(0).default(0),
   lead: Key.nullable().default(null),
+  /** Scene templates this belongs to: only those scenes can give it (Dave: rewards fit the scene). */
+  fits: z.array(Key).default([]),
+  /** A lead whose own scenes give this, and no other scene. */
+  from: Key.optional(),
 });
 export type Knowledge = z.infer<typeof KnowledgeSchema>;
 

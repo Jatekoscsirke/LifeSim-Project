@@ -118,6 +118,23 @@ export function leadForCard(state: GameState, content: YearContent): string | nu
   return null;
 }
 
+/**
+ * Only what belongs to the scene you're in (Dave): a lead's own scenes give what comes
+ * from that lead; other scenes give what fits their template. Nothing fitting, nothing given.
+ */
+function fitting<T extends { fits: string[]; from?: string | undefined }>(
+  content: YearContent,
+  ctx: { template: string; source: string },
+  list: T[],
+): T[] {
+  const lead = parseLeadOption(content, ctx.source)?.lead.id;
+  if (lead) {
+    const own = list.filter((x) => x.from === lead);
+    if (own.length) return own;
+  }
+  return list.filter((x) => x.from === undefined && x.fits.includes(ctx.template));
+}
+
 function placeKind(state: GameState): string {
   const id = state.character.locationId;
   return (id && state.places[id]?.kind) || 'other';
@@ -182,6 +199,7 @@ export function realizeReward(
           const free = rw.leads.filter(
             (l) =>
               l.id !== 'someone_met' &&
+              l.template === ctx.template &&
               l.minAge <= age + 4 &&
               !n.leadsDone.includes(l.id) &&
               !n.leads.some((o) => o.id === l.id),
@@ -205,11 +223,15 @@ export function realizeReward(
     }
     case 'discover': {
       const kindHere = placeKind(next);
-      const pool = rw.discoveries.filter(
-        (d) =>
-          d.minAge <= age &&
-          !n.discoveries.includes(d.id) &&
-          (d.where.length === 0 || d.where.includes(kindHere)),
+      const pool = fitting(
+        content,
+        ctx,
+        rw.discoveries.filter(
+          (d) =>
+            d.minAge <= age &&
+            !n.discoveries.includes(d.id) &&
+            (d.from !== undefined || d.where.length === 0 || d.where.includes(kindHere)),
+        ),
       );
       const d = pick(rng, pool);
       if (!d) return null;
@@ -219,7 +241,11 @@ export function realizeReward(
       return `discovered ${d.name}${lead ? `; lead: ${lead}` : ''}`;
     }
     case 'learn': {
-      const pool = rw.knowledge.filter((k) => k.minAge <= age && !n.knowledge.includes(k.id));
+      const pool = fitting(
+        content,
+        ctx,
+        rw.knowledge.filter((k) => k.minAge <= age && !n.knowledge.includes(k.id)),
+      );
       const k = pick(rng, pool);
       if (!k) return null;
       n.knowledge.push(k.id);
