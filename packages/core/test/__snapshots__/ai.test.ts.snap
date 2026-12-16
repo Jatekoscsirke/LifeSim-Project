@@ -1,3 +1,3 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`prompt prefix > changes only deliberately (update the snapshot when instructions or lore change) 1`] = `"42b30730440bce7089035f4bb5046d4fc9ecb6a09bce9d7f965cce0ac0cb6426"`;
+exports[`prompt prefix > changes only deliberately (update the snapshot when instructions or lore change) 1`] = `"9ed623878d46172356c13f9a681c7bde8b3304cf6d0a9a92faf57ab58971e105"`;

@@ -20,9 +20,9 @@ leadRules: { maxOpen: 2, fadeYears: 5 }
 
 # The real thing a normal or big scene gives when you didn't aim at anything, by template.
 defaultReward:
-  quiet: learn
+  quiet: find
   work: gold
-  study: learn
+  study: find
   service: person
   social: person
   shadow: find

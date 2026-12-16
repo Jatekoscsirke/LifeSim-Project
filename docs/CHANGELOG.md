@@ -19,6 +19,26 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2b: earned knowledge and light novel voice
+
+### Changed
+- Knowledge is earned (D51): each scene has one hint topic that comes up in the story; you learn it only by going after it in a reply. No more random knowledge at the end of a scene.
+- Narrator voice v3 (D52): light novel style, first person, past tense, plain and light.
+- Engine facts and plain fallback text are first person too ("I lose 3 gold"), so they match the narrator.
+- A lead's payoff only teaches that lead's own knowledge; once known, it teaches nothing instead of something random.
+- The scene hint has its own random stream, so it doesn't shift any other roll.
+
+### Tests
+- Hint picked at scene start and fits the scene; nothing learned without pursuing it; exactly the hint learned when pursued; default rewards never give knowledge.
+
+## [Unreleased] — Milestone 2b: approved yearly options
+
+### Lore
+- Childhood options, batch 3 (D50): 45 new options for ages 3 to 13 in `lore/year-options/batch-03-childhood.yaml`. Every path now has 6 childhood options; noble children get tutors and dancing, poor children beg and scavenge.
+
+### Tests
+- A test checks that every path has exactly 6 childhood options and that the social-rank locks work. The end-to-end test now plays instant toddler years until a card offers a scene.
+
 ## [Unreleased] — Milestone 2b: The year (finishing pass for the year card)
 
 ### Added

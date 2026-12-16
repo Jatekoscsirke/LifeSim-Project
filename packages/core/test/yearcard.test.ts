@@ -60,6 +60,7 @@ const STEADY = {
   traits: [] as string[],
   certain: false,
   aims: [] as never[],
+  pursuesHint: false,
 };
 let idn = 0;
 function fixedId(): string {
@@ -91,11 +92,11 @@ function pickAndPlay(s: GameState, optionId: string, rules: Ruleset, content: Ye
 }
 
 describe('year card: lore', () => {
-  it('loads the 13 paths, 6 memberships and 60 options', () => {
+  it('loads the 13 paths, 6 memberships and 105 options', () => {
     const lore = importLore(LORE_DIR);
     expect(lore.yearContent.file.paths).toHaveLength(13);
     expect(lore.yearContent.file.memberships).toHaveLength(6);
-    expect(lore.yearContent.options).toHaveLength(60);
+    expect(lore.yearContent.options).toHaveLength(105);
   });
   it('rejects an option that points at a path that does not exist', () => {
     const dir = tempDir();

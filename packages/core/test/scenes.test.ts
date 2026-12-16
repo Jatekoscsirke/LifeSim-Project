@@ -22,6 +22,7 @@ const STEADY: Omit<SceneIntent, 'attribute'> = {
   note: '',
   certain: false,
   aims: [],
+  pursuesHint: false,
 };
 
 /** A fresh life shaped to an age and place, with one option on its card. */
@@ -61,7 +62,7 @@ function reply(run: ReturnType<typeof at>['run'], s: GameState, intent: Partial<
 }
 
 describe('year scenes: lore', () => {
-  it('gives every one of the 60 options a template and a path impact', () => {
+  it('gives every option a template and a path impact', () => {
     const lore = importLore(LORE_DIR);
     const sc = lore.yearContent.scenes;
     expect(sc.templates.map((t) => t.id)).toEqual([
@@ -465,7 +466,7 @@ describe("the narrator's voice (playtest, Dave)", () => {
   it('is read from lore/narrator.txt and sent with every call', async () => {
     const { buildFixedPrefix } = await import('../src');
     const t = setup();
-    expect(t.lore.narrator).toContain('Second person, present tense');
+    expect(t.lore.narrator).toContain('First person, past tense');
     expect(buildFixedPrefix(t.lore).join('\n')).toContain("Narrator's voice:");
   });
 });

@@ -195,8 +195,30 @@ try {
     'Decide later closes the card and leaves a button to reopen it',
   );
   await win.click('[data-testid=open-year-card]');
-  // An instant year plays itself (D46); pick one that opens a scene to test replies.
-  await win.click('[data-testid=year-card] .yc-option:not([data-size=instant]) >> nth=0');
+  // An instant year plays itself (D46). Toddler cards are often all instant, so play
+  // instant years until a card offers a scene, then test the scene there.
+  let now = 3;
+  const SCENE = '[data-testid=year-card] .yc-option:not([data-size=instant])';
+  let sawInstant = false;
+  while ((await win.$$(SCENE)).length === 0 && now < 8) {
+    await win.click('[data-testid=year-card] .yc-option >> nth=0');
+    await win.waitForSelector('[data-testid=year-card]', { state: 'detached' });
+    if (!sawInstant) {
+      await win.waitForSelector('text=This year:');
+      await win.waitForTimeout(300);
+      // A 1-in-10 twist can turn it into a scene; otherwise there is nothing to answer.
+      if (!(await win.isVisible('[data-testid=scene-bar]'))) {
+        check(true, 'an instant year plays itself, with no reply needed');
+        sawInstant = true;
+      }
+    }
+    if (await win.isVisible('[data-testid=scene-bar]')) await playScene(); // a twist
+    await ageUp();
+    now += 1;
+    await win.waitForSelector(`[data-testid=age] >> text=${now}`);
+    await win.waitForSelector('[data-testid=year-card]');
+  }
+  await win.click(`${SCENE} >> nth=0`);
   await win.waitForSelector('[data-testid=year-card]', { state: 'detached' });
   check(await win.isVisible('text=This year:'), 'the pick is written into the story');
   await win.waitForSelector('[data-testid=scene-bar]');
@@ -255,9 +277,9 @@ try {
   );
   await win.click('[data-testid="option-train"]');
   await win.waitForSelector('[data-testid=months] >> text=9');
-  check(true, 'training opens at age 3 and uses 3 months');
+  check(true, `training is open at age ${now} and uses 3 months`);
 
-  for (let age = 4; age <= 8; age++) await nextYear(age);
+  for (let age = now + 1; age <= 8; age++) await nextYear(age);
   if (shots) await win.screenshot({ path: join(shots, 'm2-actions-open.png') });
   await win.click('.tab-panel-head button[aria-label="Close"]');
   check(
@@ -276,15 +298,27 @@ try {
   if (shots) await win.screenshot({ path: join(shots, 'm2-play.png') });
 
   // A teenager in a village sees a full card: 5 matches and a wildcard.
+  let scenes = 0;
   for (let age = 9; age <= 15; age++) {
     await ageUp();
     await win.waitForSelector(`[data-testid=age] >> text=${age}`);
     await win.waitForSelector('[data-testid=year-card]');
-    await win.click('[data-testid=year-card] .yc-option:not([data-size=instant]) >> nth=0');
+    // A card of only instant years plays itself: take one and move on.
+    const hasScene = (await win.$$(SCENE)).length > 0;
+    await win.click(hasScene ? `${SCENE} >> nth=0` : '[data-testid=year-card] .yc-option >> nth=0');
     await win.waitForSelector('[data-testid=year-card]', { state: 'detached' });
+    if (!hasScene) {
+      await win.waitForTimeout(300);
+      if (await win.isVisible('[data-testid=scene-leave]')) {
+        await win.click('[data-testid=scene-leave]');
+        await win.waitForSelector('[data-testid=scene-bar]', { state: 'detached' });
+      }
+      continue;
+    }
     await win.waitForSelector('[data-testid=scene-bar]');
-    if (age === 9) await playScene();
-    else if (age === 10) {
+    scenes += 1;
+    if (scenes === 1) await playScene();
+    else if (scenes === 2) {
       // "Always roll at once" skips the odds card (D44).
       const setRollAtOnce = async (on: boolean) => {
         await win.click('button[aria-label="Settings"]');
@@ -321,7 +355,7 @@ try {
       await win.waitForSelector('[data-testid=scene-bar]', { state: 'detached' });
     }
   }
-  check(true, 'scenes can be played or walked away from, year after year');
+  check(scenes >= 2, `scenes can be played or walked away from, year after year (${scenes})`);
   // Skipping the choice: Age Up warns, and going back reopens the card.
   await win.click('button.g-ageup');
   await win.waitForSelector('[data-testid=age] >> text=16');
