@@ -39,12 +39,6 @@ export type MembershipDef = z.infer<typeof MembershipDefSchema>;
 export const YearCardTuningSchema = z.object({
   cardSize: z.number().int().min(1).max(12),
   maxRank: z.number().int().min(1),
-  growth: z.object({
-    main: z.number().min(0),
-    second: z.number().min(0),
-    freshStartBelow: z.number().min(0),
-    freshStartGrowth: z.number().min(0),
-  }),
   fading: z.object({
     everyYears: z.number().int().min(1),
     amount: z.number().min(0),
@@ -77,6 +71,8 @@ export const YearCardTuningSchema = z.object({
     freshness: z.number(),
     /** Per recent pick (last 2) with the same main path: keeps one path from taking over. */
     pathRepeat: z.number().default(0),
+    /** How many recent picks pathRepeat looks back over. */
+    recentPicks: z.number().int().min(0).default(2),
     /** Years an option stays off the card after you pick it, by its path impact (balance fix 1). */
     restYears: z.record(z.string(), z.number().int().min(0)).default({}),
   }),

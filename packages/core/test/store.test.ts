@@ -9,6 +9,36 @@ describe('save store', () => {
     expect(store.dbVersion).toBe(LATEST_DB_VERSION);
   });
 
+  it('keeps recorded scene narration when the AI job is renamed (migration 2)', () => {
+    const { dbPath, store } = setup();
+    const a = uid();
+    store.logAiCall({
+      saveId: null,
+      actionId: a,
+      job: 'followup',
+      attempt: 1,
+      provider: 'mock',
+      model: 'mock',
+      requestHash: 'h',
+      response: '{"narration":"old"}',
+      ok: true,
+      error: null,
+      inputTokens: 0,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      outputTokens: 0,
+      costUsd: 0,
+      latencyMs: 0,
+    });
+    store.close();
+    const raw = new Database(dbPath);
+    raw.pragma('user_version = 1');
+    raw.close();
+    const again = new SaveStore(dbPath);
+    expect(again.recordedAiResponse(a, 'scene_narration')).toBe('{"narration":"old"}');
+    again.close();
+  });
+
   it('refuses a database from a newer version of the game', () => {
     const { dbPath, store } = setup();
     store.close();

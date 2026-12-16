@@ -97,7 +97,8 @@ export class SaveStore {
 
   // --- Saves ------------------------------------------------------------------
 
-  createSave(state: GameState): void {
+  /** Creates a save, and its first log entries, in one transaction. */
+  createSave(state: GameState, events: Omit<EventLogEntry, 'seq'>[] = []): void {
     this.db.transaction(() => {
       const now = new Date().toISOString();
       this.db
@@ -121,6 +122,7 @@ export class SaveStore {
           source: 'start',
         });
       }
+      for (const e of events) this.appendEvent(state.meta.saveId, e);
     })();
   }
 

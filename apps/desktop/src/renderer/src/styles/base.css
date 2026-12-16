@@ -1,0 +1,281 @@
+/* The Hollow Age: crimson and gold, after Dave's mockup (D28). Frames are drawn here, so they stay sharp at any size. */
+:root {
+  color-scheme: dark;
+  --bg: #0a090b;
+  --panel: #110f12;
+  --panel-2: #17141a;
+  --gold: #c9b48a;
+  --gold-dim: rgba(201, 180, 138, 0.45);
+  --gold-faint: rgba(201, 180, 138, 0.18);
+  --text: #e9dfcb;
+  --quiet: #9d9384;
+  --crimson: #8f1c26;
+  --crimson-bright: #c0242f;
+  --good: #8db38a;
+  --display: 'Cormorant Garamond', Georgia, serif;
+  --body: 'EB Garamond', Georgia, serif;
+  font-family: var(--body);
+  font-size: 16px;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  color: var(--text);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 20% 0%, rgba(143, 28, 38, 0.18), transparent 55%),
+    radial-gradient(ellipse at 100% 100%, rgba(143, 28, 38, 0.12), transparent 50%), var(--bg);
+}
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-weight: 600;
+  margin: 0;
+}
+.icon {
+  flex: none;
+  color: var(--gold);
+}
+.quiet {
+  color: var(--quiet);
+}
+.small {
+  font-size: 14px;
+}
+.tiny {
+  font-size: 12px;
+}
+.ok {
+  color: var(--good);
+}
+.bad {
+  color: var(--crimson-bright);
+}
+.row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.spread {
+  justify-content: space-between;
+}
+.grow {
+  flex: 1;
+  text-align: left;
+}
+
+/* --- frames --- */
+.frame {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgba(23, 20, 26, 0.92), rgba(13, 11, 14, 0.95)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  border: 1px solid var(--gold-dim);
+  box-shadow:
+    inset 0 0 0 3px var(--bg),
+    inset 0 0 0 4px var(--gold-faint),
+    0 8px 30px rgba(0, 0, 0, 0.5);
+}
+.frame::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  pointer-events: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22'%3E%3Cg transform='rotate(0 11 11)' fill='none' stroke='%23c9b48a' stroke-width='1'%3E%3Cpath d='M1 21V7L7 1H21'/%3E%3Cpath d='M4 21V9L9 4H21' opacity='.45'/%3E%3C/g%3E%3Cg transform='rotate(0 11 11)'%3E%3Cpath d='M7 4l1.5 1.5L7 7 5.5 5.5z' fill='%23c9b48a'/%3E%3C/g%3E%3C/svg%3E")
+      top left no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22'%3E%3Cg transform='rotate(90 11 11)' fill='none' stroke='%23c9b48a' stroke-width='1'%3E%3Cpath d='M1 21V7L7 1H21'/%3E%3Cpath d='M4 21V9L9 4H21' opacity='.45'/%3E%3C/g%3E%3Cg transform='rotate(90 11 11)'%3E%3Cpath d='M7 4l1.5 1.5L7 7 5.5 5.5z' fill='%23c9b48a'/%3E%3C/g%3E%3C/svg%3E")
+      top right no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22'%3E%3Cg transform='rotate(180 11 11)' fill='none' stroke='%23c9b48a' stroke-width='1'%3E%3Cpath d='M1 21V7L7 1H21'/%3E%3Cpath d='M4 21V9L9 4H21' opacity='.45'/%3E%3C/g%3E%3Cg transform='rotate(180 11 11)'%3E%3Cpath d='M7 4l1.5 1.5L7 7 5.5 5.5z' fill='%23c9b48a'/%3E%3C/g%3E%3C/svg%3E")
+      bottom right no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22'%3E%3Cg transform='rotate(270 11 11)' fill='none' stroke='%23c9b48a' stroke-width='1'%3E%3Cpath d='M1 21V7L7 1H21'/%3E%3Cpath d='M4 21V9L9 4H21' opacity='.45'/%3E%3C/g%3E%3Cg transform='rotate(270 11 11)'%3E%3Cpath d='M7 4l1.5 1.5L7 7 5.5 5.5z' fill='%23c9b48a'/%3E%3C/g%3E%3C/svg%3E")
+      bottom left no-repeat;
+}
+.panel {
+  padding: 22px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* --- controls --- */
+button {
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  background: linear-gradient(180deg, #1b171d, #121014);
+  border: 1px solid var(--gold-dim);
+  padding: 7px 16px;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+button:hover:not(:disabled) {
+  border-color: var(--gold);
+  box-shadow: 0 0 12px rgba(192, 36, 47, 0.25);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button.active {
+  background: linear-gradient(90deg, rgba(143, 28, 38, 0.9), rgba(143, 28, 38, 0.35));
+  border-color: var(--gold);
+}
+button.primary {
+  background: linear-gradient(180deg, #a32230, #6d141c);
+  border-color: var(--gold);
+}
+button.big {
+  width: 100%;
+  padding: 14px;
+  font-size: 22px;
+  letter-spacing: 0.06em;
+}
+button.ghost {
+  background: transparent;
+}
+button.danger:hover:not(:disabled) {
+  background: var(--crimson);
+}
+button.link {
+  background: none;
+  border: none;
+  padding: 2px 0;
+  color: var(--quiet);
+  text-decoration: underline;
+  font-size: 14px;
+}
+.icon-button {
+  background: none;
+  border: none;
+  padding: 4px;
+}
+input,
+select {
+  font-family: var(--body);
+  font-size: 16px;
+  color: var(--text);
+  background: rgba(5, 4, 6, 0.8);
+  border: 1px solid var(--gold-faint);
+  padding: 8px 10px;
+  width: 100%;
+}
+input:focus,
+select:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+.pill {
+  border: 1px solid var(--gold-faint);
+  padding: 3px 12px;
+  color: var(--quiet);
+  font-size: 14px;
+}
+
+/* --- ribbon and titles --- */
+.ribbon {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 60px 6px 14px;
+  margin: -6px 0 4px -10px;
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 600;
+  background: linear-gradient(
+    90deg,
+    rgba(143, 28, 38, 0.95) 0%,
+    rgba(143, 28, 38, 0.7) 55%,
+    transparent 100%
+  );
+  clip-path: polygon(0 0, 92% 0, 100% 30%, 94% 55%, 100% 100%, 0 100%);
+  width: fit-content;
+  min-width: 55%;
+}
+.ribbon .icon {
+  color: #f3e3c4;
+}
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 19px;
+  border-bottom: 1px solid var(--gold-faint);
+  padding-bottom: 4px;
+  margin-top: 6px;
+}
+.logo {
+  text-align: center;
+  font-family: var(--display);
+  line-height: 1;
+  color: #efe4cf;
+  text-shadow: 0 0 18px rgba(192, 36, 47, 0.35);
+}
+.logo small {
+  display: block;
+  font-size: 20px;
+  letter-spacing: 0.12em;
+}
+.logo span {
+  font-size: 32px;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+
+/* --- notices and overlay --- */
+.app {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.notice {
+  border-bottom: 1px solid var(--crimson);
+  background: rgba(143, 28, 38, 0.12);
+  padding: 4px 18px;
+  color: var(--quiet);
+  font-size: 14px;
+}
+.notice strong {
+  color: var(--text);
+}
+.notice.bad {
+  color: var(--text);
+  cursor: pointer;
+}
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+.settings {
+  width: min(760px, 92vw);
+}
+.settings .row {
+  flex-wrap: nowrap;
+}
+.settings select {
+  width: auto;
+  flex: 1;
+}
+.keyname {
+  width: 170px;
+  flex: none;
+}

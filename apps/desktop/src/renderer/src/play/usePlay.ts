@@ -1,0 +1,172 @@
+/**
+ * The play screen's data and actions: loads the save, narrates the year, performs
+ * actions, and runs the scene reply flow (odds card, roll, rethink, walk away).
+ */
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { EventLogEntry, GameState } from '@hollow/shared';
+import type {
+  AppStatus,
+  CostSummary,
+  SceneOddsView,
+  SceneView,
+  YearCardView,
+  YearOptionView,
+  YearStoryView,
+} from '../../../shared/api';
+import { api } from '../ui';
+
+export function usePlay(saveId: string, status: AppStatus | null, onError: (m: string) => void) {
+  const [state, setState] = useState<GameState | null>(null);
+  const [log, setLog] = useState<EventLogEntry[]>([]);
+  const [options, setOptions] = useState<YearOptionView[]>([]);
+  const [story, setStory] = useState<YearStoryView | null>(null);
+  const [cost, setCost] = useState<CostSummary | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [card, setCard] = useState<YearCardView | null>(null);
+  const [cardOpen, setCardOpen] = useState(false);
+  const [scene, setScene] = useState<SceneView | null>(null);
+  const [reply, setReply] = useState('');
+  /** The odds card for the reply about to be rolled, and the id that roll will use (D44). */
+  const [odds, setOdds] = useState<{ id: string; view: SceneOddsView } | null>(null);
+  const [hintOdds, setHintOdds] = useState<Record<string, SceneOddsView>>({});
+
+  const refresh = useCallback(async () => {
+    const [s, l, o, c, yc, sc] = await Promise.all([
+      api.load(saveId),
+      api.eventLog(saveId),
+      api.options(saveId),
+      api.cost(saveId),
+      api.yearCard(saveId),
+      api.scene(saveId),
+    ]);
+    setCard(yc);
+    setScene(sc);
+    setState(s);
+    setLog(l);
+    setOptions(o);
+    setCost(c);
+  }, [saveId]);
+
+  const narrate = useCallback(async () => {
+    setStory(await api.yearStory(saveId));
+    // A scene left open when the game was closed gets its opening narrated now.
+    await api.sceneOpen(saveId);
+    await refresh();
+  }, [saveId, refresh]);
+
+  useEffect(() => {
+    void narrate();
+  }, [narrate]);
+
+  /** Runs one step with the busy flag set, and reports any error. */
+  const busyWhile = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await fn();
+    } catch (err) {
+      onError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const act = (action: Record<string, unknown>) =>
+    busyWhile(async () => {
+      const r = await api.perform(saveId, { id: crypto.randomUUID(), ...action });
+      if (r.outcome.result === 'rejected') onError(`Not possible: ${r.outcome.reason}`);
+      if (action.kind === 'age_up' && r.outcome.result !== 'rejected') {
+        await narrate();
+        setCardOpen(Boolean(r.state.character.yearCard));
+      } else await refresh();
+      if (action.kind === 'year_pick' && r.outcome.result !== 'rejected') {
+        setCardOpen(false);
+        setReply('');
+        await api.sceneOpen(saveId);
+        await refresh();
+      }
+    });
+
+  /** Rolls a reply: the engine rolls with the reading already made, and the story moves on. */
+  const roll = (id: string, words: string) =>
+    busyWhile(async () => {
+      const v = await api.sceneReply(saveId, id, words);
+      setReply('');
+      setOdds(null);
+      if (v?.note) onError(`The narrator is unavailable (${v.note}); playing on plain text.`);
+      await refresh();
+    });
+
+  /**
+   * One reply in the year's scene. The AI reads it against the whole character and
+   * the odds card shows every modifier before anything is rolled (D44). Impossible
+   * replies and "roll at once" go straight on; the story refuses the impossible for free.
+   */
+  const say = async (text: string) => {
+    const words = text.trim();
+    if (!words || busy) return;
+    const id = crypto.randomUUID();
+    if (status?.rollAtOnce) return roll(id, words);
+    let view: SceneOddsView | null = null;
+    await busyWhile(async () => {
+      view = await api.sceneOdds(saveId, id, words);
+    });
+    const v = view as SceneOddsView | null;
+    if (!v) return;
+    // Impossible replies are refused in the story, and certain acts just happen: no card.
+    if (!v.possible || v.certain) return roll(id, words);
+    setOdds({ id, view: v });
+  };
+
+  const rethink = () => {
+    if (odds) setReply(odds.view.text);
+    setOdds(null);
+  };
+
+  // Free, offline odds for the suggested replies, shown on hover.
+  const suggestionKey = scene?.open ? JSON.stringify(scene.suggestions) : '';
+  useEffect(() => {
+    if (!suggestionKey) return setHintOdds({});
+    let live = true;
+    void api.suggestionOdds(saveId, JSON.parse(suggestionKey) as string[]).then((list) => {
+      if (live) setHintOdds(Object.fromEntries(list.map((o) => [o.text, o])));
+    });
+    return () => {
+      live = false;
+    };
+  }, [saveId, suggestionKey]);
+
+  const leaveScene = () =>
+    busyWhile(async () => {
+      await api.sceneLeave(saveId, crypto.randomUUID());
+      await refresh();
+    });
+
+  const groups = useMemo(() => {
+    const g = (name: YearOptionView['group']) => options.filter((o) => o.group === name);
+    return { rest: g('rest'), work: g('work'), train: g('train'), travel: g('travel') };
+  }, [options]);
+
+  return {
+    state,
+    log,
+    story,
+    cost,
+    busy,
+    card,
+    cardOpen,
+    setCardOpen,
+    scene,
+    reply,
+    setReply,
+    odds,
+    hintOdds,
+    groups,
+    act,
+    roll,
+    say,
+    rethink,
+    leaveScene,
+  };
+}
+
+export type PlayData = ReturnType<typeof usePlay>;

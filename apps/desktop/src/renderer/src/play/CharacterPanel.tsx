@@ -1,0 +1,75 @@
+/** The character panel on the right: who, core stats, paths, conditions and AI cost. */
+import type { GameState } from '@hollow/shared';
+import type { AppStatus, CostSummary, CreationInfo, YearCardView } from '../../../shared/api';
+import { Icon } from '../icons';
+import { aiLabel, SectionTitle } from '../ui';
+import { PathsPanel } from '../YearCard';
+
+export function CharacterPanel(props: {
+  state: GameState;
+  info: CreationInfo;
+  card: YearCardView | null;
+  cost: CostSummary | null;
+  status: AppStatus | null;
+}) {
+  const { state, info, card, cost } = props;
+  const c = state.character;
+  const statName = (k: string) => info.stats.find((s) => s.key === k)?.name ?? k;
+  const blood = info.bloodlines.find((b) => b.id === c.bloodlineId);
+  const background = info.backgrounds.find((b) => b.id === c.backgroundId);
+  return (
+    <aside className="g-side frame">
+      <div className="who">
+        <div>
+          <h2>{c.name}</h2>
+          <small data-testid="bloodline" title={blood?.benefit}>
+            {blood ? `${blood.name} (${blood.tier})` : 'No bloodline'}
+          </small>
+          <small data-testid="background" title={background?.benefit}>
+            {background ? `${background.name} (${background.tier})` : ''}
+          </small>
+        </div>
+        <div className="portrait" title="Portraits arrive in Milestone 9">
+          <Icon name="person" size={54} />
+        </div>
+      </div>
+
+      <SectionTitle>Core Stats</SectionTitle>
+      <dl className="stat-list">
+        {Object.entries(c.stats).map(([k, v]) => (
+          <div key={k}>
+            <dt>
+              <Icon name={k} size={16} /> {statName(k)}
+            </dt>
+            <dd>{v.toLocaleString()}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <SectionTitle icon="compass">Paths &amp; Standing</SectionTitle>
+      <PathsPanel card={card} />
+
+      <SectionTitle>Current Conditions</SectionTitle>
+      {c.conditions.length === 0 ? (
+        <p className="quiet small">None.</p>
+      ) : (
+        <ul className="conditions">
+          {c.conditions.map((x) => (
+            <li key={x.id}>
+              <b>{x.name}</b>
+              {x.remainingYears !== null && <small> ({x.remainingYears} years)</small>}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <SectionTitle icon="laurel">Active Ambitions</SectionTitle>
+      <p className="quiet small">Ambitions arrive in Milestone 2e.</p>
+
+      <p className="quiet tiny side-foot">
+        AI: {aiLabel(props.status?.ai.mode ?? 'mock')} · {cost?.calls ?? 0} calls · $
+        {(cost?.usd ?? 0).toFixed(4)} of ${(cost?.limitUsd ?? 0).toFixed(2)}
+      </p>
+    </aside>
+  );
+}

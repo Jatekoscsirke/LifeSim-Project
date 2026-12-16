@@ -110,8 +110,23 @@ export const SceneTuningSchema = z.object({
   gainShare: z.array(z.number().min(0)).length(5),
   /** Multiplies path impact, by outcome step (5 values). */
   impactShare: z.array(z.number().min(0)).length(5),
-  /** Path impact doubles while the main path is below this rank. */
+  /** Path impact is multiplied by freshStartGrowth while the path is below this rank. */
   freshStartBelow: z.number().min(0),
+  freshStartGrowth: z.number().min(0),
+  /** An option's second path grows by this share of the main path's growth. */
+  secondPathShare: z.number().min(0),
+  /** The last beat counts this many times in the scene's overall result. */
+  lastBeatWeight: z.number().min(1),
+  /** Walking away caps the scene's result at this step (2 = mixed). */
+  leaveCapStep: z.number().int().min(0).max(4),
+  /** A certain act (D45) scores this step, with no roll. */
+  certainStep: z.number().int().min(0).max(4),
+  /** A legendary result raises the attribute caps by this factor. */
+  legendaryCapBoost: z.number().min(1),
+  /** Renown from the option, by outcome step (5 values). */
+  renownShare: z.array(z.number().min(0)).length(5),
+  /** Health lost in a fight beat, in % of max health, on a disaster and on a failure. */
+  fightHealthLossPct: z.object({ disaster: z.number().min(0), failure: z.number().min(0) }),
   woundFromAge: z.number().int().min(0),
   woundMaxHealthPct: z.number().int().min(0).max(50),
   /** Max health never drops below this. */
@@ -129,8 +144,9 @@ export const SceneTuningSchema = z.object({
       judgement: z.number().int().default(3),
       /** Per lasting wound, on physical attributes. */
       woundPhysical: z.number().int().default(-1),
-      /** Health below half, on physical attributes. */
+      /** Health below lowHealthBelow (a share of max health), on physical attributes. */
       lowHealthPhysical: z.number().int().default(-2),
+      lowHealthBelow: z.number().min(0).max(1).default(0.5),
       physicalAttributes: z
         .array(z.string())
         .default(['strength', 'agility', 'dexterity', 'endurance']),
@@ -142,6 +158,7 @@ export const SceneTuningSchema = z.object({
       judgement: 3,
       woundPhysical: -1,
       lowHealthPhysical: -2,
+      lowHealthBelow: 0.5,
       physicalAttributes: ['strength', 'agility', 'dexterity', 'endurance'],
     }),
 });

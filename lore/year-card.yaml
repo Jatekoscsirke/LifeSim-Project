@@ -167,7 +167,6 @@ backgroundStarts:
 tuning:
   cardSize: 6 # 5 best matches + 1 wildcard
   maxRank: 10
-  growth: { main: 1, second: 0.5, freshStartBelow: 3, freshStartGrowth: 2 }
   fading: { everyYears: 3, amount: 1, floorShareOfPeak: 0.5, fromAge: 12 }
   bonus: { gainPerRank: 0.10, riskCutPerRank: 0.05, riskCutMax: 0.5 }
   # Path weight = rank x perRank + attribute fit x attributeFit (0-1)
@@ -184,7 +183,8 @@ tuning:
     place: 2
     randomMax: 3
     freshness: -4
-    pathRepeat: -3 # per recent pick (last 2) on the same main path (balance fix 1)
+    pathRepeat: -3 # per recent pick on the same main path (balance fix 1)
+    recentPicks: 2 # how many recent picks pathRepeat looks at
     # Years an option stays off the card after you pick it, by path impact (balance fix 1).
     restYears: { normal: 2, serious: 3, defining: 5 }
   wildcard: { maxRank: 1 }

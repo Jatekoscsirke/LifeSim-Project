@@ -1,5 +1,6 @@
-# Rules data. Affinities and numbers are still PLACEHOLDERS; Dave decides them.
-# The ten attributes are Dave's (D22, 2026-12-15). Start values are placeholders until the point budget is decided.
+# Rules data. Every number here is Dave's to tune (D18). Affinities are still PLACEHOLDERS.
+# The ten attributes are Dave's (D22). At birth they come from the 50-point budget in `creation` (D24);
+# `start` is only the fallback for a ruleset without one.
 stats:
   - { key: strength, name: Strength, start: 5 } # physical power and melee damage
   - { key: dexterity, name: Dexterity, start: 5 } # precision and fine motor control
@@ -15,7 +16,7 @@ affinities:
   - { key: blood, name: Blood }
   - { key: ash, name: Ash }
 startingMoney: 10
-startingHealth: 80
+startingHealth: 100 # newborns start at full health (Dave, 2026-12-16)
 traitBudget: { min: -4, max: 6 }
 timeCosts:
   rest: 1
@@ -25,6 +26,23 @@ timeCosts:
   travel_realm: 3
 # D24: each attribute 1-10 at birth, exactly 50 points.
 creation: { min: 1, max: 10, points: 50 }
+# The calendar year every life starts in, and the months in each year (D31).
+startYear: 1000
+monthsPerYear: 12
+# Actions tab activities. Numbers are Dave's to tune.
+activities:
+  repeatFactor: 0.6 # each repeat in the same year gives 0.6 of the last
+  restRoll: 1d6+2 # health back from a rest
+  workRoll: 1d6 # pay: this roll plus the average attribute / workAverageDivisor
+  workAverageDivisor: 2
+  training: # D49: works about 80% of the time
+    hurtAtOrBelow: 1 # a natural 1 hurts
+    injury: [2, 6] # health lost when it hurts
+    bands: # from this roll up, gain this (before scaling)
+      - { from: 20, gain: 3 }
+      - { from: 15, gain: 2 }
+      - { from: 5, gain: 1 }
+    scalePer: 10 # gains grow by 1x for every 10 points the attribute has (D23)
 # D21: youngest age for each action. PLACEHOLDER ages; Dave decides.
 ageGates:
   train_stat: 3

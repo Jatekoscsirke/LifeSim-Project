@@ -160,7 +160,9 @@ export function scoreOptions(
   const name = nameHere(state, content);
   const pathName = (id: string) => content.file.paths.find((p) => p.id === id)?.name ?? id;
   const lastPick = c.yearPicks.at(-1);
-  const recentMain = c.yearPicks.slice(-2).map((p) => findOption(content, p.optionId)?.paths[0]);
+  const recentMain = c.yearPicks
+    .slice(c.yearPicks.length - Math.min(t.recentPicks, c.yearPicks.length))
+    .map((p) => findOption(content, p.optionId)?.paths[0]);
   const repeats = (path: string) => recentMain.filter((x) => x === path).length;
   const scored: ScoredOption[] = [];
   // Stable order so the random draws line up the same way every time.
@@ -231,21 +233,16 @@ export function buildYearCard(
   };
 }
 
-/** Grows a path by `amount` (fresh-start growth applies below the threshold). */
+/** Grows a path by `amount`, up to the highest rank. Scenes decide the amount (D34). */
 export function growPath(
   paths: Record<string, PathProgress>,
   pathId: string,
   amount: number,
   age: number,
   content: YearContent,
-  /** Use the amount as given (scenes apply their own fresh-start rule). */
-  exact = false,
 ): { before: number; after: number } {
-  const g = content.file.tuning.growth;
   const cur = paths[pathId] ?? { rank: 0, peak: 0, lastGrownAge: null };
-  const step =
-    !exact && amount === g.main && cur.rank < g.freshStartBelow ? g.freshStartGrowth : amount;
-  const rank = Math.min(content.file.tuning.maxRank, Math.round((cur.rank + step) * 100) / 100);
+  const rank = Math.min(content.file.tuning.maxRank, Math.round((cur.rank + amount) * 100) / 100);
   paths[pathId] = { rank, peak: Math.max(cur.peak, rank), lastGrownAge: age };
   return { before: cur.rank, after: rank };
 }

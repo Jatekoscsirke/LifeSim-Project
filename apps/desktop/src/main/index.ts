@@ -4,7 +4,7 @@
  */
 import { existsSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, safeStorage, shell } from 'electron';
 import { z } from 'zod';
 import {
   AI_JOBS,
@@ -93,7 +93,7 @@ function start(): Runtime {
   if (!existsSync(dir)) throw new Error(`Lore folder not found: ${dir}`);
   const lore = importLore(dir);
   const store = new SaveStore(join(dataDir, 'saves.sqlite'));
-  const settings = new Settings(dataDir);
+  const settings = new Settings(dataDir, safeStorage);
   return { dataDir, lore, loreDir: dir, store, settings, game: buildGame(store, lore, settings) };
 }
 
@@ -150,6 +150,7 @@ function status(rt: Runtime): AppStatus {
       models: modelStatus(rt),
     },
     rollAtOnce: rt.settings.rollAtOnce,
+    notices: rt.settings.takeNotices(),
   };
 }
 
@@ -173,6 +174,7 @@ function registerIpc(rt: Runtime): void {
       })),
       stats: rt.lore.rules.stats.map(({ key, name }) => ({ key, name })),
       creation: rt.lore.rules.creation,
+      monthsPerYear: rt.lore.rules.monthsPerYear,
       settlementsPlaceholder: rt.lore.settlements.placeholder,
       bloodlines: rt.lore.bloodlines.bloodlines.map(({ id, name, tier, benefit }) => ({
         id,
@@ -205,7 +207,8 @@ function registerIpc(rt: Runtime): void {
     },
     load: (saveId: unknown) => rt.game.load(SaveId.parse(saveId)),
     deleteSave: (saveId: unknown) => rt.store.deleteSave(SaveId.parse(saveId)),
-    perform: (saveId: unknown, action: unknown) => rt.game.perform(SaveId.parse(saveId), action),
+    perform: (saveId: unknown, action: unknown) =>
+      rt.game.performPlayerAction(SaveId.parse(saveId), action),
     eventLog: (saveId: unknown) => rt.game.eventLog(SaveId.parse(saveId)),
     options: (saveId: unknown) => rt.game.options(SaveId.parse(saveId)),
     yearStory: (saveId: unknown) => rt.game.yearStory(SaveId.parse(saveId)),

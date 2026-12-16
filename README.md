@@ -1,7 +1,7 @@
 # The Hollow Age
 
-> **Status:** Milestone 1 (Setup) approved; Milestone 2 (Life loop) in planning. Sections marked _TBD_ get filled in as milestones land.
-> **Source of truth:** [`docs/handover-v0.2.md`](docs/handover-v0.2.md). Where this README and the handover disagree, the handover wins.
+> **Status:** Milestone 1 (Setup) approved; Milestone 2 (Life loop) in progress: birth, the year card, year scenes and childhood options are playable. Sections marked _TBD_ get filled in as milestones land.
+> **Source of truth:** [`docs/handover-v0.2.md`](docs/handover-v0.2.md), as changed by the decisions in [`docs/DECISIONS.md`](docs/DECISIONS.md) (for example D8: a Windows app, not a browser game). Where they disagree, the newer decision wins.
 
 A single-player dark fantasy life simulation, built as a standalone Windows desktop application. Each turn is one year of a character's life. An AI narrator writes the story; a deterministic game engine decides what actually happens and remembers it.
 
@@ -39,17 +39,19 @@ Requirements: Windows 10/11 (or macOS/Linux for development), Node.js 22+, pnpm 
 ```sh
 pnpm install          # install everything
 pnpm dev              # run the desktop app in development (mock AI, no key needed)
-pnpm check            # typecheck, lint, unit tests, lore check
+pnpm check            # typecheck, lint, format check, unit tests, lore check
+pnpm balance          # simulate 300 lives with the mock AI and print the balance table
 pnpm e2e              # build the app and run the end-to-end smoke test
 pnpm dist:win         # build the Windows installer and portable exe (on Windows)
 ```
 
-The Windows installer is built automatically by CI on every push.
+CI runs on every pull request and on pushes to `main`, and builds the Windows installer each time. Changes that only touch `docs/` or this README skip CI (D38); lore Markdown always runs it. Any branch can be run by hand from the Actions tab.
 
 ## 4. Configuration
 
 - **AI mode.** The mock provider is the default: free, offline and deterministic. To use a real AI, open _Settings_, paste a key for Claude (Anthropic), ChatGPT (OpenAI) or DeepSeek, and pick it under _Story written by_. The key is encrypted with Windows' own credential protection (Electron `safeStorage`, DPAPI), is only decrypted in the app's main process, and never reaches the game window. For development only, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `DEEPSEEK_API_KEY` in a git-ignored `.env` also work (see `.env.example`).
-- **Models per job.** Each AI job (yearly call, follow-ups, intent parsing, skill creation, major moments...) has its own provider and model in `packages/core/src/ai/config.ts`. Each service has a budget preset: a cheap model for most jobs, a mid model for the yearly story and the top model for major moments (Claude: Haiku 5.5 / Sonnet 5.5 / Opus 5.5; OpenAI: gpt-6-luna / gpt-6.2-sol / gpt-6.3-astra; DeepSeek: deepseek-flash / deepseek-v4-pro). Final choices come from the model bake-off. OpenAI enforces the JSON schema; DeepSeek only has JSON mode, so the schema goes in the prompt and the adapter validates and retries.
+- **Models per AI function (D30, D41).** _Settings → AI models_ has one dropdown per function (yearly story, scene narration, reading your replies, summaries and the later ones), listing only priced models of services with a key. Every function defaults to its service's cheapest model, so nothing expensive runs unless you pick it. The list lives in `packages/core/src/ai/config.ts` and the prices in `pricing.ts`. OpenAI enforces the JSON schema; DeepSeek only has JSON mode, so the schema goes in the prompt and the adapter validates and retries.
+- **A key that can't be read.** If a saved key can't be decrypted on this PC (a copied profile, a Windows change) or `settings.json` is damaged, the game still starts: it drops the key, falls back to the mock AI and shows a notice.
 - **Cost limit per save.** Every save has a cost limit (default $5). The adapter refuses any call that could cross it and the game falls back to a plain summary.
 - **Lore folder.** The packaged app reads the lore shipped next to it. Set `HOLLOW_LORE_DIR` to load lore from another folder (for example the repository's `lore/` while writing).
 - **Image generation** on/off: Milestone 9.
@@ -70,7 +72,9 @@ Details and reasons for each choice are in [`docs/DECISIONS.md`](docs/DECISIONS.
 
 ## 6. Architecture
 
-_TBD — diagram and one paragraph per module._
+The packages form layers, and lint enforces them: `shared` (schemas, seeded dice) is used by `engine` (pure rules: no I/O, no AI, no Node), which is used by `core` (saves, lore, AI, the game service), which is used by the desktop app. The game window only talks to the main process through the typed bridge in `apps/desktop/src/shared/api.ts`.
+
+**Engine first.** The engine owns every number, table and rule; the numbers live in the lore files (`rules.yaml`, `year-card.yaml`, `year-scenes.yaml`, `scene-rewards.yaml`) so they can be tuned without code. The AI only writes prose and reads the player's words into a fixed set of choices (which attribute, how bold, which offered traits apply, which story aims from a fixed list). The engine checks and clamps every reading (for example a "certain" act is refused when someone resists), rolls the dice and decides every reward.
 
 Modules from the handover:
 
@@ -99,9 +103,11 @@ Modules from the handover:
 apps/desktop/          Electron app: main process (owns saves, lore, AI, keys), preload bridge, React window
   e2e/                 End-to-end smoke test of the real app
 packages/shared/       Zod schemas for every record, the effect and condition language, seeded RNG
-packages/engine/       Pure deterministic rules: effects, conditions, trait budget, action resolver. No I/O, no AI
-packages/core/         Node side: SQLite save store and migrations, lore importer, AI adapter and providers, game service
-lore/                  The lore bible: lore.yaml, rules.yaml and one Markdown file per entry (placeholder for now)
+  src/renderer/src/    App.tsx, screens/ (title, new life, settings), play/ (the play screen's parts), styles/
+packages/engine/       Pure deterministic rules: effects, actions, year card, scenes/ (start, roll, finish, events), rewards. No I/O, no AI
+packages/core/         Node side: SQLite save store and migrations, lore importer, AI adapter and providers,
+                       game/ (service, scene-flow, year-card-view, prompts), sim/ (balance simulation)
+lore/                  The lore bible: manifest, rules and tuning YAML, year options, narrator voice, one Markdown file per entry
 docs/                  Handover, changelog, decision log, progress tracker
 .github/workflows/     CI: checks on Linux, Windows installer build and packaged-app test on Windows
 ```
@@ -134,9 +140,11 @@ The true answer. Never sent until the player has unlocked it.
 ```
 
 - `lore/lore.yaml` holds the lore version (stamped on every save) and the list of facts entries may require.
-- `lore/rules.yaml` holds the stats, schools of magic (affinities), starting values, trait budget and time costs.
+- `lore/rules.yaml` holds the stats, affinities, starting values, trait budget, time costs, age gates and the Actions tab numbers (training, rest, work).
+- `lore/year-card.yaml`, `lore/year-options/`, `lore/year-scenes.yaml` and `lore/scene-rewards.yaml` hold the paths, options, scene templates, rule sheets, rewards and every tuning number.
+- `lore/world/core.md` is the core world entry (Dave's Ejdrad text), sent with every AI call together with `lore/narrator.txt`.
 - Run `pnpm lore:check` to validate. The importer rejects broken entries with the file and field: missing ids, wrong id prefixes, duplicate ids, regions or facts that point at nothing, and secrets that could never be unlocked.
-- The current files are **placeholders, not canon**; the app shows a banner while `canon: false`.
+- Some entries (the Grey Vale region, Ashford, Old Mira, the Pale Warden) are still **placeholders, not canon**; the app shows a banner while `canon: false`.
 
 ## 9. Testing
 
@@ -148,7 +156,9 @@ The true answer. Never sent until the player has unlocked it.
   - prompt cache: the fixed prompt prefix is byte-identical between calls and changes only deliberately (snapshot)
   - lore: importer errors, and leak tests that a locked secret (a canary string) never leaves the lore store
 - `pnpm e2e`: launches the built Electron app, creates a life, takes actions, asks the mock AI, checks replay and restarts the app. CI runs it against the packaged Windows build.
-- A full mock-AI life end to end arrives with the life loop in Milestone 2.
+- scenes: crash and retry safety (a reply saved just before a crash is narrated on retry, never applied twice), the window cannot send scene actions straight to the engine
+- `apps/desktop/test`: settings recovery (a key that can't be decrypted, a damaged settings file, old setting names)
+- `pnpm balance`: 300 simulated lives; refactors must leave its output identical
 
 ## 10. AI cost and usage
 
@@ -166,12 +176,12 @@ Milestones 1–9 from the handover. Status lives in [`PROGRESS.md`](docs/PROGRES
 - Use the mock AI provider by default.
 - Never replace the dashboard with a plain chat UI, and never replace custom skills with a fixed skill tree or class list.
 - Preserve working systems when adding new ones.
-- Update this README, `CHANGELOG.md`, `DECISIONS.md` and `PROGRESS.md` with every change.
+- Update this README, `CHANGELOG.md`, `DECISIONS.md` and `PROGRESS.md` in the same pull request as every change (D53). CI fails a pull request that changes the game without a changelog entry.
 - Stop after each milestone for the owner's playtest and approval.
 
 ## 13. Building and releasing
 
-- CI (`.github/workflows/ci.yml`) runs typecheck, lint, tests and the lore check on Linux, then on Windows builds the NSIS installer and the portable exe, runs the end-to-end test against the packaged app, and uploads both executables as the `the-hollow-age-windows` artifact (kept 30 days).
+- CI (`.github/workflows/ci.yml`) runs typecheck, lint, format check, tests and the lore check on Linux, then on Windows builds the NSIS installer and the portable exe, runs the end-to-end test against the packaged app, and uploads both executables as the `the-hollow-age-windows` artifact (kept 30 days).
 - Locally on Windows: `pnpm dist:win`; output in `apps/desktop/release/`.
 - Builds are not code-signed yet (decision D14). Signing is needed only before distributing the game to other people.
 - Versioning: `0.<milestone>.<patch>` until the first playable release (decision D15).

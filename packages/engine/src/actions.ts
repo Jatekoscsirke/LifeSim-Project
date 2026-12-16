@@ -13,7 +13,7 @@ import {
   type YearContent,
 } from '@hollow/shared';
 import { applyEffects, passiveModifier } from './effects';
-import { beatEvents, finishScene, resolveBeat, startScene } from './scenes';
+import { beatEvents, finishScene, fitIntent, resolveBeat, startScene } from './scenes';
 import { fadeLeads, findOption, leadForCard } from './rewards';
 import { buildYearCard, fadePaths, ineligibleReason } from './yearcard';
 
@@ -78,9 +78,9 @@ export function ageGateReason(
   return `${ACTIVITY_WORDS[key] ?? 'This'} is possible from age ${minAge} (you are ${state.character.age}).`;
 }
 
-/** Each repeat of an activity in the same year gives less: 1, 0.6, 0.36, ... */
-export function diminishingFactor(repeats: number): number {
-  return Math.pow(0.6, repeats);
+/** Each repeat of an activity in the same year gives less: 1, 0.6, 0.36, ... (rules.yaml) */
+export function diminishingFactor(repeats: number, rules: Ruleset): number {
+  return Math.pow(rules.activities.repeatFactor, repeats);
 }
 
 export function resolveAction(
@@ -113,6 +113,8 @@ export function resolveAction(
   const changes: AppliedChange[] = [];
   let result: ActionOutcome['result'] = 'success';
   let summary = '';
+  /** A scene reply's beat result, kept on the outcome so nothing has to parse the summary. */
+  let beatStep: number | undefined;
 
   const apply = (effects: Parameters<typeof applyEffects>[1]) => {
     const r = applyEffects(next, effects, rules);
@@ -150,7 +152,7 @@ export function resolveAction(
       const beforeYear = next.meta.currentYear;
       n.age += 1;
       next.meta.currentYear += 1;
-      next.meta.monthsLeft = 12;
+      next.meta.monthsLeft = rules.monthsPerYear;
       next.activityCounts = {};
       changes.push({ path: 'character.age', before: beforeAge, after: n.age });
       changes.push({ path: 'meta.currentYear', before: beforeYear, after: next.meta.currentYear });
@@ -254,7 +256,8 @@ export function resolveAction(
       if (!content || !scene) return reject(state, action, 'There is no scene to answer.');
       next = structuredClone(state);
       const n = next.character;
-      const r = resolveBeat(state, content, rules, scene, action.text, action.intent, rng);
+      const intent = fitIntent(scene, action.intent);
+      const r = resolveBeat(state, content, rules, scene, action.text, intent, rng);
       rolls.push({
         label: `${scene.plan[scene.results.length]!.label} (${r.attribute})`,
         expression:
@@ -266,17 +269,10 @@ export function resolveAction(
         total: r.roll === null ? 0 : r.roll + r.bonus,
       });
       n.scene!.results.push(r);
+      beatStep = r.step;
       // What the reply aimed at becomes real as the beat happens (D46).
       const found = r.possible
-        ? beatEvents(
-            next,
-            content,
-            action.intent.aims,
-            action.intent.pursuesHint,
-            r.step,
-            rng,
-            changes,
-          )
+        ? beatEvents(next, content, intent.aims, intent.pursuesHint, r.step, rng, changes)
         : [];
       changes.push({
         path: 'character.scene.results',
@@ -310,10 +306,10 @@ export function resolveAction(
     }
     case 'rest': {
       const repeats = countActivity('rest');
-      const roll = rng.roll('1d6+2');
+      const roll = rng.roll(rules.activities.restRoll);
       rolls.push({ label: 'recovery', expression: roll.expression, total: roll.total });
       const heal = Math.round(
-        passiveModifier(next, 'healing_rate', roll.total) * diminishingFactor(repeats),
+        passiveModifier(next, 'healing_rate', roll.total) * diminishingFactor(repeats, rules),
       );
       apply([{ type: 'health_change', amount: heal }]);
       spendTime(cost);
@@ -326,19 +322,20 @@ export function resolveAction(
         return reject(state, action, `There is no stat called "${action.stat}".`);
       }
       const repeats = countActivity(`train:${action.stat}`);
+      const tr = rules.activities.training;
       const roll = rng.roll('1d20');
       rolls.push({ label: `train ${action.stat}`, expression: roll.expression, total: roll.total });
-      const learning = passiveModifier(next, 'learning_rate', 1) * diminishingFactor(repeats);
-      // D49 (Dave): training works 80% of the time. 1 hurts, 2-4 is no progress,
-      // 5+ gives +1, 15+ gives +2, a natural 20 gives +3.
-      const gainBase = roll.total === 20 ? 3 : roll.total >= 15 ? 2 : roll.total >= 5 ? 1 : 0;
+      const learning =
+        passiveModifier(next, 'learning_rate', 1) * diminishingFactor(repeats, rules);
+      // D49 (Dave): training works 80% of the time. The bands live in rules.yaml.
+      const gainBase = tr.bands.find((b) => roll.total >= b.from)?.gain ?? 0;
       // Attributes grow into the thousands (D23): gains scale with the current value.
-      const scale = Math.max(1, Math.floor((next.character.stats[action.stat] ?? 0) / 10));
+      const scale = Math.max(1, Math.floor((next.character.stats[action.stat] ?? 0) / tr.scalePer));
       // Repeats in a year slow growth but never round a success down to nothing.
       const gain = gainBase > 0 ? Math.max(1, Math.round(gainBase * scale * learning)) : 0;
-      if (roll.total <= 1) {
+      if (roll.total <= tr.hurtAtOrBelow) {
         result = 'failure';
-        apply([{ type: 'health_change', amount: -rng.int(2, 6) }]);
+        apply([{ type: 'health_change', amount: -rng.int(tr.injury[0], tr.injury[1]) }]);
         summary = `Training ${action.stat} goes badly and you hurt yourself.`;
       } else if (gain <= 0) {
         result = 'partial';
@@ -352,11 +349,14 @@ export function resolveAction(
     }
     case 'work': {
       const repeats = countActivity('work');
-      const roll = rng.roll('1d6');
+      const roll = rng.roll(rules.activities.workRoll);
       rolls.push({ label: 'work', expression: roll.expression, total: roll.total });
       const stats = Object.values(next.character.stats);
       const average = stats.length ? stats.reduce((a, b) => a + b, 0) / stats.length : 0;
-      const pay = Math.round((roll.total + Math.floor(average / 2)) * diminishingFactor(repeats));
+      const pay = Math.round(
+        (roll.total + Math.floor(average / rules.activities.workAverageDivisor)) *
+          diminishingFactor(repeats, rules),
+      );
       if (pay > 0) apply([{ type: 'money_change', amount: pay }]);
       spendTime(cost);
       result = pay > 0 ? 'success' : 'partial';
@@ -398,6 +398,7 @@ export function resolveAction(
       rolls,
       changes,
       plainSummary: summary,
+      ...(beatStep === undefined ? {} : { beatStep }),
     },
   };
 }

@@ -1,6 +1,6 @@
 # The scene package (D46): sizes, rewards shaped by play, finds, discoveries,
-# knowledge and leads. DRAFT content for Dave's approval (D18), from
-# "Scene package: content list for Dave". Every name and number is his to change.
+# knowledge and leads. Approved by Dave (D46, D47, D48); every name and number is
+# his to change (D18).
 
 sizes:
   instant: { beats: [1, 1], words: [30, 60], reward: 1 } # plays itself: no reply
@@ -16,6 +16,10 @@ usedShare: 0.6 # share of stat gains that goes to the attributes you actually us
 momentum: [-2, -1, 0, 1, 2] # added to the next roll after a disaster..triumph
 eventsPerScene: 3
 rareChance: 0.05 # big scenes only
+gearBonus: { normal: 1, rare: 2 } # D47: gear that fits adds this to rolls with its attribute
+goldReward: { min: 5, max: 15, bigMultiplier: 2 }
+befriendLeadChance: 0.5 # a friend made in a scene opens a lead to see them again
+renownReward: { renown: 2, impress: 1, max: 100 }
 leadRules: { maxOpen: 2, fadeYears: 5 }
 
 # The real thing a normal or big scene gives when you didn't aim at anything, by template.

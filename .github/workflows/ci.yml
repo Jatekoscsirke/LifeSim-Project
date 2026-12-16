@@ -1,18 +1,29 @@
 name: CI
 
-# Runs on pushes to main and milestone branches (which is what pull requests use).
-# Pushes that only change docs or Markdown files skip CI, so no Windows build is made for them (D38).
+# Runs on every pull request (any branch name) and on pushes to main.
+# Other branches can be run by hand from the Actions tab.
+# Changes that only touch docs/ or the README skip CI, so no Windows build is made for them (D38).
+# Lore Markdown (lore/**/*.md) is game content and always runs CI.
 on:
   push:
-    branches: [main, 'm*-*']
+    branches: [main]
     paths-ignore:
       - 'docs/**'
-      - '**/*.md'
+      - 'README.md'
+  pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
   workflow_dispatch:
+
+# A newer push to the same branch or pull request cancels the older run.
+concurrency:
+  group: ci-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
-    name: Typecheck, lint, tests, lore
+    name: Typecheck, lint, format, tests, lore
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,8 +35,33 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
+      - run: pnpm format:check
       - run: pnpm test
       - run: pnpm lore:check
+
+  docs:
+    # Dave's rule (2026-12-16): every change to the game updates the docs in the same pull request.
+    name: Docs updated with the change
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: A change to the game code or lore also updates docs/CHANGELOG.md
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          changed=$(git diff --name-only "origin/$BASE...HEAD")
+          game=$(echo "$changed" | grep -E '^(packages/[^/]+/src/|apps/desktop/src/|lore/)' || true)
+          if [ -n "$game" ] && ! echo "$changed" | grep -qx 'docs/CHANGELOG.md'; then
+            echo "::error::This pull request changes the game but not docs/CHANGELOG.md."
+            echo "Update the changelog, and PROGRESS.md, DECISIONS.md and README.md where they are affected."
+            echo "Game files changed:"
+            echo "$game"
+            exit 1
+          fi
+          echo "Docs check passed."
 
   windows:
     name: Windows installer
@@ -39,6 +75,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Tests run here too: file handling (settings, saves) behaves differently on Windows.
       - run: pnpm test
       - name: Build installer and portable exe
         run: pnpm dist:win

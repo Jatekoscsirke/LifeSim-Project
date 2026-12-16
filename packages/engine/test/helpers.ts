@@ -13,6 +13,24 @@ export const RULES: Ruleset = {
   timeCosts: { rest: 1, train_stat: 3, work: 3, travel: 1, travel_realm: 3 },
   creation: { min: 1, max: 10, points: 10 },
   ageGates: {},
+  startYear: 1000,
+  monthsPerYear: 12,
+  activities: {
+    repeatFactor: 0.6,
+    restRoll: '1d6+2',
+    workRoll: '1d6',
+    workAverageDivisor: 2,
+    training: {
+      hurtAtOrBelow: 1,
+      injury: [2, 6],
+      bands: [
+        { from: 20, gain: 3 },
+        { from: 15, gain: 2 },
+        { from: 5, gain: 1 },
+      ],
+      scalePer: 10,
+    },
+  },
 };
 
 export function freshState(seed = 'test-seed') {
