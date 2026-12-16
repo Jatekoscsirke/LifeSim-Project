@@ -53,10 +53,12 @@ function at(age: number, optionId: string, kind: 'town' | 'capital' | 'village' 
 
 /** An adult's scene that opens on a beat nothing resists (no fight, no foe). */
 function calmScene() {
-  const lore = importLore(LORE_DIR);
-  for (const o of lore.yearContent.options) {
-    const t = at(16, o.id, 'village');
-    const st = t.run(t.s, { id: uid(), kind: 'year_pick', optionId: o.id }).state;
+  // One life, each option tried on a copy (setting up lives is slow on Windows CI).
+  const t = at(16, 'x', 'village');
+  for (const o of t.lore.yearContent.options) {
+    const s = structuredClone(t.s);
+    s.character.yearCard = { ...s.character.yearCard!, optionIds: [o.id] };
+    const st = t.run(s, { id: uid(), kind: 'year_pick', optionId: o.id }).state;
     const beat = st.character.scene?.plan[0];
     if (beat && !beat.fight && !beat.foe) return { ...t, st };
   }
