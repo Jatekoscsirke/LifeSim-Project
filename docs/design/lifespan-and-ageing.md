@@ -76,4 +76,6 @@ The game's balance sim plays many lives per archetype and checks each median and
 - Modifiers in play now: comfort for Gentry and above, poverty for Outcasts, labour in any year with Work, arena wear in a year with an arena scene, lasting wounds, Vitality (capped at 10% faster or 6% slower, because attributes grow far past 10 over a life). Healers come later. Drink and other options: `ageing.optionStrain`, filled by Dave.
 - No flat background risk before 16, so childhood deaths stay rare.
 - Arena deaths come from the arena scenes' own injuries, not an extra yearly risk.
-- Real-play balance sim, 150 lives working twice a year from age 10: deaths at 59 / 67 / 73 (quarter, median, three quarters), all of old age. That is a lifelong labourer, a little under the careful commoner by design.
+- Conditions also go by the yearly risk of dying: Worn from 1.5%, Failing from 3%, Dying from 20% (playtest fix).
+- Frailty (Dave): injuries cost more the older the body is: x1 at body age 50, doubling every 10 body years, from x0.25 to x4. It scales lasting wounds and heavy hits (a quarter of max health at once adds 1 hardship).
+- Real-play balance sim, 150 lives working twice a year from age 10: deaths at 61 / 68 / 73 (quarter, median, three quarters), all of old age. That is a lifelong labourer, a little under the careful commoner by design.

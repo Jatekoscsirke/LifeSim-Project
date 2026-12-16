@@ -15,7 +15,7 @@ import {
   type YearContent,
   type YearOptionDef,
 } from '@hollow/shared';
-import { ageOneYear, endLife } from './ageing';
+import { ageOneYear, endLife, heavyHit } from './ageing';
 import { applyDebugSet } from './debug';
 import { applyEffects, passiveModifier } from './effects';
 import { beatEvents, finishScene, fitIntent, resolveBeat, startScene } from './scenes';
@@ -486,6 +486,13 @@ export function resolveAction(
     if (next === state) next = structuredClone(next);
     next.meta.debugUsed = true;
     changes.push({ path: 'meta.debugUsed', before: false, after: true });
+  }
+
+  // A heavy hit marks the body, more so the older it is (D67). Debug changes don't count.
+  const lost = state.character.health - next.character.health;
+  if (lost > 0 && next.character.alive && !DEBUG_KINDS.includes(action.kind)) {
+    if (next === state) next = structuredClone(next);
+    heavyHit(next, lost, rules, changes);
   }
 
   // Every death ends the life for good and is recorded with its cause (D65).

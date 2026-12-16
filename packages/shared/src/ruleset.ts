@@ -69,8 +69,20 @@ export const AgeingRulesSchema = z.object({
   labour: z.number().min(0),
   /** Permanent wear in a year with an arena scene. */
   arenaWear: z.number().min(0),
-  /** Body years added by each new lasting wound. */
+  /** Body years added by each new lasting wound (times frailty). */
   woundYears: z.number().min(0),
+  /** A heavy hit: losing at least this share of max health in one action adds hardship (times frailty). */
+  heavyHit: z.object({ share: z.number().min(0).max(1), hardship: z.number().min(0) }),
+  /**
+   * Frailty: the older the body, the more each injury costs (Dave, D67). The cost is
+   * doubled for every `doublesEvery` body years past `pivot`, between `min` and `max`.
+   */
+  frailty: z.object({
+    pivot: z.number(),
+    doublesEvery: z.number().min(1),
+    min: z.number().min(0),
+    max: z.number().min(0),
+  }),
   /** Strain from a year's picked option, by option id (drink, hard trades...). */
   optionStrain: z.record(z.string(), z.number().min(0)).default({}),
   /** Ageing speed by bloodline id (1 = normal, 0.6 = slow); unlisted bloodlines age normally. */
@@ -78,6 +90,8 @@ export const AgeingRulesSchema = z.object({
   /** Bands: hale when the body is this many years younger, worn when this many older. */
   haleBelow: z.number(),
   wornAbove: z.number(),
+  /** Worn also from this yearly risk of death, so old age shows even on a body that kept pace. */
+  wornRisk: z.number().min(0).max(1),
   /** Failing and dying by this year's risk of death. */
   failingRisk: z.number().min(0).max(1),
   dyingRisk: z.number().min(0).max(1),
@@ -121,12 +135,15 @@ export const DEFAULT_AGEING: AgeingRules = {
   labour: 0.08,
   arenaWear: 0.4,
   woundYears: 2,
+  heavyHit: { share: 0.25, hardship: 1 },
+  frailty: { pivot: 50, doublesEvery: 10, min: 0.25, max: 4 },
   optionStrain: {},
   bloodlines: {},
   haleBelow: 5,
   wornAbove: 5,
-  failingRisk: 0.05,
-  dyingRisk: 0.25,
+  wornRisk: 0.015,
+  failingRisk: 0.03,
+  dyingRisk: 0.2,
   conditions: {
     hale: line('Hale', 'Younger than your years'),
     sound: line('Sound', 'About your age'),

@@ -80,13 +80,19 @@ ageing:
   poverty: 0.1 # strain per year in poverty
   labour: 0.08 # strain in a year with work
   arenaWear: 0.4 # body years in a year with an arena scene
-  woundYears: 2 # body years for each new lasting wound
+  woundYears: 2 # body years for each new lasting wound (times frailty)
+  heavyHit: { share: 0.25, hardship: 1 } # losing a quarter of max health at once adds 1 hardship (times frailty)
+  # Frailty (Dave): injuries cost more the older the body is. x1 at body age 50, doubling every
+  # 10 body years (x2 at 60, x4 at 70), down to x0.25 for a young body. A slow-ageing bloodline
+  # has a younger body at the same age, so the same hit matters less.
+  frailty: { pivot: 50, doublesEvery: 10, min: 0.25, max: 4 }
   optionStrain: {} # option id: strain in a year it is picked (drink, hard trades). Dave fills.
   bloodlines: {} # bloodline id: ageing speed (1 normal, 0.6 slow). Dave sets these (see PROGRESS).
   haleBelow: 5 # hale when the body is 5+ years younger than the age
   wornAbove: 5 # worn when 5+ years older
-  failingRisk: 0.05 # failing from a 5% yearly risk of death
-  dyingRisk: 0.25 # dying from 25%
+  wornRisk: 0.015 # also worn from a 1.5% yearly risk of death (late 50s for an average body)
+  failingRisk: 0.03 # failing from 3% (early 60s)
+  dyingRisk: 0.2 # dying from 20%
   conditions:
     hale:
       {

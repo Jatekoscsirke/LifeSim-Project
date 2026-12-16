@@ -12,7 +12,7 @@ import {
   type Ruleset,
   type YearContent,
 } from '@hollow/shared';
-import { ageOneYear, bodyWarning, conditionOf, resolveAction } from '../src';
+import { ageOneYear, bodyWarning, conditionOf, frailty, heavyHit, resolveAction } from '../src';
 import { freshState, RULES, uid } from './helpers';
 
 const AGEING = {
@@ -119,11 +119,13 @@ describe('the body (D67)', () => {
     ageOneYear(s, { worked: false, pickedId: null }, R, CONTENT, Rng.stream('x', 'y', 'w'), []);
     expect(s.character.body!.strain).toBeCloseTo(strained * 0.85, 2);
     const before = s.character.body!.age;
+    const f = frailty(s.character.body!, AGEING);
     s.character.wounds += 1;
     s.character.age += 1;
     s.meta.currentYear += 1;
     ageOneYear(s, { worked: false, pickedId: null }, R, CONTENT, Rng.stream('x', 'y', 'v'), []);
-    expect(s.character.body!.age - before).toBeCloseTo(1 + AGEING.woundYears, 2);
+    // A young body takes a wound lightly: the wound's years are scaled by frailty.
+    expect(s.character.body!.age - before).toBeCloseTo(1 + AGEING.woundYears * f, 2);
   });
 
   it('names the condition and warns as decline sets in', () => {
@@ -158,6 +160,46 @@ describe('the body (D67)', () => {
     expect(bodyWarning(s, rules)).toBeNull();
     s.character.body = { ...body, age: 70, condition: 'failing', conditionSince: 0 };
     expect(bodyWarning(s, rules)).toBe('Failing.');
+  });
+});
+
+describe('injuries and frailty (Dave, D67)', () => {
+  const body = (age: number) => ({
+    age,
+    strain: 0,
+    woundsCounted: 0,
+    condition: 'sound' as const,
+    conditionSince: 0,
+  });
+
+  it('costs more the older the body is, and little for a young one', () => {
+    expect(frailty(body(50), AGEING)).toBeCloseTo(1);
+    expect(frailty(body(60), AGEING)).toBeCloseTo(2);
+    expect(frailty(body(70), AGEING)).toBeCloseTo(4);
+    expect(frailty(body(90), AGEING)).toBe(AGEING.frailty.max);
+    expect(frailty(body(20), AGEING)).toBe(AGEING.frailty.min);
+  });
+
+  it('a heavy hit marks an old body far more than a young one', () => {
+    const hit = (bodyAge: number) => {
+      const s = freshState('hit');
+      s.character.body = body(bodyAge);
+      heavyHit(s, 40, R, []);
+      const b = s.character.body!;
+      return b.age + b.strain - bodyAge;
+    };
+    expect(hit(25)).toBeCloseTo(0.25 * AGEING.heavyHit.hardship, 2);
+    expect(hit(65)).toBeGreaterThan(2.5);
+    // A light hit does nothing.
+    const s = freshState('light');
+    s.character.body = body(65);
+    heavyHit(s, 10, R, []);
+    expect(s.character.body!.strain).toBe(0);
+  });
+
+  it('a 65-year-old with an ordinary body reads Worn or worse, so death never comes unwarned', () => {
+    expect(['worn', 'failing']).toContain(conditionOf(60, body(60), AGEING));
+    expect(conditionOf(65, body(65), AGEING)).toBe('failing');
   });
 });
 

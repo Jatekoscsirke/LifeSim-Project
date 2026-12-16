@@ -376,7 +376,7 @@ Design: `docs/design/lifespan-and-ageing.md` and `docs/design/death-and-epitaph.
 | Step | Status | Tests | Notes |
 |---|---|---|---|
 | 1. Event log importance: each line scored 1–10 by rules in `rules.yaml`, with reasons; Event log section in the debug panel | 🟩 | importance.test, debug.test, e2e | D66. Merged in PR 14 |
-| 2. Death: body age and strain, lifespan modifiers, old-age warnings, the life really ends, the death record | 🟨 | ageing.test, actions.test, debug.test, e2e | D67. In review. Bloodline ageing speeds wait for Dave (see Waiting on the owner). Real-play balance sim (150 lives, working every year from 10): deaths at 59 / 67 / 73 |
+| 2. Death: body age and strain, lifespan modifiers, old-age warnings, the life really ends, the death record | 🟨 | ageing.test, actions.test, debug.test, e2e | D67. In review. Bloodline ageing speeds wait for Dave (see Waiting on the owner). Real-play balance sim (150 lives, working every year from 10): deaths at 61 / 68 / 73. Playtest round 1 fixes: earlier warnings, frailty |
 | 3. Death screen and epitaph: headstone line, epithet, chronicle paragraph, hidden traits revealed, facts panel, deathbed scene, no-AI fallback | ⬜ | | Dave writes the epithet table, fallback wording and deathbed choices first |
 
 ### Known issues (reported by Dave)
@@ -404,6 +404,7 @@ Design: `docs/design/lifespan-and-ageing.md` and `docs/design/death-and-epitaph.
 | Deaths with lasting effects | Milestone 2.5 and later | Dave, 2026-12-16: when a character dies, especially a powerful one, the world reacts (heirs, a grave as a place, rumours, a faction losing its leader). Builds on the death record. |
 | NPC lifespans | Milestone 2.5e (living world) | NPCs age with the same body-age function as the player; powerful characters can live 150 years or more (D65). |
 | Illness as a cause of death | With a health or living-world step | Left out of D65 because without an illness system it would be random dice. |
+| Lost limbs and lasting injuries with effects | Milestone 4 (lasting injuries) | Dave, 2026-12-16 playtest: cutting off a leg in a scene should be a real lasting injury with effects. Today only a disaster roll gives a lasting wound, and what the player writes is only an attempt. |
 | Debug panel: traits | When traits exist in the game | The debug panel (D63) has no trait section because no traits exist yet. Add one with the system that adds traits. |
 
 ### Roadmap notes from the audit (D54)

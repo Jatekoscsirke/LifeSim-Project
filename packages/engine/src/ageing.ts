@@ -61,9 +61,45 @@ export function conditionOf(age: number, body: BodyState, a: AgeingRules): BodyC
   const risk = deathRisk(age, worn, a);
   if (risk >= a.dyingRisk) return 'dying';
   if (risk >= a.failingRisk) return 'failing';
-  if (worn - age >= a.wornAbove) return 'worn';
+  if (risk >= a.wornRisk || worn - age >= a.wornAbove) return 'worn';
   if (age - worn >= a.haleBelow) return 'hale';
   return 'sound';
+}
+
+/** How much an injury costs a body this worn (D67): 1 at the pivot, doubling every few years. */
+export function frailty(body: BodyState, a: AgeingRules): number {
+  const f = Math.pow(2, (body.age + body.strain - a.frailty.pivot) / a.frailty.doublesEvery);
+  return Math.max(a.frailty.min, Math.min(a.frailty.max, f));
+}
+
+/**
+ * A heavy hit (D67): losing a big share of max health at once adds hardship,
+ * scaled by frailty. Part of it ages the body for good, the rest is strain.
+ * Mutates `state`. Does nothing for a lighter hit or a dead character.
+ */
+export function heavyHit(
+  state: GameState,
+  healthLost: number,
+  rules: Ruleset,
+  changes: AppliedChange[],
+): void {
+  const a = rules.ageing;
+  const c = state.character;
+  if (!c.alive || healthLost < a.heavyHit.share * c.maxHealth) return;
+  const before = bodyOf(state);
+  const hardship = a.heavyHit.hardship * frailty(before, a);
+  const share = a.strain.permanentShare;
+  const body: BodyState = {
+    ...before,
+    age: round(before.age + hardship * share),
+    strain: round(before.strain + hardship * (1 - share)),
+  };
+  const condition = conditionOf(c.age, body, a);
+  if (condition !== body.condition) {
+    body.condition = condition;
+    body.conditionSince = state.meta.currentYear;
+  }
+  setBody(state, body, changes, before);
 }
 
 /** What happened in the year that just ended, for its wear. */
@@ -126,7 +162,7 @@ export function ageOneYear(
     ageingRate(state, a) +
     wear.permanent +
     wear.hardship * share +
-    newWounds * a.woundYears;
+    newWounds * a.woundYears * frailty(before, a);
   const strain =
     wear.hardship > 0
       ? before.strain + wear.hardship * (1 - share)
