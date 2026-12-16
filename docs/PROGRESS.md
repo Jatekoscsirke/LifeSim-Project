@@ -2,8 +2,8 @@
 
 Source: handover v0.2, "Milestones and acceptance checks". Build in order. A milestone does not start until the owner has played the previous one and approved it.
 
-**Last updated:** 2026-12-14
-**Current milestone:** 2 — Life loop (part 1 built 2026-12-15; Milestone 1 approved 2026-12-14)
+**Last updated:** 2026-12-16
+**Current milestone:** 2 — Life loop (2a approved 2026-12-15; 2b in progress, PRs 3–5 merged; Milestone 1 approved 2026-12-14)
 
 ### Status key
 
