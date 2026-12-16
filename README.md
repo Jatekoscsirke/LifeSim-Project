@@ -183,7 +183,7 @@ Milestones 1–9 from the handover. The whole plan lives in one document, [`PROG
 
 ## 13. Building and releasing
 
-- CI (`.github/workflows/ci.yml`) runs typecheck, lint, format check, tests and the lore check on Linux, then on Windows builds the NSIS installer and the portable exe, runs the end-to-end test against the packaged app, and uploads both executables as the `the-hollow-age-windows` artifact (kept 30 days).
+- CI (`.github/workflows/ci.yml`) runs typecheck, lint, format check, tests and the lore check on Linux, then on Windows builds the NSIS installer and the portable exe, runs the end-to-end test against the packaged app, and uploads both executables as the `the-hollow-age-windows` artifact (kept 3 days, D64).
 - Locally on Windows: `pnpm dist:win`; output in `apps/desktop/release/`.
 - CI builds are playtest builds with the debug panel (F9, D63). Set `HOLLOW_RELEASE=1` when building to leave it out.
 - Builds are not code-signed yet (decision D14). Signing is needed only before distributing the game to other people.
