@@ -9,6 +9,7 @@ import {
   findOption,
   sceneSize,
   parseLeadOption,
+  possibleRewards,
 } from '@hollow/engine';
 import {
   Rng,
@@ -60,6 +61,7 @@ export function buildYearCardView(state: GameState, lore: LoreBible): YearCardVi
           : (scored.find((x) => x.option.id === o.id)?.reasons ?? []),
         lead: Boolean(lead),
         size: sceneSize(content, o.id),
+        rewards: possibleRewards(state, content, o.id),
       },
     ];
   });

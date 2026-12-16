@@ -103,6 +103,8 @@ Goal: a 15–20 minute life that feels alive.
 | Paths with growth, fading and rank bonuses; path weights (no classes) | 🟩 | unit | Mercenary-to-priest switch tested |
 | Standing: social rank, memberships, renown and name per realm | 🟩 | unit | Membership rank names are placeholders |
 | 40 options (batch 1) + 20 childhood (batch 2) + 45 childhood (batch 3): 105 in all | 🟩 | lore check, unit, e2e | All approved by Dave; every path is the main path of exactly 6 childhood options (D50). Merged in PR 5 |
+| Realm childhoods (batch 4): `needs.realms` plus 3 options per realm, 120 in all | 🟩 | lore check, unit, e2e | Approved by Dave (D55); playtested and merged in PR 8 |
+| Reward icons on the year card (knowledge, lead, item) | 🟩 | unit, e2e | Approved by Dave (D56); rewards made reachable (D58), follow-ups fixed (D59); playtested and merged in PR 8 |
 | Background head starts | 🟩 | unit | D40 |
 
 ### 2b: year scenes and the scene package (D34-D49, D51, D52)
@@ -117,7 +119,7 @@ Goal: a 15–20 minute life that feels alive.
 | AI model per function (D30, D41) | 🟩 | unit, e2e | Built in playtest round 1 |
 | Narrator voice v3 (D52) | 🟩 | prompt snapshot | |
 
-### Foundation audit (D54), in review
+### Foundation audit (D54), merged (PR 7)
 
 | Deliverable | Status | Tests | Notes |
 |---|---|---|---|
@@ -130,6 +132,16 @@ Goal: a 15–20 minute life that feels alive.
 | Lint guards for package layers and bridge channels (A8) | 🟩 | lint | |
 | Docs rule: CI checks a game change updates the changelog; PR template (D53) | 🟩 | CI | |
 | World core is Dave's Ejdrad entry (B3); wounds 5% (B4); `scene_narration` job (B6) | 🟩 | unit | |
+
+### Scene replies move the story forward (D57), merged in PR 8
+
+Dave, playtest 2026-12-16: suggested replies circled the problem instead of moving the story on.
+
+| Deliverable | Status | Tests | Notes |
+|---|---|---|---|
+| Every beat gets the scene goal (the option or lead step); beat labels only shape the moment | 🟩 | scenes.test | A lead like the sealed door no longer narrates "a lesson" |
+| Every beat must change the situation: progress, a clue, a new obstacle, someone stepping in, or a price | 🟩 | scenes.test | |
+| Suggested replies are concrete actions toward the goal, each a different route forward, never a manner alone | 🟩 | scenes.test | Offline placeholder suggestions are unchanged |
 
 ### To-do from the audit (Part C, the childhood options PR)
 

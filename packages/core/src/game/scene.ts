@@ -206,7 +206,7 @@ export function buildIntentPrompt(
       ? `traits: the keys from this list that this reply genuinely draws on (usually none or one; never all): ${traits.map((t) => `${t.key} = ${traitLabel(t.key, lore)}`).join('; ')}.`
       : 'traits: return an empty list.',
     'certain: true only for a deliberate act fully in the character\'s control that nothing resists (letting go of a branch, jumping down, sitting down, giving up, surrendering). It then happens as written with no roll. Players declare actions, not outcomes: when a reply states an outcome ("I win", "I climb it easily", "I fall and hurt myself"), read it as an attempt at that aim with certain false, unless the act itself is the deliberate, certain kind. Never certain when someone or something resists.',
-    `aims: what the reply is reaching for in the story, from this list only, at most two and usually none: ${STORY_AIMS.join(', ')} (befriend = wins someone over; find = looks for or takes something useful; discover = explores for a hidden place; learn = asks, reads or listens for knowledge; impress = shows off to be noticed). The game decides what they actually get.`,
+    `aims: what the reply is reaching for in the story, from this list only, at most two: ${STORY_AIMS.join(', ')} (befriend = wins someone over; find = looks for, picks up or takes something useful; discover = explores or goes somewhere to find a hidden place; learn = asks, reads or listens for knowledge; impress = shows off to be noticed). Set an aim whenever the reply plausibly reaches for it, even indirectly: looking around a room or checking a body is find, following a path or slipping off to look is discover, asking anyone a question is learn. Leave it empty only when the reply reaches for none of these. The game decides what they actually get.`,
     hintText(state, scene, lore)
       ? `pursuesHint: true only when this reply asks about, looks into or follows up this topic that came up in the scene: "${hintText(state, scene, lore)}". Otherwise false. Do not count a question about something else.`
       : 'pursuesHint: false.',
@@ -227,7 +227,15 @@ export function buildBeatPrompt(
   done: boolean,
   earlier: string[] = [],
   impossible: string | null = null,
-  extra: { sizes?: RewardFile['sizes']; knowledge?: string[]; hint?: string | null } = {},
+  extra: {
+    sizes?: RewardFile['sizes'];
+    knowledge?: string[];
+    hint?: string | null;
+    /** What the scene is for: the option or lead step, so every beat works toward it. */
+    goal?: string | null;
+    /** Rewards still possible here (D56): one suggestion goes after one of them (D58). */
+    rewards?: { knowledge: boolean; lead: boolean; item: boolean } | null;
+  } = {},
 ): string {
   const c = state.character;
   // Length follows how much is happening (D46): a triumph or disaster, or a twist, earns more.
@@ -250,8 +258,14 @@ export function buildBeatPrompt(
       ? 'This was meant to be an ordinary year, but something unexpected happens: open with a surprise that turns it into a real scene.'
       : '',
     done
-      ? 'The scene is over: narrate how it ended, following the outcome facts exactly. Return no suggestions.'
-      : `First play out the result of the player's last reply, reacting to their exact words, with what the people there say and do. Then set up the next beat in the place and end on the scene itself, never with a question like "What do you do?". Return 2-3 short suggested replies (under 12 words each, different approaches).`,
+      ? 'The scene is over: narrate how it ended and where the scene goal now stands, following the outcome facts exactly. Return no suggestions.'
+      : `First play out the result of the player's last reply, reacting to their exact words, with what the people there say and do. Then set up the next beat in the place and end on the scene itself, never with a question like "What do you do?".`,
+    done
+      ? ''
+      : 'Move the story forward every beat: after the reply the situation must clearly change. Show ground gained toward the scene goal, a clue found, a new obstacle, someone stepping in, or a price paid. Never leave things where they were, circle the same problem, or repeat an obstacle already met. Each beat is the next stage, closer to the end of the goal.',
+    done
+      ? ''
+      : 'Return 2-3 suggested replies, each under 12 words: a concrete action the character takes right now toward the scene goal, saying what they do and to what or whom (like "Pry at the seal with my knife" or "Ask Mira who last opened it"). Each takes a different route forward. Never a manner or attitude alone (not "Be careful", "Go in hard" or "Try something clever").',
     'Use only the outcome facts for results. Do not invent gains, gold amounts, wounds or deaths. You may describe the people and place.',
     'Players declare actions, not outcomes. A rolled outcome measures how well what they attempted went, and never turns into the opposite of what they declared doing: a disaster while trying to fall on purpose is a fall that goes worse than meant, not a clean climb.',
     "The outcome measures how well the character's own aim went. If they meant to lose, fail or be caught (for example throwing a fight), a good outcome means the ruse worked; a failure or disaster means it backfired, at a cost. A bad outcome is never a hidden success.",
@@ -262,6 +276,9 @@ export function buildBeatPrompt(
     `Character: ${c.name}, age ${c.age}, health ${c.health}.`,
     `Place: ${place(state, realms)}.`,
     `Scene: ${optionName} (${template.name}).`,
+    extra.goal
+      ? `Scene goal: ${extra.goal}. The whole scene is about this. Beat labels only give the shape of each moment (the kind of challenge); play every beat as a step toward this goal, never as a separate topic.`
+      : '',
     history ? `So far:\n${history}` : 'The scene is just starting.',
     nextBeat
       ? `Next beat ${scene.results.length + 1} of ${scene.plan.length}: ${nextBeat.label}${nextBeat.foe ? `, against ${nextBeat.foe}` : ''}.`
@@ -273,7 +290,18 @@ export function buildBeatPrompt(
       ? `The player tried something impossible here: "${impossible.slice(0, 200)}". No roll was made and nothing changes. In-world, show briefly why it cannot happen (such a thing does not exist here or is beyond them), then return to the same moment and stop on that same moment.`
       : '',
     extra.hint && !done
-      ? `A topic you may let come up naturally in this scene, as a remark, a rumour or a name dropped in passing, without explaining it or giving more than a hint: "${extra.hint}". The character learns more only if they go after it.`
+      ? `A topic for this scene: "${extra.hint}". Unless it has already come up in the story so far, bring it up in this moment, naturally, as a remark, a rumour or a name dropped in passing, clearly enough that the player could ask about it, without explaining it or giving more than a hint. The character learns more only if they go after it.`
+      : '',
+    !done &&
+    extra.rewards &&
+    (extra.rewards.item || extra.rewards.lead || (extra.rewards.knowledge && extra.hint))
+      ? `One of the suggested replies, still a concrete action in this moment, goes after one of these: ${[
+          extra.rewards.item ? 'searching or looking around for something useful' : '',
+          extra.rewards.lead ? 'exploring or slipping off to look somewhere hidden' : '',
+          extra.rewards.knowledge && extra.hint ? 'asking about the topic that came up' : '',
+        ]
+          .filter(Boolean)
+          .join('; ')}.`
       : '',
     extra.knowledge?.length
       ? `The character knows: ${extra.knowledge.map((k) => k.slice(0, 160)).join(' | ')}. Use it only when it fits.`

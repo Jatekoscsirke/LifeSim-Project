@@ -5,6 +5,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import {
+  possibleRewards,
   resolveAction,
   beatModifiers,
   fitIntent,
@@ -500,6 +501,10 @@ export class SceneFlow {
               return k ? [k.text] : [];
             }),
             hint: view ? hintText(state, view, this.lore) : null,
+            rewards: view ? possibleRewards(state, content, view.optionId) : null,
+            goal: o
+              ? `${o.name}${o.description ? ` (${o.description.replace(/\.$/, '')})` : ''}`
+              : null,
           },
         ),
         schemaName: SCENE_BEAT_SCHEMA_NAME,

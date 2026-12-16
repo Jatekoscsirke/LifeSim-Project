@@ -7,3 +7,4 @@ export * from './start';
 export * from './roll';
 export * from './finish';
 export * from './events';
+export * from './possible';

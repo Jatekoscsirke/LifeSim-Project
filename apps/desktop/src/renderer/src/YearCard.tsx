@@ -70,7 +70,10 @@ export function YearCard(props: {
               <span className={`yc-line ${o.risky ? 'risk' : 'quiet'}`}>
                 <Icon name={o.risky ? 'swords' : 'heart'} size={14} /> {o.risk ?? 'No real danger'}
               </span>
-              <span className="yc-size quiet">{SIZE_TEXT[o.size] ?? ''}</span>
+              <span className="yc-meta">
+                <span className="yc-size quiet">{SIZE_TEXT[o.size] ?? ''}</span>
+                <RewardIcons rewards={o.rewards} />
+              </span>
               {o.reasons.length > 0 && !o.wildcard && (
                 <span className="yc-why">Suits you: {o.reasons.join(' · ')}</span>
               )}
@@ -130,5 +133,36 @@ export function PathsPanel(props: { card: YearCardView | null }) {
         )}
       </dl>
     </>
+  );
+}
+
+/** What the scene can still give if played well (D56). Hints, never promises. */
+const REWARD_ICONS = [
+  {
+    key: 'knowledge',
+    icon: 'scroll',
+    text: 'Knowledge: when a name or rumour comes up in the scene, ask about it.',
+  },
+  { key: 'lead', icon: 'compass', text: 'A lead: explore, or slip off to look somewhere hidden.' },
+  { key: 'item', icon: 'bag', text: 'An item: search or look around for something useful.' },
+] as const;
+
+function RewardIcons(props: { rewards: { knowledge: boolean; lead: boolean; item: boolean } }) {
+  const shown = REWARD_ICONS.filter((r) => props.rewards[r.key]);
+  if (shown.length === 0) return null;
+  return (
+    <span className="yc-rewards" data-testid="yc-rewards">
+      {shown.map((r) => (
+        <span
+          key={r.key}
+          className="yc-reward"
+          title={r.text}
+          aria-label={r.text}
+          data-reward={r.key}
+        >
+          <Icon name={r.icon} size={17} />
+        </span>
+      ))}
+    </span>
   );
 }

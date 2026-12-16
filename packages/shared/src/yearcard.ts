@@ -122,6 +122,8 @@ export const YearOptionDefSchema = z.object({
       paths: z.record(Key, z.number().min(0)).default({}),
       /** At least one of these path ranks (e.g. Arcane 4 or Scholar 4). */
       anyPaths: z.record(Key, z.number().min(0)).default({}),
+      /** Only while the character lives in one of these realms (current realm, not birth realm). */
+      realms: z.array(Key).default([]),
       socialMin: Key.optional(),
       socialMax: Key.optional(),
       /** Any one of these memberships. */
@@ -132,7 +134,14 @@ export const YearOptionDefSchema = z.object({
       /** true: the membership OR the renown is enough (instead of both). */
       either: z.boolean().default(false),
     })
-    .default({ paths: {}, anyPaths: {}, memberships: [], membershipRank: {}, either: false }),
+    .default({
+      paths: {},
+      anyPaths: {},
+      realms: [],
+      memberships: [],
+      membershipRank: {},
+      either: false,
+    }),
   suits: z
     .object({
       social: z.array(Key).default([]),

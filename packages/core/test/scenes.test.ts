@@ -53,10 +53,12 @@ function at(age: number, optionId: string, kind: 'town' | 'capital' | 'village' 
 
 /** An adult's scene that opens on a beat nothing resists (no fight, no foe). */
 function calmScene() {
-  const lore = importLore(LORE_DIR);
-  for (const o of lore.yearContent.options) {
-    const t = at(16, o.id, 'village');
-    const st = t.run(t.s, { id: uid(), kind: 'year_pick', optionId: o.id }).state;
+  // One life, each option tried on a copy (setting up lives is slow on Windows CI).
+  const t = at(16, 'x', 'village');
+  for (const o of t.lore.yearContent.options) {
+    const s = structuredClone(t.s);
+    s.character.yearCard = { ...s.character.yearCard!, optionIds: [o.id] };
+    const st = t.run(s, { id: uid(), kind: 'year_pick', optionId: o.id }).state;
     const beat = st.character.scene?.plan[0];
     if (beat && !beat.fight && !beat.foe) return { ...t, st };
   }
@@ -499,6 +501,84 @@ describe('a failed scene pays little (playtest, Dave)', () => {
       false,
     );
     expect(prompt).toMatch(/A bad outcome is never a hidden success/);
+  });
+});
+
+describe('scene replies move the story forward (playtest, Dave)', () => {
+  function beatPrompt(done: boolean, goal: string | null) {
+    const { s, run, lore } = at(20, 'drill_with_the_watch');
+    const st = run(s, { id: uid(), kind: 'year_pick', optionId: 'drill_with_the_watch' }).state;
+    const scene = st.character.scene!;
+    const tpl = lore.yearContent.scenes.templates.find((x) => x.id === scene.templateId)!;
+    return buildBeatPrompt(st, scene, 'Drill', tpl, [], '', done, [], null, { goal });
+  }
+  it('sends the scene goal and makes beat labels serve it', () => {
+    const p = beatPrompt(false, 'Find a way through the sealed door (The sealed door)');
+    expect(p).toContain('Scene goal: Find a way through the sealed door (The sealed door).');
+    expect(p).toMatch(/play every beat as a step toward this goal/);
+  });
+  it('requires every beat to change the situation', () => {
+    expect(beatPrompt(false, 'x')).toMatch(/Move the story forward every beat/);
+    expect(beatPrompt(false, 'x')).toMatch(/Never leave things where they were/);
+  });
+  it('asks for concrete actions toward the goal, not manners', () => {
+    const p = beatPrompt(false, 'x');
+    expect(p).toMatch(/concrete action the character takes right now toward the scene goal/);
+    expect(p).toMatch(/Never a manner or attitude alone/);
+    expect(p).not.toMatch(/different approaches/);
+  });
+  it('asks for no suggestions once the scene is over', () => {
+    const p = beatPrompt(true, 'x');
+    expect(p).toMatch(/Return no suggestions/);
+    expect(p).not.toMatch(/Return 2-3 suggested replies/);
+    expect(p).toMatch(/where the scene goal now stands/);
+  });
+  it('leaves the goal line out when there is no goal', () => {
+    expect(beatPrompt(false, null)).not.toContain('Scene goal:');
+  });
+});
+
+describe('icon rewards are reachable (D58, playtest, Dave)', () => {
+  function setupScene() {
+    const { s, run, lore } = at(20, 'drill_with_the_watch');
+    const st = run(s, { id: uid(), kind: 'year_pick', optionId: 'drill_with_the_watch' }).state;
+    const scene = st.character.scene!;
+    const tpl = lore.yearContent.scenes.templates.find((x) => x.id === scene.templateId)!;
+    return { st, scene, tpl, lore };
+  }
+  it('no longer tells the reply reader that aims are usually none', () => {
+    const { st, scene, lore } = setupScene();
+    const p = buildIntentPrompt(st, scene, 'Drill', lore, 'I look around the yard.');
+    expect(p).not.toMatch(/at most two and usually none/);
+    expect(p).toMatch(/Set an aim whenever the reply plausibly reaches for it/);
+  });
+  it('has one suggested reply go after a reward the card showed', () => {
+    const { st, scene, tpl } = setupScene();
+    const rewards = { knowledge: true, lead: true, item: true };
+    const p = buildBeatPrompt(st, scene, 'Drill', tpl, [], '', false, [], null, {
+      rewards,
+      hint: 'The old smith takes one apprentice a year.',
+    });
+    expect(p).toMatch(/One of the suggested replies.*goes after one of these/);
+    expect(p).toMatch(/searching or looking around/);
+    expect(p).toMatch(/exploring or slipping off/);
+    expect(p).toMatch(/asking about the topic that came up/);
+    const none = buildBeatPrompt(st, scene, 'Drill', tpl, [], '', false, [], null, {
+      rewards: { knowledge: false, lead: false, item: false },
+    });
+    expect(none).not.toMatch(/One of the suggested replies/);
+    const over = buildBeatPrompt(st, scene, 'Drill', tpl, [], '', true, [], null, { rewards });
+    expect(over).not.toMatch(/One of the suggested replies/);
+  });
+  it('brings the knowledge topic up early instead of maybe', () => {
+    const { st, scene, tpl } = setupScene();
+    const p = buildBeatPrompt(st, scene, 'Drill', tpl, [], '', false, [], null, {
+      hint: 'The old smith takes one apprentice a year.',
+    });
+    expect(p).toMatch(
+      /Unless it has already come up in the story so far, bring it up in this moment/,
+    );
+    expect(p).not.toMatch(/A topic you may let come up/);
   });
 });
 

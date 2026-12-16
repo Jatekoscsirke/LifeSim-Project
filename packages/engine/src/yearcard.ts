@@ -87,6 +87,7 @@ export function ineligibleReason(
   const any = Object.entries(n.anyPaths);
   if (any.length > 0 && !any.some(([p, r]) => pathRank(state, p) >= r))
     return `needs ${any.map(([p, r]) => `${p} ${r}`).join(' or ')}`;
+  if (n.realms.length > 0 && !n.realms.includes(realmHere(state) ?? '')) return 'not in this realm';
   const mine = socialIndex(content, c.socialRank);
   if (n.socialMin && mine < socialIndex(content, n.socialMin)) return `needs ${n.socialMin}`;
   if (n.socialMax && mine > socialIndex(content, n.socialMax)) return `not for ${c.socialRank}`;

@@ -218,6 +218,17 @@ try {
     await win.waitForSelector(`[data-testid=age] >> text=${now}`);
     await win.waitForSelector('[data-testid=year-card]');
   }
+  // Reward icons (D56): never on an instant year; each one explains itself on hover.
+  check(
+    (await win.$$('.yc-option[data-size=instant] [data-testid=yc-rewards]')).length === 0,
+    'instant years show no reward icons',
+  );
+  for (const el of await win.$$('[data-testid=yc-rewards] .yc-reward'))
+    check(((await el.getAttribute('title')) ?? '').length > 0, 'a reward icon has hover text');
+  if (shots) {
+    await win.waitForTimeout(600); // let the card finish fading in
+    await win.screenshot({ path: join(shots, 'm2-reward-icons.png') });
+  }
   await win.click(`${SCENE} >> nth=0`);
   await win.waitForSelector('[data-testid=year-card]', { state: 'detached' });
   check(await win.isVisible('text=This year:'), 'the pick is written into the story');
@@ -299,12 +310,18 @@ try {
 
   // A teenager in a village sees a full card: 5 matches and a wildcard.
   let scenes = 0;
+  let teenShot = false;
   for (let age = 9; age <= 15; age++) {
     await ageUp();
     await win.waitForSelector(`[data-testid=age] >> text=${age}`);
     await win.waitForSelector('[data-testid=year-card]');
     // A card of only instant years plays itself: take one and move on.
     const hasScene = (await win.$$(SCENE)).length > 0;
+    if (shots && !teenShot && (await win.$$('[data-testid=yc-rewards]')).length > 0) {
+      await win.waitForTimeout(600);
+      await win.screenshot({ path: join(shots, 'm2-reward-icons-teen.png') });
+      teenShot = true;
+    }
     await win.click(hasScene ? `${SCENE} >> nth=0` : '[data-testid=year-card] .yc-option >> nth=0');
     await win.waitForSelector('[data-testid=year-card]', { state: 'detached' });
     if (!hasScene) {
