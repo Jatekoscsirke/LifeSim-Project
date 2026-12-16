@@ -31,6 +31,23 @@ Section types used in each release:
 - Reward icons: none on instant years; knowledge, lead and item icons disappear once nothing fitting is left; the end-to-end test checks the hover text.
 - Every realm has exactly 3; a realm option follows the realm you live in; the Veyrath depths market needs commoner rank or lower; the shared pool still has exactly 6 childhood options per path.
 
+## [Unreleased] — Scene replies move the story forward (D57)
+
+Dave's playtest: the three suggested replies kept circling the problem, so a scene felt like nothing happened.
+
+### Changed
+
+- The AI now gets the scene's goal (the option or lead step) on every beat. Beat labels such as "The lesson" only set the shape of the moment, which is played as a step toward the goal.
+- Every beat must change the situation: ground gained, a clue, a new obstacle, someone stepping in, or a price paid.
+- Suggested replies are concrete actions toward the goal, each a different route forward, instead of three manners of the same move.
+- Prompt version m2.4.
+
+### Tests
+
+- Five prompt tests for the goal line, the progress rule and the suggestion rule.
+
+---
+
 ## [Unreleased] — Foundation audit (D54)
 
 A full check of the code, docs and tests, cross-checked by two independent reviewers. Gameplay is unchanged except where Dave approved it (B1, B4).

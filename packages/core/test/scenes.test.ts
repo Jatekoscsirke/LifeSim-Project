@@ -502,6 +502,40 @@ describe('a failed scene pays little (playtest, Dave)', () => {
   });
 });
 
+describe('scene replies move the story forward (playtest, Dave)', () => {
+  function beatPrompt(done: boolean, goal: string | null) {
+    const { s, run, lore } = at(20, 'drill_with_the_watch');
+    const st = run(s, { id: uid(), kind: 'year_pick', optionId: 'drill_with_the_watch' }).state;
+    const scene = st.character.scene!;
+    const tpl = lore.yearContent.scenes.templates.find((x) => x.id === scene.templateId)!;
+    return buildBeatPrompt(st, scene, 'Drill', tpl, [], '', done, [], null, { goal });
+  }
+  it('sends the scene goal and makes beat labels serve it', () => {
+    const p = beatPrompt(false, 'Find a way through the sealed door (The sealed door)');
+    expect(p).toContain('Scene goal: Find a way through the sealed door (The sealed door).');
+    expect(p).toMatch(/play every beat as a step toward this goal/);
+  });
+  it('requires every beat to change the situation', () => {
+    expect(beatPrompt(false, 'x')).toMatch(/Move the story forward every beat/);
+    expect(beatPrompt(false, 'x')).toMatch(/Never leave things where they were/);
+  });
+  it('asks for concrete actions toward the goal, not manners', () => {
+    const p = beatPrompt(false, 'x');
+    expect(p).toMatch(/concrete action the character takes right now toward the scene goal/);
+    expect(p).toMatch(/Never a manner or attitude alone/);
+    expect(p).not.toMatch(/different approaches/);
+  });
+  it('asks for no suggestions once the scene is over', () => {
+    const p = beatPrompt(true, 'x');
+    expect(p).toMatch(/Return no suggestions/);
+    expect(p).not.toMatch(/Return 2-3 suggested replies/);
+    expect(p).toMatch(/where the scene goal now stands/);
+  });
+  it('leaves the goal line out when there is no goal', () => {
+    expect(beatPrompt(false, null)).not.toContain('Scene goal:');
+  });
+});
+
 describe("the narrator's voice (playtest, Dave)", () => {
   it('is read from lore/narrator.txt and sent with every call', async () => {
     const { buildFixedPrefix } = await import('../src');

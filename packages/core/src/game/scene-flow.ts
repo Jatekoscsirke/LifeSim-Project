@@ -500,6 +500,9 @@ export class SceneFlow {
               return k ? [k.text] : [];
             }),
             hint: view ? hintText(state, view, this.lore) : null,
+            goal: o
+              ? `${o.name}${o.description ? ` (${o.description.replace(/\.$/, '')})` : ''}`
+              : null,
           },
         ),
         schemaName: SCENE_BEAT_SCHEMA_NAME,

@@ -6,7 +6,7 @@
  */
 import type { LoreBible } from '../lore/importer';
 
-export const PROMPT_VERSION = 'm2.3';
+export const PROMPT_VERSION = 'm2.4';
 
 export const BASE_INSTRUCTIONS = `You are the narrator of The Hollow Age, a single-player dark fantasy life simulation.
 Rules you must follow:
