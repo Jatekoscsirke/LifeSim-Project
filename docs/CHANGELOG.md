@@ -19,6 +19,15 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2b: earned knowledge and light novel voice
+
+### Changed
+- Knowledge is earned (D51): each scene has one hint topic that comes up in the story; you learn it only by going after it in a reply. No more random knowledge at the end of a scene.
+- Narrator voice v3 (D52): light novel style, first person, past tense, plain and light.
+
+### Tests
+- Hint picked at scene start and fits the scene; nothing learned without pursuing it; exactly the hint learned when pursued; default rewards never give knowledge.
+
 ## [Unreleased] — Milestone 2b: approved yearly options
 
 ### Lore

@@ -49,6 +49,7 @@ import {
   buildBeatPrompt,
   buildIntentPrompt,
   guessIntent,
+  hintText,
   modifierLabel,
   SCENE_BEAT_SCHEMA_NAME,
   SCENE_INTENT_SCHEMA_NAME,
@@ -406,6 +407,7 @@ export class GameService {
         setting: null,
         size: 'instant',
         twist: false,
+        hint: null,
         events: [],
       };
       const note = await this.narrateBeat(saveId, state, pick?.id ?? randomUUID(), facts, closed);
@@ -663,7 +665,7 @@ export class GameService {
           o?.name ?? optionId,
           tpl,
           this.lore.realms,
-          left ? `You walk away. ${facts}` : facts,
+          left ? `I walk away. ${facts}` : facts,
           done,
           earlier,
           impossible,
@@ -673,6 +675,7 @@ export class GameService {
               const k = content.rewards.knowledge.find((x) => x.id === id);
               return k ? [k.text] : [];
             }),
+            hint: view ? hintText(state, view, this.lore) : null,
           },
         ),
         schemaName: SCENE_BEAT_SCHEMA_NAME,

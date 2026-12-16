@@ -60,6 +60,7 @@ const STEADY = {
   traits: [] as string[],
   certain: false,
   aims: [] as never[],
+  pursuesHint: false,
 };
 let idn = 0;
 function fixedId(): string {

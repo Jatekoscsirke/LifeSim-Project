@@ -17,7 +17,14 @@ import {
   type YearContent,
   type YearOptionDef,
 } from '@hollow/shared';
-import { findOption, parseLeadOption, realizeReward, sceneSize, type RewardKind } from './rewards';
+import {
+  findOption,
+  parseLeadOption,
+  pickHint,
+  realizeReward,
+  sceneSize,
+  type RewardKind,
+} from './rewards';
 import { growPath, pathRank, realmHere, renownHere, socialIndex } from './yearcard';
 
 export function sceneSetup(content: YearContent, optionId: string) {
@@ -124,6 +131,7 @@ export function startScene(
     size,
     twist,
     events: [],
+    hint: pickHint(state, content, template.id, option.id, rng),
   };
 }
 
@@ -696,6 +704,7 @@ export function beatEvents(
   next: GameState,
   content: YearContent,
   aims: SceneIntent['aims'],
+  pursuesHint: boolean,
   step: number,
   rng: Rng,
   changes: AppliedChange[],
@@ -707,12 +716,25 @@ export function beatEvents(
   if (!setup) return [];
   const ctx = { template: setup.template.id, source: scene.optionId, big: scene.size === 'big' };
   const out: string[] = [];
-  for (const aim of [...new Set(aims ?? [])].slice(0, 2)) {
+  // Knowledge is only learned by going after the scene's hint (Dave): asking about some
+  // other topic gives nothing, and the hint is never handed over unasked.
+  const wants: SceneIntent['aims'] = [...new Set(aims ?? [])]
+    .filter((a) => a !== 'learn')
+    .slice(0, 2);
+  if (pursuesHint && scene.hint && !n.knowledge.includes(scene.hint)) wants.unshift('learn');
+  for (const aim of wants) {
     if (scene.events.length >= content.rewards.eventsPerScene) break;
     const kind: RewardKind | null =
       step >= 2 ? aim : aim === 'befriend' && step === 0 ? 'rival' : null;
     if (!kind) continue;
-    const line = realizeReward(next, content, kind, ctx, rng, changes);
+    const line = realizeReward(
+      next,
+      content,
+      kind,
+      aim === 'learn' ? { ...ctx, knowledgeId: scene.hint! } : ctx,
+      rng,
+      changes,
+    );
     if (line) {
       scene.events.push(line);
       out.push(line);

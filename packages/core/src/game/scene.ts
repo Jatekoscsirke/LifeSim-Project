@@ -86,6 +86,8 @@ export function guessIntent(text: string, allowed: string[], fallback: string): 
     note: possible ? '' : 'That is not possible here.',
     traits: [],
     aims: guessAims(t),
+    // Offline: a question is taken as following up whatever came up.
+    pursuesHint: possible && /\?|\b(ask|why|who|tell me|what happened)\b/.test(t),
     certain:
       possible &&
       /\b(let go|i (fall|drop|jump down|give up|sit down|lie down|surrender|yield|walk away)|on purpose)\b/.test(
@@ -151,6 +153,13 @@ export function modifierLabel(m: RollModifier, state: GameState, lore: LoreBible
   }
 }
 
+/** The scene's hint topic while the character hasn't learned it yet, or null. */
+export function hintText(state: GameState, scene: SceneState, lore: LoreBible): string | null {
+  const id = scene.hint;
+  if (!id || state.character.knowledge.includes(id)) return null;
+  return lore.yearContent.rewards.knowledge.find((k) => k.id === id)?.text ?? null;
+}
+
 /** The character sheet the AI reads a reply against (D44). Facts only; numbers stay with the engine. */
 function characterSheet(state: GameState, lore: LoreBible): string[] {
   const c = state.character;
@@ -197,6 +206,9 @@ export function buildIntentPrompt(
       : 'traits: return an empty list.',
     'certain: true only for a deliberate act fully in the character\'s control that nothing resists (letting go of a branch, jumping down, sitting down, giving up, surrendering). It then happens as written with no roll. Players declare actions, not outcomes: when a reply states an outcome ("I win", "I climb it easily", "I fall and hurt myself"), read it as an attempt at that aim with certain false, unless the act itself is the deliberate, certain kind. Never certain when someone or something resists.',
     `aims: what the reply is reaching for in the story, from this list only, at most two and usually none: ${STORY_AIMS.join(', ')} (befriend = wins someone over; find = looks for or takes something useful; discover = explores for a hidden place; learn = asks, reads or listens for knowledge; impress = shows off to be noticed). The game decides what they actually get.`,
+    hintText(state, scene, lore)
+      ? `pursuesHint: true only when this reply asks about, looks into or follows up this topic that came up in the scene: "${hintText(state, scene, lore)}". Otherwise false. Do not count a question about something else.`
+      : 'pursuesHint: false.',
     'note: one short line explaining the judgement, in plain words for the player.',
     ...characterSheet(state, lore),
     `Scene: ${optionName}. Beat ${scene.results.length + 1} of ${scene.plan.length}: ${beat.label}${beat.foe ? `, against ${beat.foe}` : ''}.`,
@@ -214,7 +226,7 @@ export function buildBeatPrompt(
   done: boolean,
   earlier: string[] = [],
   impossible: string | null = null,
-  extra: { sizes?: RewardFile['sizes']; knowledge?: string[] } = {},
+  extra: { sizes?: RewardFile['sizes']; knowledge?: string[]; hint?: string | null } = {},
 ): string {
   const c = state.character;
   // Length follows how much is happening (D46): a triumph or disaster, or a twist, earns more.
@@ -258,6 +270,9 @@ export function buildBeatPrompt(
       : '',
     impossible
       ? `The player tried something impossible here: "${impossible.slice(0, 200)}". No roll was made and nothing changes. In-world, show briefly why it cannot happen (such a thing does not exist here or is beyond them), then return to the same moment and stop on that same moment.`
+      : '',
+    extra.hint && !done
+      ? `A topic you may let come up naturally in this scene, as a remark, a rumour or a name dropped in passing, without explaining it or giving more than a hint: "${extra.hint}". The character learns more only if they go after it.`
       : '',
     extra.knowledge?.length
       ? `The character knows: ${extra.knowledge.map((k) => k.slice(0, 160)).join(' | ')}. Use it only when it fits.`

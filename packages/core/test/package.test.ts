@@ -25,6 +25,7 @@ const STEADY: Omit<SceneIntent, 'attribute'> = {
   note: '',
   certain: false,
   aims: [],
+  pursuesHint: false,
 };
 
 /** A fresh life at an age and place, with one option on its card. */
@@ -373,6 +374,40 @@ describe('scene package: rewards fit the scene (Dave)', () => {
         expect(st.character.knowledge).not.toContain('smith_trial');
       }
     }
+  });
+});
+
+describe('knowledge is earned: hints first (Dave)', () => {
+  it('gives each scene one fitting hint topic, picked at the start', () => {
+    const t = at(20, 'drill_with_the_watch');
+    const st = t.run(structuredClone(t.s), {
+      id: uid(),
+      kind: 'year_pick',
+      optionId: 'drill_with_the_watch',
+    }).state;
+    const sc = st.character.scene!;
+    const k = t.lore.yearContent.rewards.knowledge.find((x) => x.id === sc.hint);
+    expect(k, 'hint').toBeTruthy();
+    expect(k!.fits).toContain(sc.templateId);
+  });
+  it('learns nothing when the replies never go after the hint', () => {
+    const t = at(20, 'drill_with_the_watch');
+    let st = mighty(structuredClone(t.s));
+    st = t.run(st, { id: uid(), kind: 'year_pick', optionId: 'drill_with_the_watch' }).state;
+    while (st.character.scene) st = reply(t.run, st, { aims: ['learn'] }).state;
+    expect(st.character.knowledge).toEqual([]);
+  });
+  it('learns exactly the hint when a reply goes after it', () => {
+    const t = at(20, 'drill_with_the_watch');
+    let st = mighty(structuredClone(t.s));
+    st = t.run(st, { id: uid(), kind: 'year_pick', optionId: 'drill_with_the_watch' }).state;
+    const hint = st.character.scene!.hint!;
+    while (st.character.scene) st = reply(t.run, st, { pursuesHint: true }).state;
+    expect(st.character.knowledge).toEqual([hint]);
+  });
+  it('never gives knowledge as the default end-of-scene reward', () => {
+    const d = setup().lore.yearContent.rewards.defaultReward;
+    for (const kind of Object.values(d)) expect(kind).not.toBe('learn');
   });
 });
 
