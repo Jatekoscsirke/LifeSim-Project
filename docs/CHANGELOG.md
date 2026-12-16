@@ -27,6 +27,7 @@ Section types used in each release:
 - A life changed by the debug panel is marked "debug used" on the title screen and next to the age.
 
 ### Changed
+- CI keeps the Windows build artifact for 3 days instead of 30, to stay under the GitHub Actions storage quota (D64).
 - Debug actions are allowed in every build unless it is made with `HOLLOW_RELEASE=1` (before, only in development, so never in the playtest exe).
 - Age Up's new-year step and the year pick's scene start are shared functions now, used by the debug panel too. No change in play: all tests, replay and the snapshot are unchanged.
 
