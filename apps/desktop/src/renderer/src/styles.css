@@ -495,6 +495,16 @@ select:focus {
   gap: 10px;
   padding: 16px 20px;
   min-height: 0;
+  /* On small windows the story shrinks and scrolls; the scene bar, panels and
+     write box stay inside the column instead of sliding under the bottom bar. */
+  overflow: hidden;
+}
+.g-main > * {
+  flex-shrink: 0;
+}
+.g-main > .feed {
+  flex: 1 1 0;
+  min-height: 80px;
 }
 .feed {
   flex: 1;
@@ -513,6 +523,7 @@ select:focus {
 .msg.scene {
   font-size: 18px;
   color: #efe5d2;
+  white-space: pre-line;
 }
 .msg.action {
   color: var(--quiet);
@@ -826,4 +837,419 @@ body {
   line-height: 1;
   cursor: pointer;
   padding: 0 4px;
+}
+
+/* --- Year card (D31) ----------------------------------------------------- */
+.ribbon-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ribbon-row .ribbon {
+  flex: 1;
+}
+.year-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid var(--gold);
+  background: rgba(143, 28, 38, 0.35);
+  color: var(--text);
+  font-family: var(--display);
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  animation: yc-glow 2.4s ease-in-out infinite;
+}
+@keyframes yc-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 rgba(201, 180, 138, 0);
+  }
+  50% {
+    box-shadow: 0 0 14px rgba(201, 180, 138, 0.45);
+  }
+}
+.yc-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 4, 6, 0.72);
+  backdrop-filter: blur(2px);
+  animation: yc-fade 160ms ease-out;
+}
+@keyframes yc-fade {
+  from {
+    opacity: 0;
+  }
+}
+.yc {
+  width: min(980px, 92vw);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 22px 26px 18px;
+  background: linear-gradient(180deg, #17121a, #0c0a0d);
+  animation: yc-rise 200ms ease-out;
+}
+@keyframes yc-rise {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+.yc-head {
+  text-align: center;
+  margin-bottom: 16px;
+}
+.yc-head small {
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-size: 12px;
+}
+.yc-head h2 {
+  margin: 4px 0 2px;
+  font-family: var(--display);
+  font-size: 32px;
+  font-weight: 600;
+}
+.yc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.yc-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 150px;
+  padding: 14px 14px 12px;
+  text-align: left;
+  border: 1px solid var(--gold-dim);
+  background: linear-gradient(180deg, #1b161d, #110e12);
+  color: var(--text);
+  font-family: var(--body);
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+.yc-option:hover:not(:disabled),
+.yc-option:focus-visible {
+  /* No movement and no thicker border on hover: only the colour and a soft glow
+     change, so nothing shifts (playtest, Dave). */
+  border-color: var(--gold);
+  box-shadow: 0 0 14px rgba(201, 180, 138, 0.18);
+  outline: none;
+}
+.yc-option:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.yc-option.wild {
+  border-style: dashed;
+  background: linear-gradient(180deg, #1d1420, #120d14);
+}
+.yc-wild {
+  position: absolute;
+  top: -9px;
+  right: 10px;
+  padding: 1px 8px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: var(--crimson);
+  color: #f3e3c4;
+}
+.yc-name {
+  font-family: var(--display);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.yc-paths {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.yc-paths .chip {
+  padding: 0 7px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  border: 1px solid var(--gold-faint);
+  color: var(--gold);
+}
+.yc-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.yc-line.risk {
+  color: #e39a92;
+}
+.yc-bonus {
+  color: var(--good);
+  font-weight: 600;
+}
+.yc-why {
+  margin-top: auto;
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--quiet);
+}
+.yc-foot {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+.paths dt small {
+  font-size: 12px;
+}
+.standing {
+  margin-top: 8px;
+}
+.pick {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pick-facts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 2px 10px;
+  font-size: 13.5px;
+  color: var(--gold);
+  border-left: 2px solid var(--crimson);
+  background: rgba(143, 28, 38, 0.12);
+}
+
+/* Year scenes (D34): the player's replies, the beat bar and suggested replies. */
+.msg.player {
+  align-self: flex-end;
+  max-width: 78%;
+  margin-left: auto;
+  padding: 6px 12px;
+  border-right: 2px solid var(--crimson-bright);
+  background: rgba(143, 28, 38, 0.1);
+  font-style: italic;
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.msg.player .outcome {
+  font-style: normal;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--quiet);
+}
+.msg.player .outcome.triumph,
+.msg.player .outcome.success {
+  color: var(--good);
+}
+.msg.player .outcome.failure,
+.msg.player .outcome.disaster {
+  color: var(--crimson-bright);
+}
+.scene-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--gold-faint);
+  background: rgba(23, 20, 26, 0.85);
+}
+.scene-bar small {
+  color: var(--quiet);
+}
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.suggestion {
+  padding: 4px 10px;
+  border: 1px solid var(--gold-dim);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--body);
+  font-style: italic;
+  cursor: pointer;
+}
+.suggestion:hover:not(:disabled) {
+  border-color: var(--gold);
+  background: rgba(201, 180, 138, 0.08);
+}
+.write.live {
+  border-color: var(--gold);
+  box-shadow: 0 0 10px rgba(201, 180, 138, 0.2);
+}
+.write .icon-button:disabled {
+  opacity: 0.4;
+}
+.warn-box {
+  width: min(520px, 90vw);
+  padding: 22px 26px;
+  background: linear-gradient(180deg, #17121a, #0c0a0d);
+  text-align: center;
+}
+.warn-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+/* A tall panel scrolls inside itself so the write box below stays in view. */
+.g-main > .tab-panel {
+  flex-shrink: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Settings: one model per AI function (D30). */
+.ai-models {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.ai-model-row {
+  justify-content: space-between;
+}
+.ai-model-name {
+  display: flex;
+  flex-direction: column;
+}
+.ai-model-row select {
+  width: 400px;
+  flex: 0 0 400px;
+}
+
+/* A repeated action line shows once with a count. */
+.msg .times {
+  font-style: normal;
+  color: var(--gold);
+}
+
+/* Odds before you roll (D44) */
+.odds-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 1px solid var(--gold-dim);
+  background: linear-gradient(180deg, #19141b, #0f0c10);
+}
+.odds-head {
+  font-family: var(--display);
+  font-size: 1.1rem;
+  color: var(--gold);
+}
+.odds-text {
+  margin: 0;
+  font-style: italic;
+}
+.odds-note {
+  margin: 0;
+}
+.odds-mods {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 2px 18px;
+}
+.odds-mods li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px dotted var(--gold-faint);
+}
+.odds-mods li.plus b {
+  color: var(--good);
+}
+.odds-mods li.minus b {
+  color: var(--crimson-bright);
+}
+.odds-target {
+  margin: 0;
+}
+.odds-bar {
+  display: flex;
+  gap: 2px;
+  font-size: 0.8rem;
+}
+.odds-bar .chance {
+  padding: 2px 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: 1px solid var(--gold-faint);
+}
+.odds-bar .s0 {
+  background: rgba(192, 36, 47, 0.35);
+}
+.odds-bar .s1 {
+  background: rgba(143, 28, 38, 0.2);
+}
+.odds-bar .s2 {
+  background: rgba(157, 147, 132, 0.15);
+}
+.odds-bar .s3 {
+  background: rgba(141, 179, 138, 0.18);
+}
+.odds-bar .s4 {
+  background: rgba(201, 180, 138, 0.3);
+}
+.odds-actions {
+  display: flex;
+  gap: 10px;
+}
+.msg.player .mods {
+  display: block;
+  color: var(--quiet);
+  font-size: 0.78rem;
+}
+label.check {
+  gap: 8px;
+  align-items: flex-start;
+}
+.suggestions[hidden] {
+  display: none;
+}
+
+/* Scene package (D46): lead badge, year size, belongings. */
+.yc-lead {
+  background: #6b5a2a;
+}
+.yc-option.lead {
+  border-color: var(--gold);
+}
+.yc-size {
+  font-size: 12px;
+  font-style: italic;
+}
+.belongings {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+}
+.belongings li {
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(201, 162, 39, 0.15);
+}
+.belongings .chip {
+  margin: 0 6px;
 }

@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import { EffectSchema } from './effects';
 import { ActionIdSchema, IdSchema } from './ids';
+import { SceneIntentSchema } from './scenes';
 
 export const ActionRequestSchema = z.discriminatedUnion('kind', [
   z.object({ id: ActionIdSchema, kind: z.literal('age_up') }),
@@ -13,6 +14,17 @@ export const ActionRequestSchema = z.discriminatedUnion('kind', [
   z.object({ id: ActionIdSchema, kind: z.literal('train_stat'), stat: z.string().min(1) }),
   z.object({ id: ActionIdSchema, kind: z.literal('work') }),
   z.object({ id: ActionIdSchema, kind: z.literal('travel'), placeId: IdSchema }),
+  /** The free yearly pick from the year card (D31). Uses no months. */
+  z.object({ id: ActionIdSchema, kind: z.literal('year_pick'), optionId: z.string().min(1) }),
+  /** One reply in the year's scene, with the intent the AI read from it (D34). */
+  z.object({
+    id: ActionIdSchema,
+    kind: z.literal('scene_reply'),
+    text: z.string().max(600),
+    intent: SceneIntentSchema,
+  }),
+  /** Walk away from the year's scene; it ends with what was done so far. */
+  z.object({ id: ActionIdSchema, kind: z.literal('scene_leave') }),
   /** Development only: applies effects directly. Disabled in release builds. */
   z.object({
     id: ActionIdSchema,

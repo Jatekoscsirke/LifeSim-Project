@@ -6,12 +6,24 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { safeStorage } from 'electron';
-import { AI_PROVIDERS, type AiProviderName, type RealProviderName } from '@hollow/core';
+import {
+  AI_JOBS,
+  AI_PROVIDERS,
+  isListedModel,
+  type AiJob,
+  type AiProviderName,
+  type ModelChoice,
+  type RealProviderName,
+} from '@hollow/core';
 
 interface SettingsFile {
   aiMode: AiProviderName;
   /** base64 of each encrypted key */
   keys: Partial<Record<RealProviderName, string>>;
+  /** The player's model per AI function (D30). Missing = the service's cheapest model. */
+  models: Partial<Record<AiJob, ModelChoice>>;
+  /** Skip the odds card and roll at once (D44). The odds still show on the reply. */
+  rollAtOnce: boolean;
 }
 
 /** Development-only keys from a git-ignored .env; they win over stored keys. */
@@ -22,7 +34,7 @@ const ENV_KEYS: Record<RealProviderName, string> = {
 };
 
 function readFile(path: string): SettingsFile {
-  if (!existsSync(path)) return { aiMode: 'mock', keys: {} };
+  if (!existsSync(path)) return { aiMode: 'mock', keys: {}, models: {}, rollAtOnce: false };
   const raw = JSON.parse(readFileSync(path, 'utf8')) as Partial<SettingsFile> & {
     anthropicKey?: string;
   };
@@ -32,7 +44,11 @@ function readFile(path: string): SettingsFile {
   const aiMode = AI_PROVIDERS.includes(raw.aiMode as AiProviderName)
     ? (raw.aiMode as AiProviderName)
     : 'mock';
-  return { aiMode, keys };
+  const models: Partial<Record<AiJob, ModelChoice>> = {};
+  for (const [job, c] of Object.entries(raw.models ?? {}))
+    if (AI_JOBS.includes(job as AiJob) && c && isListedModel(c.provider, c.model))
+      models[job as AiJob] = c;
+  return { aiMode, keys, models, rollAtOnce: raw.rollAtOnce === true };
 }
 
 export class Settings {
@@ -54,6 +70,26 @@ export class Settings {
 
   set aiMode(mode: AiProviderName) {
     this.data.aiMode = mode;
+    this.save();
+  }
+
+  get rollAtOnce(): boolean {
+    return this.data.rollAtOnce;
+  }
+
+  set rollAtOnce(on: boolean) {
+    this.data.rollAtOnce = on;
+    this.save();
+  }
+
+  get models(): Partial<Record<AiJob, ModelChoice>> {
+    return { ...this.data.models };
+  }
+
+  /** Sets or clears (null) the model for one AI function. */
+  setModel(job: AiJob, choice: ModelChoice | null): void {
+    if (choice) this.data.models[job] = choice;
+    else delete this.data.models[job];
     this.save();
   }
 

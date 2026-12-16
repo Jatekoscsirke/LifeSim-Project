@@ -14,6 +14,8 @@ export interface NewLifeInput {
   realmId?: string;
   bloodlineId?: string;
   backgroundId?: string;
+  /** Head start from the background (D31): path ranks and social rank. */
+  start?: { paths?: Record<string, number>; socialRank?: string; arenaWins?: number };
   /** The generated world; the character starts in `homeId`. */
   world?: { places: Record<string, Place>; homeId: string };
 }
@@ -52,6 +54,28 @@ export function createInitialState(input: NewLifeInput, rules: Ruleset): GameSta
       birthplaceId: input.world?.homeId ?? null,
       birthYear: input.startYear,
       realmId: input.realmId ?? null,
+      paths: Object.fromEntries(
+        Object.entries(input.start?.paths ?? {}).map(([id, rank]) => [
+          id,
+          { rank, peak: rank, lastGrownAge: null },
+        ]),
+      ),
+      socialRank: input.start?.socialRank ?? 'commoner',
+      memberships: {},
+      renown: {},
+      repute: {},
+      yearCard: null,
+      yearPicks: [],
+      scene: null,
+      wounds: 0,
+      maxHealth: 100,
+      arenaWins: input.start?.arenaWins ?? 0,
+      hooks: [],
+      items: [],
+      knowledge: [],
+      discoveries: [],
+      leads: [],
+      leadsDone: [],
     },
     npcs: {},
     places: input.world?.places ?? {},

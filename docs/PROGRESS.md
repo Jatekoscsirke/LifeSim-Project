@@ -32,7 +32,8 @@ Source: handover v0.2, "Milestones and acceptance checks". Build in order. A mil
 | # | Milestone | Status | Started | Built | Owner playtest | Approved | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Setup | ✅ Approved | 2026-12-14 | 2026-12-14 | 2026-12-14 | 2026-12-14 | 63 unit tests, 9 end-to-end checks |
-| 2 | Life loop (text only) | ⬜ Not started | | | | | Needs starting region lore from owner; includes generated regional NPCs (D16) |
+| 2 | Life loop (text only) | 🟨 In progress | 2026-12-14 | | | | 2a approved; 2b (interface, year card) in progress |
+| 2.5 | NPCs and relationships | ⬜ Design for review | | | | | NPCs, family, relationships, NPC memory, living world, People tab (D37) |
 | 3 | Skills | ⬜ Not started | | | | | Needs schools of magic from owner |
 | 4 | Items and combat | ⬜ Not started | | | | | Needs one boss's lore from owner |
 | 5 | World pressure | ⬜ Not started | | | | | Needs world deadline and central mystery |
@@ -81,9 +82,8 @@ Goal: a 15–20 minute life that feels alive.
 | Monthly time budget (12 months, diminishing returns) | 🟩 | actions.test, e2e | |
 | Activities that cross into the next year | ⬜ | | |
 | Option dependency checks and refresh | 🟨 | m2.test | Age and time checks |
-| Scene closer (summary, facts, relationship changes, threads, importance) | ⬜ | | |
-| NPC records, relationships and NPC memories | ⬜ | | |
-| Generated regional NPCs from owner tables, seeded per run (D16, D17) | ⬜ | | 10 per region, engine only, traits with effects, can become key NPCs |
+| Scene closer (summary, facts, threads, importance) | ⬜ | | Relationship changes moved to Milestone 2.5 |
+| NPC records, relationships, NPC memories, generated regional NPCs | ➡️ | | Moved to Milestone 2.5 |
 | Place records (key and generated) | 🟩 | m2.test, life.test | Capitals from lore, settlements generated per run (D20) |
 | Event log (append-only) and layered summaries | ⬜ | | |
 | Open threads | ⬜ | | |
@@ -95,6 +95,27 @@ Goal: a 15–20 minute life that feels alive.
 | One starting region from the lore | ⬜ | | Owner lore needed |
 | Chat-style story feed UI with top bar, category buttons, Age up, option buttons | 🟨 | e2e | 2a: working screen. 2b step 1 built: Dave's mockup layout (crimson and gold, left menu, clean story centre, actions and travel in bottom-tab panels, character panel right, Age Up); awaiting Dave's playtest. Next step: the year card (plan first) |
 
+### 2b step 2: the year card (D31, D32)
+
+| Deliverable | Status | Tests | Notes |
+|---|---|---|---|
+| Year card after each Age Up: 5 best matches + 1 wildcard, one free pick | 🟨 | unit, e2e | Built; awaiting Dave's playtest |
+| Paths with growth, fading and rank bonuses; path weights (no classes) | 🟨 | unit | Mercenary-to-priest switch tested |
+| Standing: social rank, memberships, renown and name per realm | 🟨 | unit | Membership rank names are placeholders |
+| 40 options (batch 1) + 20 childhood options (batch 2) | 🟨 | lore check, unit, e2e | Both batches approved by Dave; a child at home now gets a full card from age 3 |
+| Background head starts | ⬜ | | Mapping of backgrounds to paths and social rank needs Dave |
+
+### Roadmap notes from Dave (not in the current step)
+
+| Note | Goes with | Details |
+|---|---|---|
+| Family situation at birth | Milestone 2.5b (Family) | Choose or roll how you were born and raised: with both parents, one parent, orphanage, raised by the temple and so on. Year-card options then check it, e.g. "Follow a parent at work", "Listen to bedtime stories", "Help at home", "Help in the kitchen" and "Tend the family animals" need a family; an orphan gets orphanage options instead. Backgrounds like Temple Orphan and War Orphan should set it. |
+| "Make a friend" and other people options | Milestone 2.5 (NPCs and relationships) | Revisit when relationships and NPCs exist, so the option creates or deepens a real relationship with a named NPC instead of only raising Charisma. Same for "Court someone". |
+| Village variety (first content batch after the year-card playtest) | Next content batch | Dave sees today's 60 options as a test set and wants many more. Faith wins 58% of simulated lives because villages only have a tavern, temple, wilds and road. Draft more village spots (a smithy and market tested: faith 41%) and more village options for craft, trade, warrior and wilds, for Dave to approve. |
+| World events | Later milestone (not built) | Dave, 2026-12-16: things happen in the world on their own (a war, a plague, a new ruler) and show up in the story and on the year card. |
+| Returning consequences | Later milestone (not built) | Dave, 2026-12-16: what you did years ago comes back (a rival you made, a debt, a favour owed, a crime someone saw). Builds on story hooks and leads. |
+| Rewards for path ranks | Step after the year-card playtest | Approved: some year-card options only appear past a certain rank in a path (rank-gated options). Not decided: capstone perks and titles. Dave's concern is that fixed per-path perks and titles don't fit custom hybrid builds. Idea to design then: titles and perks come from the blend of the character's top 2-3 weighted paths, built from parts, so 13 paths don't need 78 hand-written combinations. |
+
 ### Planned step: choose AI models per function (D30)
 
 Plan approved by Dave on 2026-12-15; not built yet. Its place in the order is still to be decided.
@@ -105,6 +126,28 @@ Plan approved by Dave on 2026-12-15; not built yet. Its place in the order is st
 | Each row: service dropdown (Claude, ChatGPT, DeepSeek, Mock) and model dropdown with price; only services with a key | ⬜ | | Listed models only, no typed names |
 | Defaults match today's presets; Reset to defaults; saved on the PC | ⬜ | | |
 | Cost display uses the chosen model's price; a model from the wrong service is refused | ⬜ | unit | |
+
+## Milestone 2.5 — NPCs and relationships
+
+Big and complex, so it has its own milestone (D37). Comes after Milestone 2 is merged. Full design for Dave's review: [Milestone 2.5: NPCs and relationships design](https://claude.ai/artifact/EMxBtVuj8Yp8TQtqhjpnpD). Nothing here is built until Dave approves the design. Each step follows D29: plan, content to Dave, build and test in one PR, Windows build and playtest, approval.
+
+**Core rule:** NPCs are engine records, relationship numbers and memories are owned by the engine, and the AI only writes the words. The AI can propose relationship changes inside a scene's rule sheet, the same way scene rewards work (D34).
+
+| Step | Deliverable | Status | Tests | Notes |
+| --- | --- | --- | --- | --- |
+| 2.5a NPC records | Key NPCs (hand-written, 5–10 per region), generated NPCs (10 per region, engine-rolled from owner tables, seeded, no AI call), passing NPCs from scenes; one record shape for all | ⬜ | | D16, D17. Record: name, age, sex, home, occupation, social rank, ten attributes, 5 traits with effects, bloodline, paths, memberships, alive, backstory |
+| 2.5a Rising to matter | Importance score; above a threshold a generated or passing NPC becomes a key NPC (backstory, goal, secret written once and stored) | ⬜ | | A village kid can become your lifelong rival |
+| 2.5b Family | Family situation at birth (chosen or rolled): both parents, one parent, kin, temple ward, orphanage, street child; parents and siblings as NPC records; background limits the situation; family options check it | ⬜ | | Placeholder situations; table and odds from owner |
+| 2.5c Relationships | Affection and trust (−100 to +100), labels (friend, rival, enemy, mentor, lover, spouse, sworn, betrayed), changes capped per scene, traits shift changes, drift to neutral 2 a year | ⬜ | | Relationships feed the year card like standing does |
+| 2.5c Unlocks | Mentor boosts study, rival adds arena bouts, noble friend opens court options, enemies trigger scenes against you, spouse and children unlock family options | ⬜ | | Romance and marriage rules in a later content batch |
+| 2.5d NPC memory | Per-NPC memories of you (year, event, feeling, weight); top 5 go into the prompt; small ones fade, heavy ones never do; NPCs only know what they saw | ⬜ | | Guards against the AI forgetting or inventing history |
+| 2.5e Living world | Yearly tick for known and key NPCs: age, grow, marry, have children, move, fall ill, die, rise; NPC-to-NPC relationships; events that touch you become story lines | ⬜ | | No AI call; other regions ticked on arrival |
+| 2.5f Hooks | People met in year scenes become NPC records; people options name real NPCs; new options from relationships (train with mentor, settle a score, visit your mother) | ⬜ | | Picks up the roadmap notes above |
+| 2.5f People tab | Bottom-bar tab: family, friends, rivals, others; affection and trust bars, labels, last memory; NPC card with portrait slot | ⬜ | | |
+
+**Risks:** the AI drifting from the records (a dead NPC returning, a forgotten betrayal), guarded by engine-owned records and tests; prompt size as you meet more people, guarded by only putting NPCs in the scene into the prompt.
+
+**Open questions for Dave:** two numbers (affection and trust) or one score; family chosen, rolled or both; NPCs dying without you involved; who writes key NPCs per region; romance and marriage here or in Milestone 5.
 
 ## Milestone 3 — Skills
 

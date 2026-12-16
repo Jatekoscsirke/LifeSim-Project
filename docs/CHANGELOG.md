@@ -19,6 +19,58 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2b: The year (finishing pass for the year card)
+
+### Added
+- Rewards fit the scene (D48): knowledge and discoveries come only from scenes they belong to, and a lead's scenes teach about that lead. At most 2 leads are open; a new one makes the oldest fade.
+- Scene sizes (D46): instant years play themselves in a few lines with no reply; quiet years are one moment; normal years 2-3; big years 3-5. The year card says which. A quiet year can turn into a real scene with a twist.
+- Rewards that follow what you did (D46): most stat gains go to the attributes you actually used, a good normal or big scene always gives one real thing, and what your replies reach for (making a friend, looking for something, exploring, asking, showing off) can turn into a person, a find, a discovery, knowledge or renown.
+- Leads (D46): light quests opened by finds, discoveries and knowledge, offered as a Follow-up on later year cards. Each step is a big scene; the last one pays off. Untouched leads fade after 5 years.
+- Momentum (D46): a triumph gives +2 to the next roll in the scene, a disaster -2.
+- Inventory & Discoveries view (bottom Inventory tab): what you carry, your leads, places found and knowledge. Gear adds +1 to fitting rolls (rare +2) and shows on the odds card (D47).
+- Odds before you roll (D44): the AI reads your reply against your whole character sheet and picks which of your traits (background, bloodline, memberships, standing) honestly apply, but only from a list the engine offers. The engine sets every number from a modifier table in `lore/year-scenes.yaml` and shows a Your odds card with each modifier, the target and the five chances. Roll rolls; Rethink puts your words back with nothing spent. Suggested replies show free offline odds on hover. Settings has "Always roll at once". Each reply lists the modifiers it was rolled with.
+- The narrator's voice (`lore/narrator.txt`, v2, approved): dark fantasy anime feel.
+
+### Changed
+- The narrator's judgement of a plan is now a visible -3 / 0 / +3 on the roll instead of a hidden one-step shift.
+- Wounds (-1 each) and health below half (-2) now count against physical attributes.
+- Scene_reply results store their modifiers (`mods`); older saves load with none.
+
+- Year scenes (D34, D36): the year's pick plays out as a short scene of 3 to 5 beats. You answer each beat in your own words or with a suggestion; the AI reads your intent, the engine rolls, and the AI narrates. Rule sheets cap what one scene can give or take. "Walk away" ends a scene early.
+- The arena: tiers Pit (3 bouts), Sand (4), Blood and Crown (5), with purses per win. Hunts pick their quarry by place and age.
+- Lasting wounds from age 12, on a disaster only: -5 max health each.
+- People met in scenes are stored as story hooks for Milestone 2.5 (dormant data until you seek them out, D39).
+- Age Up warns you when this year's card or scene isn't finished.
+- Background head starts (D40): every background starts with its approved path ranks and social rank. Arena Raised also starts with 3 arena wins.
+- Settings > AI models: choose the model for each part of the game (yearly story, scene narration, reading your replies, summaries, character from a description, skill creation, big moments), with prices shown. Default is the cheapest model of the chosen service (D30, D41).
+- Balance simulation: `pnpm balance [lives] [maxAge] [arena|random]` plays whole lives and prints a report.
+
+### Changed
+- Balance pass (Dave approved fixes 1 to 4 and 6): path rank adds half its value to rolls; targets rise +1 every 5 years of age; fresh-start doubling only below rank 2; success and triumph grow paths x1.1 and x1.3; caps grow by 20% of the attribute; path weight per rank 0.05; repeating a main path costs -3 per recent pick; big options rest 2 to 5 years after you pick them; paid scenes, arena purses and hunt bounties pay about 25% more.
+- Scenes read like an interactive book: 2-4 paragraphs per beat with named people and dialogue, continuing the story instead of restarting it, and never ending with "What do you do?". The narrator's voice is in lore/narrator.txt for Dave to edit (D43).
+- Impossible replies (phones, rocket launchers, flying to the moon) are refused in the story, with no roll and no beat used up.
+- Repeated action lines show once with a count (×3).
+- Each scene reply shows what it was read as (the attribute tested and how bold), next to the outcome and roll, so you can see your words matter.
+- No recap of last year when a new year starts: after birth, a year begins straight with the year card (D41).
+- The AI no longer restates the year, age, health, gold, place or last year's results that the screen already shows (D41).
+- Small windows: the story scrolls and the scene controls, panels and write box stay visible above the bottom bar.
+- A failed scene pays nothing and gives only small gains.
+- Year card options no longer move or thicken their border on hover.
+- Gold, name and renown losses and failed tests from option risks are now real.
+
+### Tests
+- Scene tests (19), rest years and head starts; the end-to-end test plays scenes and checks the Age Up warnings.
+
+## [Unreleased] — Milestone 2b: The year (step 2, the year card)
+
+### Added
+- The year card: after each Age Up, a card with 6 options for the year (the 5 that best match the character plus 1 wildcard, "A different road"). One free pick per year; it uses none of the 12 months. "Decide later" closes the card and a glowing button reopens it.
+- Paths: 13 paths (Faith, Warrior, Mercenary, Scholar, Arcane, Craft, Trade, Wilds, Healer, Shadow, Court, Wanderer, Hearth) with ranks 0 to 10. Picks grow them (+2 while below rank 3), unused paths fade 1 rank every 3 years from age 12, never below half their peak. Each rank gives +10% gains and -5% risk.
+- No classes: a weight per path is read from the whole character and drives the matching (D32).
+- Standing: social rank (Outcast to Royal), memberships (Army, Clergy, Guild, Academy, Court, Underworld) and renown and name per realm. Options can need or suit them.
+- 40 options from Dave's approved first batch and 20 childhood options (ages 3 to 13, batch 2), in lore/year-options/, with every tuning number in lore/year-card.yaml.
+- Character panel: Paths & Standing section.
+
 ## [Unreleased] — Milestone 2b: The year (step 1, new interface)
 
 ### Changed
@@ -118,6 +170,8 @@ Section types used in each release:
 -
 
 ### Fixed
+- Training no longer fails almost every time when repeated in the same year: gains were rounded down to 0. Training now works about 80% of the time (D49).
+- The arena no longer draws the same opponent twice in a row, so every bout is a new fighter (Dave's playtest).
 -
 
 ### Removed

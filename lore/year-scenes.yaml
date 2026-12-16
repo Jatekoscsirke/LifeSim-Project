@@ -1,0 +1,286 @@
+# Year scenes (D34, D36): approved by Dave 2026-12-15.
+# A year-card pick starts one of these scenes. The player answers each beat in
+# their own words; the AI reads the intent, the engine rolls and applies the
+# rule sheet. Every name and number here is Dave's to decide (D18).
+# "Wisdom" in the design doc maps to the Intuition attribute.
+# Suggested replies are placeholders used only when the AI is unavailable.
+# Fights (fight: true) are one check until Milestone 4 combat replaces them (D35).
+
+templates:
+  - id: contest
+    name: Contest
+    beats:
+      - { label: Size up the opponent, attributes: [perception, intuition] }
+      - { label: The bout, attributes: [strength, agility, endurance], fight: true }
+      - { label: The final, attributes: [strength, agility, willpower], fight: true, difficulty: 2 }
+    caps: { stats: 4, gold: 75, renown: 3, name: 2, healthPct: 40, goldLoss: 0, nameLoss: 2 }
+    roles: [rival, trainer, patron]
+    suggestions: [Go in hard and fast, Wait for an opening, Fight carefully and keep my guard up]
+  - id: hunt
+    name: Hunt
+    beats:
+      - { label: Pick the trail, attributes: [perception, intuition] }
+      - { label: Track the quarry, attributes: [perception, endurance] }
+      - {
+          label: The encounter,
+          attributes: [agility, strength, dexterity],
+          fight: true,
+          difficulty: 1,
+        }
+      - { label: Bring it home, attributes: [endurance, strength] }
+    caps: { stats: 3, gold: 50, renown: 2, name: 1, healthPct: 35, goldLoss: 10, nameLoss: 1 }
+    roles: [fellow hunter, ranger, the quarry's owner]
+    suggestions: [Move fast and press on, Stay downwind and watch, Set a trap and wait]
+  - id: study
+    name: Study
+    beats:
+      - { label: The lesson, attributes: [intellect, willpower] }
+      - { label: A hard problem, attributes: [intellect, intuition], difficulty: 1 }
+      - { label: The test, attributes: [intellect, willpower], difficulty: 2 }
+    caps: { stats: 4, gold: 0, renown: 1, name: 2, healthPct: 0, goldLoss: 0, nameLoss: 2 }
+    roles: [teacher, rival student, librarian]
+    suggestions:
+      [Ask the teacher straight out, Work it through alone at night, Find someone who already knows]
+  - id: work
+    name: Work
+    beats:
+      - { label: The job, attributes: [endurance, dexterity] }
+      - { label: A problem on the job, attributes: [intellect, charisma, dexterity], difficulty: 1 }
+      - { label: Payday, attributes: [charisma, intuition] }
+    caps: { stats: 3, gold: 70, renown: 1, name: 2, healthPct: 15, goldLoss: 30, nameLoss: 2 }
+    roles: [master, coworker, customer]
+    suggestions: [Work harder than anyone, Find a smarter way to do it, Keep my head down]
+  - id: service
+    name: Service
+    beats:
+      - { label: Take up the duty, attributes: [willpower, endurance] }
+      - { label: A test of loyalty, attributes: [willpower, intuition] }
+      - { label: A crisis, attributes: [strength, willpower, charisma], fight: true, difficulty: 2 }
+      - { label: Recognition, attributes: [charisma, intuition] }
+    caps: { stats: 3, gold: 40, renown: 2, name: 3, healthPct: 30, goldLoss: 0, nameLoss: 4 }
+    roles: [commander, comrade, someone you protected]
+    suggestions: [Step forward first, Do exactly what I'm told, Look out for the others]
+  - id: journey
+    name: Journey
+    beats:
+      - { label: Set out, attributes: [intuition, intellect] }
+      - { label: The road, attributes: [endurance, perception], difficulty: 1 }
+      - {
+          label: Trouble on the road,
+          attributes: [perception, agility, charisma],
+          fight: true,
+          difficulty: 1,
+        }
+      - { label: Arrival, attributes: [charisma, intuition] }
+    caps: { stats: 3, gold: 20, renown: 2, name: 2, healthPct: 35, goldLoss: 40, nameLoss: 1 }
+    roles: [traveler, guide, stranger with a secret]
+    suggestions: [Take the fast road, Take the safe road, Ask the locals for the way]
+  - id: social
+    name: Social
+    beats:
+      - { label: Arrive, attributes: [charisma, perception] }
+      - { label: Make an impression, attributes: [charisma, intellect], difficulty: 1 }
+      - { label: A turn, attributes: [intuition, charisma, willpower], difficulty: 2 }
+    caps: { stats: 2, gold: 20, renown: 2, name: 4, healthPct: 0, goldLoss: 20, nameLoss: 5 }
+    roles: [noble, suitor, schemer]
+    suggestions: [Be bold and charming, Listen more than I talk, Stay close to someone important]
+  - id: shadow
+    name: Shadow
+    beats:
+      - { label: Case it, attributes: [perception, intuition] }
+      - { label: The act, attributes: [dexterity, agility], difficulty: 1 }
+      - { label: Get away clean, attributes: [agility, charisma, perception], difficulty: 1 }
+    caps: { stats: 3, gold: 85, renown: 1, name: 0, healthPct: 40, goldLoss: 50, nameLoss: 5 }
+    roles: [fence, informant, watchman who owes you]
+    suggestions: [Go for the biggest prize, Take only what's easy, Wait for the perfect moment]
+  - id: quiet
+    name: Quiet
+    beats:
+      - { label: A moment, attributes: [intuition, perception] }
+      - { label: Something you notice, attributes: [intuition, willpower, intellect] }
+    caps: { stats: 2, gold: 5, renown: 0, name: 1, healthPct: 10, goldLoss: 0, nameLoss: 0 }
+    roles: [friend, neighbor, old storyteller]
+    suggestions: [Look closer, Ask someone about it, Just enjoy it]
+
+# Every year-card option: its template and path impact (D36).
+options:
+  # Childhood
+  play_in_the_fields: { template: quiet, impact: trivial }
+  follow_a_parent: { template: work, impact: light, size: instant }
+  bedtime_stories: { template: quiet, impact: trivial }
+  chase_animals: { template: quiet, impact: trivial }
+  shrine_candles: { template: quiet, impact: trivial }
+  make_a_friend: { template: social, impact: trivial, size: quiet }
+  climb_everything: { template: quiet, impact: trivial, size: quiet }
+  watch_the_grownups: { template: shadow, impact: trivial, size: quiet }
+  help_at_home: { template: work, impact: light, size: instant }
+  wander_past_the_edge: { template: journey, impact: light }
+  stick_swords: { template: contest, impact: trivial, size: quiet }
+  help_in_the_kitchen: { template: work, impact: trivial }
+  learn_your_letters: { template: study, impact: light }
+  follow_the_priest: { template: service, impact: light }
+  travelers_tales: { template: social, impact: trivial }
+  street_children: { template: shadow, impact: light }
+  gather_herbs: { template: hunt, impact: light }
+  watch_the_smith: { template: quiet, impact: trivial }
+  trade_trinkets: { template: social, impact: trivial }
+  temple_choir: { template: service, impact: light }
+  stare_at_the_stars: { template: quiet, impact: trivial }
+  steal_sweets: { template: shadow, impact: trivial, size: quiet }
+  tend_the_animals: { template: work, impact: light, size: instant }
+  spar_with_older_children: { template: contest, impact: light }
+  run_errands: { template: work, impact: light, size: instant }
+  hedge_witch_charm: { template: study, impact: light }
+  # Youth and adult
+  hunt_and_forage: { template: hunt, impact: normal }
+  apprentice_smithy: { template: work, impact: normal }
+  work_for_wages: { template: work, impact: light }
+  temples_counsel: { template: quiet, impact: light }
+  market_stall: { template: work, impact: normal }
+  serve_at_the_temple: { template: service, impact: normal }
+  pick_pockets: { template: shadow, impact: normal }
+  drill_with_the_watch: { template: service, impact: normal }
+  study_at_the_academy: { template: study, impact: serious }
+  copy_texts: { template: study, impact: normal }
+  tend_the_sick: { template: service, impact: normal }
+  seek_rumors: { template: shadow, impact: light }
+  tavern_brawl: { template: contest, impact: light, size: normal }
+  hedge_witch: { template: study, impact: normal }
+  travel_the_realm: { template: journey, impact: normal }
+  sell_charms: { template: work, impact: light }
+  mercenary_contract: { template: service, impact: serious }
+  enter_the_arena: { template: contest, impact: normal, size: big }
+  pilgrimage: { template: journey, impact: serious }
+  guard_the_temple: { template: service, impact: normal }
+  noble_feast: { template: social, impact: light }
+  court_someone: { template: social, impact: normal }
+  enlist: { template: service, impact: serious }
+  hunt_a_bounty: { template: hunt, impact: normal, size: big }
+  take_holy_orders: { template: service, impact: defining }
+  battle_mage: { template: service, impact: serious }
+  ward_the_camp: { template: service, impact: normal }
+  swear_to_a_lord: { template: service, impact: defining }
+  hunt_gods_enemies: { template: hunt, impact: serious }
+  lead_a_patrol: { template: journey, impact: serious }
+  host_a_salon: { template: social, impact: normal }
+  petition_the_court: { template: social, impact: serious }
+  fund_a_laboratory: { template: study, impact: serious }
+  run_the_den: { template: shadow, impact: defining }
+
+# The arena (D36): 3 bouts at Pit, 4 at Sand, 5 from Blood. Placeholders.
+arena:
+  optionIds: [enter_the_arena]
+  tiers:
+    - id: pit
+      name: The Pit
+      minWins: 0
+      minRenown: 0
+      bouts: 3
+      purse: 8
+      difficulty: 0
+      opponents:
+        [a farmhand with a club, a drunk sellsword, a starving deserter, a fellow first-timer]
+    - id: sand
+      name: The Sand
+      minWins: 3
+      minRenown: 0
+      bouts: 4
+      purse: 20
+      difficulty: 4
+      opponents:
+        [a trained gladiator, a net-and-trident fighter, a veteran pit brawler, a hound handler]
+    - id: blood
+      name: The Blood
+      minWins: 10
+      minRenown: 10
+      bouts: 5
+      purse: 50
+      difficulty: 8
+      opponents: [a town champion, an armored knight-errant, a beast from the wilds]
+    - id: crown
+      name: The Crown
+      minWins: 25
+      minRenown: 30
+      bouts: 5
+      purse: 150
+      difficulty: 12
+      opponents: [a capital champion, a known duelist, a creature from a dungeon]
+
+# Hunt quarry. Placeholders.
+hunt:
+  optionIds: [hunt_and_forage, hunt_a_bounty, hunt_gods_enemies]
+  quarry:
+    - {
+        id: hares,
+        name: hares and birds,
+        where: [village, hamlet, town, other],
+        danger: 0,
+        gold: 4,
+      }
+    - { id: deer, name: a deer, where: [village, hamlet, other], danger: 1, gold: 12 }
+    - {
+        id: boar,
+        name: a wild boar,
+        where: [village, hamlet, other],
+        danger: 3,
+        minAge: 14,
+        gold: 25,
+      }
+    - {
+        id: wolves,
+        name: a wolf pack,
+        where: [hamlet, other],
+        danger: 5,
+        minAge: 16,
+        gold: 40,
+        renown: 1,
+      }
+    - {
+        id: outlaw,
+        name: an outlaw with a bounty,
+        where: [town, capital, village],
+        danger: 5,
+        minAge: 18,
+        gold: 50,
+        renown: 2,
+      }
+    - {
+        id: corrupted,
+        name: a corrupted beast,
+        where: [other, hamlet],
+        danger: 8,
+        minAge: 20,
+        gold: 100,
+        renown: 3,
+      }
+
+tuning:
+  baseDifficulty: 10
+  rankRollShare: 0.5 # balance fix 2: half the path rank is added to rolls
+  ageEveryYears: 5 # balance fix 2: targets +1 every 5 years of age
+  ageMaxBonus: 10
+  childEase: 3
+  childAgeBelow: 12
+  childPenaltyShare: 0.5
+  capShareOfAttribute: 0.2 # balance fix 4
+  goldPerSocialStep: 1
+  goldPerRank: 0.2
+  repPerRank: 1
+  margins: { disaster: -8, success: 4, triumph: 10 }
+  gainShare: [0, 0.15, 1, 1.25, 1.5] # a failure teaches only a little (playtest, D43)
+  impactShare: [0.5, 0.75, 1, 1.1, 1.3] # balance fix 3
+  freshStartBelow: 2 # balance fix 3
+  woundFromAge: 12
+  woundMaxHealthPct: 5
+  minMaxHealth: 50
+  legendaryChance: 0.01
+  personChance: 0.5
+  # Odds before you roll (D44, Dave's numbers "right for now"). Added to d20 + attribute bonus.
+  modifiers:
+    background: 2 # background that fits the reply
+    bloodline: 2 # bloodline that fits
+    standing: 2 # membership or social standing that fits
+    judgement: 3 # narrator's judgement of the plan: -3, 0 or +3
+    woundPhysical: -1 # per lasting wound, physical attributes only
+    lowHealthPhysical: -2 # health below half, physical attributes only
+    physicalAttributes: [strength, agility, dexterity, endurance]

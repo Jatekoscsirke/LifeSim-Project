@@ -4,8 +4,11 @@
  * AI response is validated before it can become a record.
  */
 import { z } from 'zod';
+import { SceneStateSchema, StoryHookSchema } from './scenes';
+import { CarriedItemSchema, OpenLeadSchema } from './rewards';
 import { ConditionInstanceSchema, ConditionSchema, EffectSchema } from './effects';
 import { ActionIdSchema, IdSchema } from './ids';
+import { PathProgressSchema, YearCardStateSchema, YearPickSchema } from './yearcard';
 
 /** Bumped whenever a record shape changes; each change ships with a migration. */
 export const SAVE_SCHEMA_VERSION = 1;
@@ -62,6 +65,38 @@ export const CharacterSchema = BeingCoreSchema.extend({
   birthYear: z.number().int(),
   /** The realm the player chose at the start (D19). */
   realmId: IdSchema.nullable().default(null),
+  // --- Year card (D31, D32). Defaults keep older saves loading. ---
+  /** Path progress by path id. */
+  paths: z.record(z.string(), PathProgressSchema).default({}),
+  socialRank: z.string().default('commoner'),
+  /** Membership id -> membership rank (1 = lowest). */
+  memberships: z.record(z.string(), z.number().int().min(1)).default({}),
+  /** Per realm id: how well known (0-100) and what people say (-100 infamous to 100 honored). */
+  renown: z.record(z.string(), z.number().int()).default({}),
+  repute: z.record(z.string(), z.number().int()).default({}),
+  /** This year's card, or null when there is none. */
+  yearCard: YearCardStateSchema.nullable().default(null),
+  /** Past year-card picks, oldest first. */
+  yearPicks: z.array(YearPickSchema).default([]),
+  // --- Year scenes (D34, D36). ---
+  /** The scene this year's pick started, while it is being played. */
+  scene: SceneStateSchema.nullable().default(null),
+  /** Lasting wounds: each lowers max health (D36). */
+  wounds: z.number().int().min(0).default(0),
+  maxHealth: z.number().int().min(1).max(100).default(100),
+  arenaWins: z.number().int().min(0).default(0),
+  /** People met and legendary turns, kept for Milestone 2.5. */
+  hooks: z.array(StoryHookSchema).default([]),
+  // --- Scene package (D46). Defaults keep older saves loading. ---
+  /** What the character carries. Equipping and item effects arrive in Milestone 3. */
+  items: z.array(CarriedItemSchema).default([]),
+  /** Knowledge and discovery ids the character has. */
+  knowledge: z.array(z.string()).default([]),
+  discoveries: z.array(z.string()).default([]),
+  /** Light quests to follow up on later years' cards. */
+  leads: z.array(OpenLeadSchema).default([]),
+  /** Lead ids finished or faded, so they don't come back. */
+  leadsDone: z.array(z.string()).default([]),
 });
 export type Character = z.infer<typeof CharacterSchema>;
 

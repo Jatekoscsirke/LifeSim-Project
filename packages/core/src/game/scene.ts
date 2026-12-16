@@ -1,0 +1,290 @@
+/**
+ * Year scenes, the AI side (D34): reading intent from the player's words and
+ * narrating each beat. The engine decides every number; these prompts only
+ * ask for structured intent and for prose that follows the engine's facts.
+ */
+import { z } from 'zod';
+import {
+  OUTCOME_STEPS,
+  STORY_AIMS,
+  type RewardFile,
+  type GameState,
+  type Realm,
+  type SceneIntent,
+  type StoryAim,
+  type SceneState,
+  type SceneTemplate,
+} from '@hollow/shared';
+import { traitCandidates, type RollModifier } from '@hollow/engine';
+import type { MockProvider } from '../ai/mock';
+import type { LoreBible } from '../lore/importer';
+
+export const SCENE_INTENT_SCHEMA_NAME = 'scene_intent';
+export const SCENE_BEAT_SCHEMA_NAME = 'scene_beat';
+
+export const SceneNarrationSchema = z.object({
+  narration: z.string().min(1).max(3000),
+  /** 2-3 short replies the player could give next (empty when the scene is over). */
+  suggestions: z.array(z.string().min(1).max(80)).max(3),
+});
+export type SceneNarration = z.infer<typeof SceneNarrationSchema>;
+
+/** Keyword reading of a reply: the offline fallback and the mock's answer. Deterministic. */
+/** Offline reading of what a reply aims at (D46). The AI does this properly online. */
+function guessAims(t: string): StoryAim[] {
+  const out: StoryAim[] = [];
+  if (/\b(befriend|make friends?|talk to|get to know|help (him|her|them))\b/.test(t))
+    out.push('befriend');
+  if (/\b(search|look for|loot|dig|rummage|find)\b/.test(t)) out.push('find');
+  if (/\b(explore|wander|scout|map|follow the path|go further)\b/.test(t)) out.push('discover');
+  if (/\b(ask|listen|study|read|learn|eavesdrop|question)\b/.test(t)) out.push('learn');
+  if (/\b(show off|impress|perform|win them over|make a name)\b/.test(t)) out.push('impress');
+  return out.slice(0, 2);
+}
+
+export function guessIntent(text: string, allowed: string[], fallback: string): SceneIntent {
+  const t = text.toLowerCase();
+  const words: [RegExp, string][] = [
+    [/\b(strike|hit|punch|smash|wrestle|lift|shove|grapple|overpower)/, 'strength'],
+    [/\b(dodge|duck|leap|roll|run|sprint|climb|quick|fast|weave)/, 'agility'],
+    [/\b(steal|pick|sleight|aim|shoot|throw|craft|fix|knot|lock)/, 'dexterity'],
+    [/\b(endure|hold on|keep going|push through|last|outlast|stamina|carry)/, 'endurance'],
+    [/\b(watch|look|listen|search|track|spot|scan|notice|observe)/, 'perception'],
+    [/\b(think|study|plan|read|reason|figure|learn|calculate|recall)/, 'intellect'],
+    [/\b(talk|charm|persuade|convince|bargain|joke|smile|flatter|lead|rally)/, 'charisma'],
+    [/\b(pray|focus|resist|refuse|steel|calm|meditate|stand firm)/, 'willpower'],
+    [/\b(sense|feel|trust my gut|instinct|read (him|her|them)|guess|wonder)/, 'intuition'],
+  ];
+  let attribute = fallback;
+  for (const [re, key] of words)
+    if (re.test(t) && allowed.includes(key)) {
+      attribute = key;
+      break;
+    }
+  if (attribute === fallback)
+    for (const [re, key] of words)
+      if (re.test(t)) {
+        attribute = key;
+        break;
+      }
+  const boldness: SceneIntent['boldness'] =
+    /\b(charge|all in|hard|reckless|bold|everything|biggest|go for)/.test(t)
+      ? 'bold'
+      : /\b(careful|carefully|cautious|safe|slow|guard|wait|patient)/.test(t)
+        ? 'cautious'
+        : 'steady';
+  const possible =
+    !/\b(fly|teleport|kill everyone|become (a )?god|summon a dragon|blow up|moon|planet)/.test(t) &&
+    !/\b(i?phone|camera|selfie|gun|pistol|rifle|rocket|launcher|grenade|car|laptop|internet|computer|drone)s?\b/.test(
+      t,
+    );
+  return {
+    attribute,
+    boldness,
+    possible,
+    shift: 0,
+    note: possible ? '' : 'That is not possible here.',
+    traits: [],
+    aims: guessAims(t),
+    certain:
+      possible &&
+      /\b(let go|i (fall|drop|jump down|give up|sit down|lie down|surrender|yield|walk away)|on purpose)\b/.test(
+        t,
+      ),
+  };
+}
+
+function place(state: GameState, realms: Realm[]): string {
+  const c = state.character;
+  const p = c.locationId ? state.places[c.locationId] : undefined;
+  const realm = realms.find((r) => r.id === (p?.regionId ?? c.realmId));
+  return p ? `${p.name} (${p.kind})${realm ? `, ${realm.name}, patron god ${realm.god}` : ''}` : '';
+}
+
+/** What a trait key means, in words, for the AI and the odds card. */
+export function traitLabel(key: string, lore: LoreBible): string {
+  const [kind, id] = key.split(':') as [string, string | undefined];
+  const yc = lore.yearContent.file;
+  switch (kind) {
+    case 'background': {
+      const b = lore.backgrounds.backgrounds.find((x) => x.id === id);
+      return b ? `${b.name} (background)` : 'Background';
+    }
+    case 'bloodline': {
+      const b = lore.bloodlines.bloodlines.find((x) => x.id === id);
+      return b ? `${b.name} (bloodline)` : 'Bloodline';
+    }
+    case 'membership':
+      return yc.memberships.find((x) => x.id === id)?.name ?? 'Membership';
+    case 'standing':
+      return `${yc.socialRanks.find((x) => x.id === id)?.name ?? id} (standing)`;
+    default:
+      return key;
+  }
+}
+
+/** The odds card's line for one modifier. */
+export function modifierLabel(m: RollModifier, state: GameState, lore: LoreBible): string {
+  const [kind, id] = m.key.split(':') as [string, string | undefined];
+  const c = state.character;
+  switch (kind) {
+    case 'attribute': {
+      const name = lore.rules.stats.find((s) => s.key === id)?.name ?? id ?? '';
+      return `${name} ${(c.stats[id ?? ''] ?? 0).toLocaleString('en-US')}`;
+    }
+    case 'path': {
+      const name = lore.yearContent.file.paths.find((x) => x.id === id)?.name ?? id ?? '';
+      return `${name} rank ${c.paths[id ?? '']?.rank ?? 0}`;
+    }
+    case 'judgement':
+      return "Narrator's judgement of the plan";
+    case 'wounds':
+      return c.wounds === 1 ? 'Old wound' : `Old wounds (${c.wounds})`;
+    case 'low_health':
+      return 'Health below half';
+    case 'momentum':
+      return m.value >= 0 ? 'Momentum from the last moment' : 'Shaken by the last moment';
+    case 'item':
+      return c.items.find((i) => i.id === id)?.name ?? 'Gear';
+    default:
+      return traitLabel(m.key, lore);
+  }
+}
+
+/** The character sheet the AI reads a reply against (D44). Facts only; numbers stay with the engine. */
+function characterSheet(state: GameState, lore: LoreBible): string[] {
+  const c = state.character;
+  const yc = lore.yearContent.file;
+  const stats = lore.rules.stats.map((s) => `${s.name} ${c.stats[s.key] ?? 0}`).join(', ');
+  const paths = Object.entries(c.paths)
+    .filter(([, p]) => p.rank > 0)
+    .map(([id, p]) => `${yc.paths.find((x) => x.id === id)?.name ?? id} ${p.rank}`)
+    .join(', ');
+  const bg = lore.backgrounds.backgrounds.find((x) => x.id === c.backgroundId);
+  const bl = lore.bloodlines.bloodlines.find((x) => x.id === c.bloodlineId);
+  const members = Object.keys(c.memberships)
+    .map((id) => yc.memberships.find((x) => x.id === id)?.name ?? id)
+    .join(', ');
+  return [
+    `Character: ${c.name}, age ${c.age}, health ${c.health} of ${c.maxHealth}${c.wounds ? `, ${c.wounds} lasting wound(s)` : ''}.`,
+    `Attributes: ${stats}.`,
+    paths ? `Path ranks: ${paths}.` : '',
+    bg ? `Background: ${bg.name}: ${bg.benefit}` : '',
+    bl ? `Bloodline: ${bl.name}: ${bl.benefit}` : '',
+    `Standing: ${yc.socialRanks.find((x) => x.id === c.socialRank)?.name ?? c.socialRank}${members ? `; member of ${members}` : ''}.`,
+  ].filter(Boolean);
+}
+
+export function buildIntentPrompt(
+  state: GameState,
+  scene: SceneState,
+  optionName: string,
+  lore: LoreBible,
+  text: string,
+): string {
+  const rules = lore.rules;
+  const beat = scene.plan[scene.results.length]!;
+  const traits = traitCandidates(state, lore.yearContent);
+  return [
+    "Job: read what the player's character tries to do in this moment of a roleplayed scene, against their whole character.",
+    'Return the attribute it relies on, how bold it is, whether it is possible here at all, a judgement of the plan, and which listed traits honestly apply.',
+    `Pick the attribute from this beat's list when it fits: ${beat.attributes.join(', ')}. Otherwise one of: ${rules.stats.map((s) => s.key).join(', ')}.`,
+    'boldness: cautious (plays it safe), steady, or bold (big risk, big swing).',
+    'possible: false when the reply is impossible in this world or moment: anything that does not exist in a dark fantasy world (phones, cameras, guns, rocket launchers, cars, the internet), flying, leaving the world, destroying a whole city or world, killing a whole crowd, or powers and items the character lacks. Tired, rude or silly but doable replies are possible.',
+    'shift (the judgement): +1 for a clever, fitting, well-roleplayed plan that uses the situation; -1 for a careless or self-defeating one; otherwise 0. Never shift because of how strong the character is. Judge the plan toward the own aim of the character, even when that aim is to lose or fail on purpose.',
+    traits.length
+      ? `traits: the keys from this list that this reply genuinely draws on (usually none or one; never all): ${traits.map((t) => `${t.key} = ${traitLabel(t.key, lore)}`).join('; ')}.`
+      : 'traits: return an empty list.',
+    'certain: true only for a deliberate act fully in the character\'s control that nothing resists (letting go of a branch, jumping down, sitting down, giving up, surrendering). It then happens as written with no roll. Players declare actions, not outcomes: when a reply states an outcome ("I win", "I climb it easily", "I fall and hurt myself"), read it as an attempt at that aim with certain false, unless the act itself is the deliberate, certain kind. Never certain when someone or something resists.',
+    `aims: what the reply is reaching for in the story, from this list only, at most two and usually none: ${STORY_AIMS.join(', ')} (befriend = wins someone over; find = looks for or takes something useful; discover = explores for a hidden place; learn = asks, reads or listens for knowledge; impress = shows off to be noticed). The game decides what they actually get.`,
+    'note: one short line explaining the judgement, in plain words for the player.',
+    ...characterSheet(state, lore),
+    `Scene: ${optionName}. Beat ${scene.results.length + 1} of ${scene.plan.length}: ${beat.label}${beat.foe ? `, against ${beat.foe}` : ''}.`,
+    `Player's reply: """${text.slice(0, 600)}"""`,
+  ].join('\n');
+}
+
+export function buildBeatPrompt(
+  state: GameState,
+  scene: SceneState,
+  optionName: string,
+  template: SceneTemplate,
+  realms: Realm[],
+  facts: string,
+  done: boolean,
+  earlier: string[] = [],
+  impossible: string | null = null,
+  extra: { sizes?: RewardFile['sizes']; knowledge?: string[] } = {},
+): string {
+  const c = state.character;
+  // Length follows how much is happening (D46): a triumph or disaster, or a twist, earns more.
+  const order = ['instant', 'quiet', 'normal', 'big'] as const;
+  const last = scene.results.at(-1);
+  let at = order.indexOf(scene.size ?? 'normal');
+  if (last && (last.step === 0 || last.step === 4)) at = Math.min(order.length - 1, at + 1);
+  const [lo, hi] = extra.sizes?.[order[at]!].words ?? [150, 300];
+  const shape = hi <= 80 ? '1 short paragraph' : hi <= 140 ? '1-2 paragraphs' : '2-4 paragraphs';
+  const history = scene.results
+    .map(
+      (r, i) =>
+        `Beat ${i + 1} (${scene.plan[i]!.label}${scene.plan[i]!.foe ? `, ${scene.plan[i]!.foe}` : ''}): the player said "${r.reply.slice(0, 200)}" -> ${OUTCOME_STEPS[r.step]}.`,
+    )
+    .join('\n');
+  const nextBeat = done ? null : scene.plan[scene.results.length];
+  return [
+    `Job: narrate one moment of a roleplayed scene in a dark fantasy life, like a page of an interactive book: ${shape}, about ${lo}-${hi} words, separated by blank lines. Keep small, everyday moments short; save long, vivid writing for exciting moments, high stakes and twists.`,
+    scene.twist && scene.results.length === 0
+      ? 'This was meant to be an ordinary year, but something unexpected happens: open with a surprise that turns it into a real scene.'
+      : '',
+    done
+      ? 'The scene is over: narrate how it ended, following the outcome facts exactly. Return no suggestions.'
+      : `First play out the result of the player's last reply, reacting to their exact words, with what the people there say and do. Then set up the next beat in the place and end on the scene itself, never with a question like "What do you do?". Return 2-3 short suggested replies (under 12 words each, different approaches).`,
+    'Use only the outcome facts for results. Do not invent gains, gold amounts, wounds or deaths. You may describe the people and place.',
+    'Players declare actions, not outcomes. A rolled outcome measures how well what they attempted went, and never turns into the opposite of what they declared doing: a disaster while trying to fall on purpose is a fall that goes worse than meant, not a clean climb.',
+    "The outcome measures how well the character's own aim went. If they meant to lose, fail or be caught (for example throwing a fight), a good outcome means the ruse worked; a failure or disaster means it backfired, at a cost. A bad outcome is never a hidden success.",
+    'Give the people in the scene a first name and a voice the first time they appear (a short line of dialogue), and keep the same names afterwards.',
+    'Continue the story so far without repeating it: never reuse its sentences, and do not open with the place or realm name.',
+    "The player already sees the year, age, health, gold, attributes, place and last year's results on screen. Never restate them; write only what is new: what happens now and how it feels.",
+    'Do not list the numbers in the outcome facts either (the game shows them under your text); describe them in story terms.',
+    `Character: ${c.name}, age ${c.age}, health ${c.health}.`,
+    `Place: ${place(state, realms)}.`,
+    `Scene: ${optionName} (${template.name}).`,
+    history ? `So far:\n${history}` : 'The scene is just starting.',
+    nextBeat
+      ? `Next beat ${scene.results.length + 1} of ${scene.plan.length}: ${nextBeat.label}${nextBeat.foe ? `, against ${nextBeat.foe}` : ''}.`
+      : '',
+    earlier.length
+      ? `Story so far (continue from here, do not repeat it):\n${earlier.map((x) => x.slice(0, 1500)).join('\n---\n')}`
+      : '',
+    impossible
+      ? `The player tried something impossible here: "${impossible.slice(0, 200)}". No roll was made and nothing changes. In-world, show briefly why it cannot happen (such a thing does not exist here or is beyond them), then return to the same moment and stop on that same moment.`
+      : '',
+    extra.knowledge?.length
+      ? `The character knows: ${extra.knowledge.map((k) => k.slice(0, 160)).join(' | ')}. Use it only when it fits.`
+      : '',
+    facts ? `Outcome facts: ${facts}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+/** Offline mocks: intent from keywords, narration from the facts. */
+export function registerMockScene(mock: MockProvider): void {
+  mock.register(SCENE_INTENT_SCHEMA_NAME, (_rng, req) => {
+    const text = /Player's reply: """([\s\S]*?)"""/.exec(req.prompt)?.[1] ?? '';
+    const allowed = /when it fits: ([^.]*)\./.exec(req.prompt)?.[1]?.split(', ') ?? [];
+    return guessIntent(text, allowed, allowed[0] ?? 'willpower');
+  });
+  mock.register(SCENE_BEAT_SCHEMA_NAME, (_rng, req) => {
+    const next = /Next beat \d+ of \d+: (.*)\./.exec(req.prompt)?.[1];
+    const facts = /Outcome facts: (.*)/.exec(req.prompt)?.[1] ?? '';
+    const over = req.prompt.includes('The scene is over');
+    const narration = over
+      ? `[Mock narration] It is done. ${facts}`
+      : `[Mock narration] ${facts ? `${facts} ` : ''}Now: ${next ?? 'the moment arrives'}.`;
+    return {
+      narration: narration.slice(0, 3000),
+      suggestions: over ? [] : ['Go in hard', 'Wait and watch', 'Try something clever'],
+    };
+  });
+}

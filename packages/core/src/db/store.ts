@@ -135,7 +135,10 @@ export class SaveStore {
     const row = this.db.prepare('SELECT initial FROM saves WHERE save_id = ?').get(saveId) as
       { initial: string } | undefined;
     if (!row) throw new Error(`No save with id ${saveId}`);
-    return JSON.parse(row.initial) as GameState;
+    const initial = JSON.parse(row.initial) as GameState;
+    // Fill fields added after the save was made (their schema defaults), so replay matches.
+    initial.character = CharacterSchema.parse(initial.character);
+    return initial;
   }
 
   deleteSave(saveId: string): void {

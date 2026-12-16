@@ -59,6 +59,7 @@ try {
     check(await win.isVisible(`input[aria-label="${label} API key"]`), `a key field for ${label}`);
   }
   check(await win.isVisible('text=AI: Mock (free, offline)'), 'the mock AI is the default');
+  check(await win.isVisible('[data-testid=ai-models-off]'), 'no model picker without a service');
   if (shots) await win.screenshot({ path: join(shots, 'm2-settings.png') });
   await win.click('button:has-text("Close")');
 
@@ -102,12 +103,156 @@ try {
   await win.waitForSelector('[data-testid=months] >> text=11');
   check(true, 'resting uses 1 of the 12 months');
 
-  const nextYear = async (age: number) => {
+  /** Age Up, confirming the warning when this year's choice or scene is unfinished. */
+  const ageUp = async () => {
+    // A warning comes first when this year's path is unchosen or its scene unfinished.
+    const warn =
+      (await win.isVisible('[data-testid=open-year-card]')) ||
+      (await win.isVisible('[data-testid=scene-bar]'));
     await win.click('button.g-ageup');
-    await win.waitForSelector(`[data-testid=age] >> text=${age}`);
+    if (warn) {
+      await win.waitForSelector('[data-testid=age-warning]');
+      await win.click('[data-testid=age-warning-confirm]');
+    }
   };
-  for (let age = 1; age <= 3; age++) await nextYear(age);
-  check(await win.isVisible('[data-testid=months] >> text=12'), 'a new year starts with 12 months');
+  /** Plays the open scene to its end: one suggested reply, then the player's own words. */
+  const playScene = async () => {
+    let first = true;
+    for (let guard = 0; guard < 8 && (await win.isVisible('[data-testid=scene-bar]')); guard++) {
+      const n = (await win.$$('[data-testid=scene-reply]')).length;
+      if (first) {
+        // Suggestions show free odds on hover (D44).
+        const hint =
+          (await win.getAttribute('[data-testid=scene-suggestion] >> nth=0', 'title')) ?? '';
+        check(/Success \d+%/.test(hint), 'suggested replies show their odds on hover');
+        await win.click('[data-testid=scene-suggestion] >> nth=0');
+        await win.waitForSelector('[data-testid=odds-card]');
+        // Rethink puts the words back in the box; nothing is rolled or spent.
+        const said = (await win.textContent('[data-testid=odds-card] .odds-text')) ?? '';
+        await win.click('[data-testid=odds-rethink]');
+        await win.waitForSelector('[data-testid=odds-card]', { state: 'detached' });
+        check(
+          said.includes(await win.inputValue('[data-testid=scene-input]')) &&
+            (await win.$$('[data-testid=scene-reply]')).length === n,
+          'Rethink puts the reply back without rolling',
+        );
+        await win.fill('[data-testid=scene-input]', 'I watch carefully, then act.');
+        await win.click('[data-testid=scene-send]');
+        await win.waitForSelector('[data-testid=odds-card]');
+        const chances = await win.$$eval('[data-testid=odds-chances] .chance', (els) =>
+          els.map((e) => Number(/(\d+)%/.exec(e.textContent ?? '')?.[1] ?? 0)),
+        );
+        check(
+          chances.length === 5 &&
+            chances.reduce((a, b) => a + b, 0) === 100 &&
+            (await win.$$('[data-testid=odds-mods] li')).length >= 1,
+          'the odds card lists the modifiers and the five chances (100% in all)',
+        );
+        if (shots) await win.screenshot({ path: join(shots, 'm2-odds-card.png') });
+        await win.click('[data-testid=odds-roll]');
+      } else {
+        await win.fill('[data-testid=scene-input]', 'I watch carefully, then act.');
+        await win.click('[data-testid=scene-send]');
+        await win.waitForSelector('[data-testid=odds-card]');
+        await win.click('[data-testid=odds-roll]');
+      }
+      first = false;
+      await win.waitForFunction(
+        (k) => document.querySelectorAll('[data-testid=scene-reply]').length > k,
+        n,
+      );
+      await win.waitForTimeout(100);
+    }
+  };
+  const nextYear = async (age: number) => {
+    await ageUp();
+    await win.waitForSelector(`[data-testid=age] >> text=${age}`);
+    if (age >= 3) {
+      await win.waitForSelector('[data-testid=year-card]');
+      await win.click('[data-testid=yc-later]');
+      await win.waitForSelector('[data-testid=year-card]', { state: 'detached' });
+    }
+  };
+  check(!(await win.isVisible('[data-testid=year-card]')), 'no year card for a baby');
+  for (let age = 1; age <= 2; age++) await nextYear(age);
+  await ageUp();
+  await win.waitForSelector('[data-testid=age] >> text=3');
+  await win.waitForSelector('[data-testid=year-card]');
+  const cardOptions = await win.$$('[data-testid=year-card] .yc-option');
+  check(
+    cardOptions.length === 6,
+    `the year card opens after Age Up, full at age 3 (${cardOptions.length} options at age 3)`,
+  );
+  check(
+    (await win.$$('[data-testid=year-card] .yc-option.wild')).length <= 1,
+    'at most one wildcard on the card',
+  );
+  await win.waitForTimeout(400);
+  if (shots) await win.screenshot({ path: join(shots, 'm2-year-card.png') });
+  await win.click('[data-testid=yc-later]');
+  check(
+    await win.isVisible('[data-testid=open-year-card]'),
+    'Decide later closes the card and leaves a button to reopen it',
+  );
+  await win.click('[data-testid=open-year-card]');
+  // An instant year plays itself (D46); pick one that opens a scene to test replies.
+  await win.click('[data-testid=year-card] .yc-option:not([data-size=instant]) >> nth=0');
+  await win.waitForSelector('[data-testid=year-card]', { state: 'detached' });
+  check(await win.isVisible('text=This year:'), 'the pick is written into the story');
+  await win.waitForSelector('[data-testid=scene-bar]');
+  check(
+    (await win.$$('[data-testid=scene-suggestion]')).length >= 2,
+    'the pick opens its scene, with suggested replies',
+  );
+  check(
+    await win.isEnabled('[data-testid=scene-input]'),
+    'the player can answer in their own words',
+  );
+  await win.click('button.g-ageup');
+  await win.waitForSelector('[data-testid=age-warning]');
+  check(
+    /scene this year isn't finished/.test(
+      (await win.textContent('[data-testid=age-warning]')) ?? '',
+    ),
+    'Age Up warns while the scene is unfinished',
+  );
+  await win.click('[data-testid=age-warning-back]');
+  await playScene();
+  check(!(await win.isVisible('[data-testid=scene-bar]')), 'the scene ends after its last beat');
+  await win.click('.g-bottom button:has-text("Inventory")');
+  await win.waitForSelector('[data-testid=belongings]');
+  check(
+    /Carried[\s\S]*Leads[\s\S]*Places found[\s\S]*Knowledge/.test(
+      (await win.textContent('[data-testid=belongings]')) ?? '',
+    ),
+    'the Inventory tab shows what you carry, your leads, places found and knowledge',
+  );
+  if (shots) await win.screenshot({ path: join(shots, 'm2-inventory.png') });
+  await win.click('.g-bottom button:has-text("Inventory")');
+  check(
+    /disaster|failure|mixed|success|triumph/.test(
+      (await win.textContent('[data-testid=scene-reply] >> nth=0')) ?? '',
+    ),
+    "each reply shows the beat's result",
+  );
+  check(
+    /[+\u2212]\d/.test((await win.textContent('[data-testid=reply-mods] >> nth=0')) ?? ''),
+    'each reply lists the modifiers it was rolled with',
+  );
+  check(
+    (await win.$$('[data-testid=pick-facts]')).length >= 2,
+    "the scene's outcome is written into the story",
+  );
+  if (shots) await win.screenshot({ path: join(shots, 'm2-scene.png') });
+  check(
+    await win.isVisible('[data-testid=months] >> text=12'),
+    'the pick and its scene use none of the 12 months',
+  );
+  check(!(await win.isVisible('[data-testid=open-year-card]')), 'only one pick per year');
+  check(
+    /rank [0-9]/.test((await win.textContent('[data-testid=paths]')) ?? ''),
+    'the chosen path shows its rank on the character panel',
+  );
   await win.click('[data-testid="option-train"]');
   await win.waitForSelector('[data-testid=months] >> text=9');
   check(true, 'training opens at age 3 and uses 3 months');
@@ -130,6 +275,78 @@ try {
   await win.click('.tab-panel-head button[aria-label="Close"]');
   if (shots) await win.screenshot({ path: join(shots, 'm2-play.png') });
 
+  // A teenager in a village sees a full card: 5 matches and a wildcard.
+  for (let age = 9; age <= 15; age++) {
+    await ageUp();
+    await win.waitForSelector(`[data-testid=age] >> text=${age}`);
+    await win.waitForSelector('[data-testid=year-card]');
+    await win.click('[data-testid=year-card] .yc-option:not([data-size=instant]) >> nth=0');
+    await win.waitForSelector('[data-testid=year-card]', { state: 'detached' });
+    await win.waitForSelector('[data-testid=scene-bar]');
+    if (age === 9) await playScene();
+    else if (age === 10) {
+      // "Always roll at once" skips the odds card (D44).
+      const setRollAtOnce = async (on: boolean) => {
+        await win.click('button[aria-label="Settings"]');
+        await win.waitForSelector('[data-testid=roll-at-once]');
+        const box = '[data-testid=roll-at-once] input';
+        if ((await win.isChecked(box)) !== on) await win.click(box);
+        await win.waitForFunction(
+          (want) =>
+            (document.querySelector('[data-testid=roll-at-once] input') as HTMLInputElement | null)
+              ?.checked === want,
+          on,
+        );
+        await win.click('button:has-text("Close")');
+      };
+      await setRollAtOnce(true);
+      const n = (await win.$$('[data-testid=scene-reply]')).length;
+      await win.fill('[data-testid=scene-input]', 'I keep my head down and work.');
+      await win.click('[data-testid=scene-send]');
+      await win.waitForFunction(
+        (k) => document.querySelectorAll('[data-testid=scene-reply]').length > k,
+        n,
+      );
+      check(
+        !(await win.isVisible('[data-testid=odds-card]')),
+        'with "Always roll at once" the reply rolls without the odds card',
+      );
+      await setRollAtOnce(false);
+      if (await win.isVisible('[data-testid=scene-leave]')) {
+        await win.click('[data-testid=scene-leave]');
+        await win.waitForSelector('[data-testid=scene-bar]', { state: 'detached' });
+      }
+    } else {
+      await win.click('[data-testid=scene-leave]');
+      await win.waitForSelector('[data-testid=scene-bar]', { state: 'detached' });
+    }
+  }
+  check(true, 'scenes can be played or walked away from, year after year');
+  // Skipping the choice: Age Up warns, and going back reopens the card.
+  await win.click('button.g-ageup');
+  await win.waitForSelector('[data-testid=age] >> text=16');
+  await win.waitForSelector('[data-testid=year-card]');
+  await win.click('[data-testid=yc-later]');
+  await win.click('button.g-ageup');
+  await win.waitForSelector('[data-testid=age-warning]');
+  check(
+    /haven't chosen/.test((await win.textContent('[data-testid=age-warning]')) ?? ''),
+    "Age Up warns when this year's path is not chosen",
+  );
+  await win.click('[data-testid=age-warning-back]');
+  await win.waitForSelector('[data-testid=year-card]');
+  check(true, 'going back reopens the year card');
+  const full = await win.$$('[data-testid=year-card] .yc-option');
+  check(full.length === 6, `at 16 the card shows 6 options (${full.length})`);
+  check(
+    (await win.$$('[data-testid=year-card] .yc-option.wild')).length === 1,
+    'one of them is the wildcard',
+  );
+  await win.waitForTimeout(400);
+  if (shots) await win.screenshot({ path: join(shots, 'm2-year-card-16.png') });
+  await win.click('[data-testid=yc-later]');
+  if (shots) await win.screenshot({ path: join(shots, 'm2-play-16.png') });
+
   await win.click('text=Check save integrity');
   await win.waitForSelector('text=Replay OK');
   check(true, 'the save replays exactly from its actions');
@@ -143,9 +360,41 @@ try {
   const w2 = await again.firstWindow();
   await w2.waitForSelector('text=Life of Ilse');
   await w2.click('text=Life of Ilse');
-  await w2.waitForSelector('[data-testid=age] >> text=8');
+  await w2.waitForSelector('[data-testid=age] >> text=16');
   check(true, 'the save survives a restart');
   await again.close();
+
+  // Model per function (D30): with a (fake, never called) ChatGPT key, each part
+  // of the game gets a model dropdown, the cheapest by default.
+  const keyed = await electron.launch({
+    args: launchArgs(),
+    ...(executablePath ? { executablePath } : {}),
+    env: { ...process.env, ...noKeys, OPENAI_API_KEY: 'sk-e2e-not-a-real-key' },
+  });
+  const w3 = await keyed.firstWindow();
+  await w3.click('button:has-text("Settings")');
+  await w3.selectOption('#ai-mode', 'openai');
+  await w3.waitForSelector('[data-testid=ai-models]');
+  check(
+    (await w3.locator('[data-testid=ai-models] select').count()) === 7,
+    'a model dropdown for each of the 7 AI functions',
+  );
+  check(
+    (await w3.locator('[data-testid=model-year] option').first().textContent())?.includes(
+      'GPT-6 Luna',
+    ),
+    'the default is the cheapest ChatGPT model',
+  );
+  await w3.selectOption('[data-testid=model-year]', 'openai|gpt-6.2-sol');
+  await w3.waitForFunction(
+    () =>
+      (document.querySelector('[data-testid=model-year]') as HTMLSelectElement | null)?.value ===
+      'openai|gpt-6.2-sol',
+  );
+  check(true, 'a function can use another listed model');
+  if (shots) await w3.screenshot({ path: join(shots, 'm2-ai-models.png') });
+  await w3.selectOption('#ai-mode', 'mock');
+  await keyed.close();
 } catch (err) {
   const w = await app.firstWindow().catch(() => null);
   if (w) await w.screenshot({ path: join(shots ?? tmpdir(), 'e2e-failure.png') }).catch(() => {});

@@ -8,25 +8,29 @@ import type { EventLogEntry, GameState } from '@hollow/shared';
 import type {
   AppStatus,
   CostSummary,
+  YearCardView,
   CreationInfo,
+  SceneOddsView,
+  SceneView,
   YearOptionView,
   YearStoryView,
 } from '../../shared/api';
 import { aiLabel, api, Logo, Ribbon, SectionTitle } from './App';
 import castle from './assets/castle.png';
 import { Icon } from './icons';
+import { PathsPanel, YearCard } from './YearCard';
 
-type View = 'chronicle' | 'character' | 'log';
+type View = 'chronicle' | 'character' | 'inventory' | 'log';
 type Tab = 'actions' | 'travel';
 
 /** Menu items from the mockup. Those without a view yet say when they arrive. */
 const MENU: { id: View | null; icon: string; label: string; later?: string }[] = [
   { id: 'chronicle', icon: 'book', label: 'Chronicle' },
   { id: 'character', icon: 'person', label: 'Character' },
-  { id: null, icon: 'bag', label: 'Inventory', later: 'Milestone 4' },
+  { id: 'inventory', icon: 'bag', label: 'Inventory' },
   { id: null, icon: 'compass', label: 'Skills & Magic', later: 'Milestone 3' },
-  { id: null, icon: 'people', label: 'Relationships', later: 'Milestone 2c' },
-  { id: null, icon: 'star', label: 'Discoveries', later: 'Milestone 5' },
+  { id: null, icon: 'people', label: 'Relationships', later: 'Milestone 2.5' },
+  { id: 'inventory', icon: 'star', label: 'Discoveries' },
   { id: null, icon: 'banner', label: 'Factions', later: 'Milestone 7' },
   { id: 'log', icon: 'scroll', label: 'Life Log' },
 ];
@@ -51,15 +55,27 @@ export function Play(props: {
   const [trainKey, setTrainKey] = useState('');
   const [travelKey, setTravelKey] = useState('');
   const [replay, setReplay] = useState('');
+  const [card, setCard] = useState<YearCardView | null>(null);
+  const [cardOpen, setCardOpen] = useState(false);
+  const [scene, setScene] = useState<SceneView | null>(null);
+  const [reply, setReply] = useState('');
+  /** The odds card for the reply about to be rolled, and the id that roll will use (D44). */
+  const [odds, setOdds] = useState<{ id: string; view: SceneOddsView } | null>(null);
+  const [hintOdds, setHintOdds] = useState<Record<string, SceneOddsView>>({});
+  const [ageWarn, setAgeWarn] = useState<string | null>(null);
   const feedEnd = useRef<HTMLDivElement>(null);
 
   const refresh = useCallback(async () => {
-    const [s, l, o, c] = await Promise.all([
+    const [s, l, o, c, yc, sc] = await Promise.all([
       api.load(saveId),
       api.eventLog(saveId),
       api.options(saveId),
       api.cost(saveId),
+      api.yearCard(saveId),
+      api.scene(saveId),
     ]);
+    setCard(yc);
+    setScene(sc);
     setState(s);
     setLog(l);
     setOptions(o);
@@ -68,6 +84,8 @@ export function Play(props: {
 
   const narrate = useCallback(async () => {
     setStory(await api.yearStory(saveId));
+    // A scene left open when the game was closed gets its opening narrated now.
+    await api.sceneOpen(saveId);
     await refresh();
   }, [saveId, refresh]);
 
@@ -84,13 +102,98 @@ export function Play(props: {
     try {
       const r = await api.perform(saveId, { id: crypto.randomUUID(), ...action });
       if (r.outcome.result === 'rejected') props.onError(`Not possible: ${r.outcome.reason}`);
-      if (action.kind === 'age_up' && r.outcome.result !== 'rejected') await narrate();
-      else await refresh();
+      if (action.kind === 'age_up' && r.outcome.result !== 'rejected') {
+        await narrate();
+        setCardOpen(Boolean(r.state.character.yearCard));
+      } else await refresh();
+      if (action.kind === 'year_pick' && r.outcome.result !== 'rejected') {
+        setCardOpen(false);
+        setReply('');
+        await api.sceneOpen(saveId);
+        await refresh();
+      }
     } catch (err) {
       props.onError((err as Error).message);
     } finally {
       setBusy(false);
     }
+  };
+
+  /** Rolls a reply: the engine rolls with the reading already made, and the story moves on. */
+  const roll = async (id: string, words: string) => {
+    setBusy(true);
+    try {
+      const v = await api.sceneReply(saveId, id, words);
+      setReply('');
+      setOdds(null);
+      if (v?.note) props.onError(`The narrator is unavailable (${v.note}); playing on plain text.`);
+      await refresh();
+    } catch (err) {
+      props.onError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  /**
+   * One reply in the year's scene. The AI reads it against the whole character and
+   * the odds card shows every modifier before anything is rolled (D44). Impossible
+   * replies and "roll at once" go straight on; the story refuses the impossible for free.
+   */
+  const say = async (text: string) => {
+    const words = text.trim();
+    if (!words || busy) return;
+    const id = crypto.randomUUID();
+    if (props.status?.rollAtOnce) return roll(id, words);
+    setBusy(true);
+    let view: SceneOddsView | null = null;
+    try {
+      view = await api.sceneOdds(saveId, id, words);
+    } catch (err) {
+      props.onError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+    if (!view) return;
+    // Impossible replies are refused in the story, and certain acts just happen: no card.
+    if (!view.possible || view.certain) return roll(id, words);
+    setOdds({ id, view });
+  };
+  const rethink = () => {
+    if (odds) setReply(odds.view.text);
+    setOdds(null);
+  };
+  // Free, offline odds for the suggested replies, shown on hover.
+  const suggestionKey = scene?.open ? scene.suggestions.join('|') : '';
+  useEffect(() => {
+    if (!suggestionKey) return setHintOdds({});
+    let live = true;
+    void api.suggestionOdds(saveId, suggestionKey.split('|')).then((list) => {
+      if (live) setHintOdds(Object.fromEntries(list.map((o) => [o.text, o])));
+    });
+    return () => {
+      live = false;
+    };
+  }, [saveId, suggestionKey]);
+  const leaveScene = async () => {
+    setBusy(true);
+    try {
+      await api.sceneLeave(saveId, crypto.randomUUID());
+      await refresh();
+    } catch (err) {
+      props.onError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  /** Age Up, with a warning first when this year's choice or scene is unfinished (fix 5). */
+  const ageUp = () => {
+    if (state?.character.scene)
+      setAgeWarn(
+        "Your scene this year isn't finished. If you age up now, it ends as if you walked away.",
+      );
+    else if (card?.hasCard && !card.pickedId)
+      setAgeWarn("You haven't chosen this year's path. If you age up now, the choice is lost.");
+    else void act({ kind: 'age_up' });
   };
 
   const groups = useMemo(() => {
@@ -200,13 +303,48 @@ export function Play(props: {
       <main className="g-main frame">
         {view === 'chronicle' && (
           <>
-            <Ribbon>
-              Year {state.meta.currentYear} — {here?.name ?? 'Unknown'}
-            </Ribbon>
+            <div className="ribbon-row">
+              <Ribbon>
+                Year {state.meta.currentYear} — {here?.name ?? 'Unknown'}
+              </Ribbon>
+              {card?.hasCard && !card.pickedId && !cardOpen && (
+                <button
+                  className="year-choice"
+                  data-testid="open-year-card"
+                  onClick={() => setCardOpen(true)}
+                >
+                  <Icon name="star" size={16} /> Choose this year&apos;s path
+                </button>
+              )}
+            </div>
             <div className="feed" data-testid="feed">
-              {log.map((e) => (
-                <Entry key={e.seq} e={e} />
-              ))}
+              {feedItems(log).map((item) =>
+                item.kind === 'facts' ? (
+                  <div key={item.e.seq} className="pick-facts" data-testid="pick-facts">
+                    <Icon name="star" size={13} /> {item.text}
+                  </div>
+                ) : item.kind === 'reply' ? (
+                  <div key={item.e.seq} className="msg player" data-testid="scene-reply">
+                    <span>{String(item.e.data.text ?? '')}</span>
+                    {typeof item.e.data.outcome === 'string' && (
+                      <small className={`outcome ${item.e.data.outcome}`}>
+                        {item.e.data.outcome}
+                        {typeof item.e.data.check === 'string' && <> · {item.e.data.check}</>}
+                        {typeof item.e.data.roll === 'string' && <> · {item.e.data.roll}</>}
+                      </small>
+                    )}
+                    {Array.isArray(item.e.data.mods) && item.e.data.mods.length > 0 && (
+                      <small className="mods" data-testid="reply-mods">
+                        {(item.e.data.mods as { label: string; value: number }[])
+                          .map((m) => `${m.label} ${signed(m.value)}`)
+                          .join(' · ')}
+                      </small>
+                    )}
+                  </div>
+                ) : (
+                  <Entry key={item.e.seq} e={item.e} count={item.count} />
+                ),
+              )}
               {story?.source === 'plain' && (
                 <div className="msg system">
                   <small>
@@ -294,15 +432,79 @@ export function Play(props: {
                 </div>
               </div>
             )}
-            <div className="write">
+            {scene?.open && (
+              <div className="scene-bar" data-testid="scene-bar">
+                <span>
+                  <b>{scene.optionName}</b> · {scene.beatLabel}
+                  {scene.foe && <> · against {scene.foe}</>}
+                  <small>
+                    {' '}
+                    ({scene.beat} of {scene.beats})
+                  </small>
+                </span>
+                {odds && (
+                  <OddsCard
+                    view={odds.view}
+                    busy={busy}
+                    onRoll={() => void roll(odds.id, odds.view.text)}
+                    onRethink={rethink}
+                  />
+                )}
+                <div className="suggestions" hidden={Boolean(odds)}>
+                  {scene.suggestions.map((t) => (
+                    <button
+                      key={t}
+                      className="suggestion"
+                      data-testid="scene-suggestion"
+                      disabled={busy}
+                      title={hintOdds[t] ? oddsLine(hintOdds[t]) : undefined}
+                      onClick={() => void say(t)}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                  <button
+                    className="link"
+                    data-testid="scene-leave"
+                    disabled={busy}
+                    onClick={() => void leaveScene()}
+                  >
+                    Walk away
+                  </button>
+                </div>
+              </div>
+            )}
+            <form
+              className={`write ${scene?.open ? 'live' : ''}`}
+              onSubmit={(e) => {
+                e.preventDefault();
+                void say(reply);
+              }}
+            >
               <Icon name="pen" />
               <input
-                disabled
+                disabled={!scene?.open || busy || Boolean(odds)}
                 aria-label="Write your own action"
-                placeholder="Write your own action… (arrives in 2b)"
+                data-testid="scene-input"
+                maxLength={600}
+                value={reply}
+                onChange={(e) => setReply(e.target.value)}
+                placeholder={
+                  scene?.open
+                    ? 'What do you do? Say it in your own words…'
+                    : "Choose this year's path to start its scene"
+                }
               />
-              <Icon name="send" />
-            </div>
+              <button
+                type="submit"
+                className="icon-button"
+                aria-label="Send"
+                data-testid="scene-send"
+                disabled={!scene?.open || busy || Boolean(odds) || !reply.trim()}
+              >
+                <Icon name="send" />
+              </button>
+            </form>
           </>
         )}
 
@@ -351,6 +553,8 @@ export function Play(props: {
           </div>
         )}
 
+        {view === 'inventory' && card && <Belongings profile={card.profile} />}
+
         {view === 'log' && (
           <div className="scroll-area">
             <Ribbon>Life Log</Ribbon>
@@ -398,6 +602,9 @@ export function Play(props: {
           ))}
         </dl>
 
+        <SectionTitle icon="compass">Paths &amp; Standing</SectionTitle>
+        <PathsPanel card={card} />
+
         <SectionTitle>Current Conditions</SectionTitle>
         {c.conditions.length === 0 ? (
           <p className="quiet small">None.</p>
@@ -431,7 +638,7 @@ export function Play(props: {
             setTab(tab === 'travel' ? null : 'travel');
           }}
         />
-        <BottomTab icon="people" label="Relationships" later="Milestone 2c" />
+        <BottomTab icon="people" label="Relationships" later="Milestone 2.5" />
         <BottomTab
           icon="swords"
           label="Actions"
@@ -441,18 +648,58 @@ export function Play(props: {
             setTab(tab === 'actions' ? null : 'actions');
           }}
         />
-        <BottomTab icon="bag" label="Inventory" later="Milestone 4" />
+        <BottomTab
+          icon="bag"
+          label="Inventory"
+          active={view === 'inventory'}
+          onClick={() => setView(view === 'inventory' ? 'chronicle' : 'inventory')}
+        />
         <BottomTab icon="compass" label="Skills" later="Milestone 3" />
       </footer>
 
-      <button
-        className="g-ageup"
-        disabled={busy || !c.alive}
-        onClick={() => void act({ kind: 'age_up' })}
-      >
+      <button className="g-ageup" disabled={busy || !c.alive} data-testid="age-up" onClick={ageUp}>
         <Icon name="hourglass" size={30} />
         <span>AGE UP</span>
       </button>
+
+      {ageWarn && (
+        <div className="yc-backdrop" role="dialog" aria-modal="true">
+          <div className="frame warn-box" data-testid="age-warning">
+            <p>{ageWarn}</p>
+            <div className="warn-actions">
+              <button
+                className="primary"
+                data-testid="age-warning-back"
+                onClick={() => {
+                  setAgeWarn(null);
+                  if (card?.hasCard && !card.pickedId && !state.character.scene) setCardOpen(true);
+                }}
+              >
+                Go back
+              </button>
+              <button
+                className="ghost"
+                data-testid="age-warning-confirm"
+                onClick={() => {
+                  setAgeWarn(null);
+                  void act({ kind: 'age_up' });
+                }}
+              >
+                Age up anyway
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {cardOpen && card?.hasCard && !card.pickedId && (
+        <YearCard
+          card={card}
+          busy={busy}
+          onPick={(optionId) => void act({ kind: 'year_pick', optionId })}
+          onLater={() => setCardOpen(false)}
+        />
+      )}
     </div>
   );
 }
@@ -528,7 +775,54 @@ function ChoiceCard(props: {
   );
 }
 
-function Entry({ e }: { e: EventLogEntry }) {
+type FeedItem =
+  | { kind: 'entry'; e: EventLogEntry; count?: number }
+  | { kind: 'reply'; e: EventLogEntry }
+  | { kind: 'facts'; e: EventLogEntry; text: string };
+
+/**
+ * The story feed: scene narration as story, the player's replies as their own
+ * lines with the result, and the year's facts under a star. Beat-by-beat engine
+ * lines are hidden, since the narration already tells them.
+ */
+function feedItems(log: EventLogEntry[]): FeedItem[] {
+  const out: FeedItem[] = [];
+  // The scene's closing facts are logged before the closing narration; show them after it.
+  let held: FeedItem | null = null;
+  for (const e of log) {
+    if (e.kind === 'scene' && e.data.job === 'scene_reply') out.push({ kind: 'reply', e });
+    else if (e.kind === 'action' && e.data.kind === 'year_pick')
+      out.push({ kind: 'facts', e, text: e.summary });
+    else if (
+      e.kind === 'action' &&
+      (e.data.kind === 'scene_reply' || e.data.kind === 'scene_leave')
+    ) {
+      const i = e.summary.indexOf('This year:');
+      if (i >= 0) held = { kind: 'facts', e, text: e.summary.slice(i) };
+    } else {
+      // The same action line again and again ("You train agility...") shows once, with a count.
+      const last = out.at(-1);
+      if (
+        e.kind === 'action' &&
+        last?.kind === 'entry' &&
+        last.e.kind === 'action' &&
+        last.e.summary === e.summary
+      ) {
+        last.count = (last.count ?? 1) + 1;
+        continue;
+      }
+      out.push({ kind: 'entry', e });
+      if (held && e.kind === 'scene' && e.data.beat === 'end') {
+        out.push(held);
+        held = null;
+      }
+    }
+  }
+  if (held) out.push(held);
+  return out;
+}
+
+function Entry({ e, count }: { e: EventLogEntry; count?: number }) {
   if (e.kind === 'year')
     return (
       <div className="divider">
@@ -537,7 +831,13 @@ function Entry({ e }: { e: EventLogEntry }) {
         </span>
       </div>
     );
-  return <div className={`msg ${e.kind}`}>{e.summary}</div>;
+  const text = typeof e.data.text === 'string' ? e.data.text : e.summary;
+  return (
+    <div className={`msg ${e.kind}`}>
+      {text}
+      {count && count > 1 ? <span className="times"> ×{count}</span> : null}
+    </div>
+  );
 }
 
 function KV({ k, v }: { k: string; v: string }) {
@@ -546,5 +846,136 @@ function KV({ k, v }: { k: string; v: string }) {
       <dt>{k}</dt>
       <dd>{v}</dd>
     </>
+  );
+}
+
+const OUTCOME_NAMES = ['Disaster', 'Failure', 'Mixed', 'Success', 'Triumph'];
+
+function signed(n: number): string {
+  return n > 0 ? `+${n}` : n < 0 ? `\u2212${-n}` : '0';
+}
+
+/** One line for a hover: the chances in short form. */
+function oddsLine(v: SceneOddsView): string {
+  const head = `${v.attribute}, ${v.boldness} \u00b7 d20 ${signed(v.bonus)} vs ${v.target}`;
+  const chances = v.odds.map((p, i) => `${OUTCOME_NAMES[i]} ${p}%`).join(' \u00b7 ');
+  return `${head}\n${chances}${v.estimate ? '\n(estimate; your exact odds show when you choose it)' : ''}`;
+}
+
+/** The odds card (D44): every modifier, the target and the chances, then Roll or Rethink. */
+function OddsCard(props: {
+  view: SceneOddsView;
+  busy: boolean;
+  onRoll: () => void;
+  onRethink: () => void;
+}) {
+  const v = props.view;
+  return (
+    <div className="odds-card" data-testid="odds-card">
+      <div className="odds-head">
+        <b>Your odds</b> · {v.attribute}, {v.boldness}
+      </div>
+      <p className="odds-text">“{v.text}”</p>
+      {v.note && <p className="odds-note quiet small">{v.note}</p>}
+      <ul className="odds-mods" data-testid="odds-mods">
+        {v.mods.map((m) => (
+          <li key={m.label} className={m.value < 0 ? 'minus' : m.value > 0 ? 'plus' : ''}>
+            <span>{m.label}</span>
+            <b>{signed(m.value)}</b>
+          </li>
+        ))}
+      </ul>
+      <p className="odds-target">
+        d20 <b>{signed(v.bonus)}</b> against <b>{v.target}</b>{' '}
+        <small className="quiet">({v.targetWhy})</small>
+      </p>
+      <div className="odds-bar" data-testid="odds-chances">
+        {v.odds.map((p, i) => (
+          <span key={i} className={`chance s${i}`} style={{ flexGrow: Math.max(p, 4) }}>
+            {OUTCOME_NAMES[i]} {p}%
+          </span>
+        ))}
+      </div>
+      <div className="odds-actions">
+        <button data-testid="odds-roll" disabled={props.busy} onClick={props.onRoll}>
+          Roll
+        </button>
+        <button
+          className="ghost"
+          data-testid="odds-rethink"
+          disabled={props.busy}
+          onClick={props.onRethink}
+        >
+          Rethink
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** What the character carries, knows, has found and can follow up (D46). */
+function Belongings(props: { profile: YearCardView['profile'] }) {
+  const p = props.profile;
+  return (
+    <div className="scroll-area" data-testid="belongings">
+      <Ribbon>Inventory &amp; Discoveries</Ribbon>
+      <SectionTitle icon="bag">Carried</SectionTitle>
+      {p.items.length === 0 ? (
+        <p className="quiet small">Nothing worth carrying yet.</p>
+      ) : (
+        <ul className="belongings">
+          {p.items.map((i) => (
+            <li key={i.name}>
+              <b>{i.name}</b>
+              {i.rare && <span className="chip">rare</span>}
+              {i.helps && (
+                <small className="quiet">
+                  {' '}
+                  +{i.rare ? 2 : 1} to {i.helps} rolls
+                </small>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <SectionTitle icon="compass">Leads</SectionTitle>
+      {p.leads.length === 0 ? (
+        <p className="quiet small">No leads to follow. Scenes can open them.</p>
+      ) : (
+        <ul className="belongings">
+          {p.leads.map((l) => (
+            <li key={l.name}>
+              <b>{l.name}</b>: {l.next}
+              <small className="quiet">
+                {' '}
+                ({l.yearsLeft} year{l.yearsLeft === 1 ? '' : 's'} before it fades)
+              </small>
+            </li>
+          ))}
+        </ul>
+      )}
+      <SectionTitle icon="pin">Places found</SectionTitle>
+      {p.discoveries.length === 0 ? (
+        <p className="quiet small">None yet.</p>
+      ) : (
+        <ul className="belongings">
+          {p.discoveries.map((d) => (
+            <li key={d}>{d}</li>
+          ))}
+        </ul>
+      )}
+      <SectionTitle icon="book">Knowledge</SectionTitle>
+      {p.knowledge.length === 0 ? (
+        <p className="quiet small">Nothing learned yet.</p>
+      ) : (
+        <ul className="belongings">
+          {p.knowledge.map((k) => (
+            <li key={k.text}>
+              <span className="chip">{k.kind}</span> {k.text}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

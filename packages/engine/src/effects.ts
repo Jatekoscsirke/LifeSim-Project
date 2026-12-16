@@ -67,7 +67,7 @@ export function applyEffects(
       }
       case 'health_change': {
         const before = c.health;
-        c.health = clamp(c.health + effect.amount, 0, 100);
+        c.health = clamp(c.health + effect.amount, 0, c.maxHealth ?? 100);
         record('character.health', before, c.health);
         if (c.health === 0 && c.alive) {
           c.alive = false;

@@ -3,14 +3,19 @@
  * The same state, action and seed always produce the same outcome.
  */
 import {
+  OUTCOME_STEPS,
   Rng,
   type ActionOutcome,
   type ActionRequest,
   type AppliedChange,
   type GameState,
   type Ruleset,
+  type YearContent,
 } from '@hollow/shared';
 import { applyEffects, passiveModifier } from './effects';
+import { beatEvents, finishScene, resolveBeat, startScene } from './scenes';
+import { fadeLeads, findOption, leadForCard } from './rewards';
+import { buildYearCard, fadePaths, ineligibleReason } from './yearcard';
 
 export interface Resolution {
   state: GameState;
@@ -20,6 +25,8 @@ export interface Resolution {
 export interface ResolveOptions {
   /** Development builds allow debug actions; release builds do not. */
   allowDebug: boolean;
+  /** Year-card content from the lore (D31). Without it no card is built. */
+  content?: YearContent;
 }
 
 function reject(state: GameState, action: ActionRequest, reason: string): Resolution {
@@ -92,7 +99,8 @@ export function resolveAction(
   const rng = Rng.stream(state.meta.seed, `action:${action.kind}`, action.id);
   const key = ruleKey(state, action);
   const cost = rules.timeCosts[key] ?? rules.timeCosts[action.kind] ?? 0;
-  if (action.kind !== 'age_up' && cost > state.meta.monthsLeft) {
+  const free = ['age_up', 'year_pick', 'scene_reply', 'scene_leave'].includes(action.kind);
+  if (!free && cost > state.meta.monthsLeft) {
     return reject(
       state,
       action,
@@ -128,6 +136,15 @@ export function resolveAction(
   switch (action.kind) {
     case 'age_up': {
       next = structuredClone(state);
+      let closed = '';
+      if (opts.content && next.character.scene) {
+        // An unfinished scene ends as if the player walked away.
+        const sceneRng = Rng.stream(state.meta.seed, 'scene_close', action.id);
+        const end = finishScene(next, opts.content, rules, sceneRng, changes, true);
+        if (end.healthLoss > 0) apply([{ type: 'health_change', amount: -end.healthLoss }]);
+        closed = `${end.summary} `;
+        if (!next.character.alive) break;
+      }
       const n = next.character;
       const beforeAge = n.age;
       const beforeYear = next.meta.currentYear;
@@ -146,7 +163,140 @@ export function resolveAction(
         );
       for (const id of expired)
         changes.push({ path: `character.conditions.${id}`, before: 'active', after: null });
-      summary = `Age ${n.age}. A new year begins.`;
+      summary = `${closed}Age ${n.age}. A new year begins.`;
+      if (opts.content) {
+        for (const f of fadePaths(n.paths, n.age, opts.content))
+          changes.push({ path: `character.paths.${f.id}.rank`, before: f.before, after: f.after });
+        const faded = fadeLeads(n, opts.content, next.meta.currentYear, changes);
+        if (faded.length) summary += ` Faded: ${faded.join(', ')}.`;
+        const cardRng = Rng.stream(state.meta.seed, 'yearcard', action.id);
+        n.yearCard = buildYearCard(next, opts.content, cardRng);
+        // An open lead always gets its own slot (D46).
+        const leadId = n.yearCard ? leadForCard(next, opts.content) : null;
+        if (n.yearCard && leadId)
+          n.yearCard = {
+            ...n.yearCard,
+            optionIds: [...n.yearCard.optionIds, leadId],
+            leadOptionId: leadId,
+          };
+        changes.push({
+          path: 'character.yearCard',
+          before: null,
+          after: n.yearCard?.optionIds ?? null,
+        });
+      }
+      break;
+    }
+    case 'year_pick': {
+      const content = opts.content;
+      const card = state.character.yearCard;
+      if (!content || !card || card.year !== state.meta.currentYear)
+        return reject(state, action, 'There is no year card this year.');
+      if (card.pickedId) return reject(state, action, 'You have already chosen this year.');
+      if (!card.optionIds.includes(action.optionId))
+        return reject(state, action, "That option is not on this year's card.");
+      const o = findOption(content, action.optionId);
+      if (!o) return reject(state, action, 'That option no longer exists.');
+      const why = ineligibleReason(state, content, o);
+      if (why) return reject(state, action, `You can't do that now (${why}).`);
+      const scene = startScene(state, content, o, rng);
+      if (!scene) return reject(state, action, 'That option has no scene yet.');
+      next = structuredClone(state);
+      const n = next.character;
+      n.yearCard = { ...card, pickedId: o.id };
+      n.yearPicks.push({ age: n.age, optionId: o.id });
+      n.scene = scene;
+      changes.push({ path: 'character.yearCard.pickedId', before: null, after: o.id });
+      changes.push({ path: 'character.scene', before: null, after: o.id });
+      const foe = scene.plan.find((p) => p.foe)?.foe;
+      summary = `This year: ${o.name}. ${scene.plan[0]!.label}${foe ? ` (${foe})` : ''}.`;
+      // An instant year plays itself (D46): one steady try with the best-suited attribute.
+      if (scene.size === 'instant') {
+        const beat = scene.plan[0]!;
+        const best = [...beat.attributes].sort(
+          (a, b) => (n.stats[b] ?? 0) - (n.stats[a] ?? 0) || a.localeCompare(b),
+        )[0]!;
+        const r = resolveBeat(
+          next,
+          content,
+          rules,
+          scene,
+          '',
+          {
+            attribute: best,
+            boldness: 'steady',
+            possible: true,
+            shift: 0,
+            note: '',
+            traits: [],
+            certain: false,
+            aims: [],
+          },
+          rng,
+        );
+        rolls.push({
+          label: `${beat.label} (${r.attribute})`,
+          expression: `1d20+${r.bonus} vs ${r.target}`,
+          total: (r.roll ?? 0) + r.bonus,
+        });
+        n.scene!.results.push(r);
+        const end = finishScene(next, content, rules, rng, changes, false);
+        if (end.healthLoss > 0) apply([{ type: 'health_change', amount: -end.healthLoss }]);
+        summary = end.summary;
+        result = end.step >= 3 ? 'success' : end.step === 2 ? 'partial' : 'failure';
+      }
+      break;
+    }
+    case 'scene_reply': {
+      const content = opts.content;
+      const scene = state.character.scene;
+      if (!content || !scene) return reject(state, action, 'There is no scene to answer.');
+      next = structuredClone(state);
+      const n = next.character;
+      const r = resolveBeat(state, content, rules, scene, action.text, action.intent, rng);
+      rolls.push({
+        label: `${scene.plan[scene.results.length]!.label} (${r.attribute})`,
+        expression:
+          r.roll !== null
+            ? `1d20+${r.bonus} vs ${r.target}`
+            : r.possible
+              ? 'certain'
+              : 'impossible',
+        total: r.roll === null ? 0 : r.roll + r.bonus,
+      });
+      n.scene!.results.push(r);
+      // What the reply aimed at becomes real as the beat happens (D46).
+      const found = r.possible
+        ? beatEvents(next, content, action.intent.aims, r.step, rng, changes)
+        : [];
+      changes.push({
+        path: 'character.scene.results',
+        before: scene.results.length,
+        after: n.scene!.results.length,
+      });
+      result = r.step >= 3 ? 'success' : r.step === 2 ? 'partial' : 'failure';
+      const beatWord = OUTCOME_STEPS[r.step]!;
+      summary = `${scene.plan[scene.results.length]!.label}: ${beatWord}.`;
+      const ending = n.scene!.results.length >= n.scene!.plan.length;
+      // The scene's closing summary lists everything gained, so mid-scene finds are told here.
+      if (!ending && found.length) summary += ` ${found.join(' ')}`;
+      if (ending) {
+        const end = finishScene(next, content, rules, rng, changes, false);
+        if (end.healthLoss > 0) apply([{ type: 'health_change', amount: -end.healthLoss }]);
+        summary += ` ${end.summary}`;
+        result = end.step >= 3 ? 'success' : end.step === 2 ? 'partial' : 'failure';
+      }
+      break;
+    }
+    case 'scene_leave': {
+      const content = opts.content;
+      if (!content || !state.character.scene)
+        return reject(state, action, 'There is no scene to leave.');
+      next = structuredClone(state);
+      const end = finishScene(next, content, rules, rng, changes, true);
+      if (end.healthLoss > 0) apply([{ type: 'health_change', amount: -end.healthLoss }]);
+      result = 'partial';
+      summary = end.summary;
       break;
     }
     case 'rest': {
@@ -170,11 +320,14 @@ export function resolveAction(
       const roll = rng.roll('1d20');
       rolls.push({ label: `train ${action.stat}`, expression: roll.expression, total: roll.total });
       const learning = passiveModifier(next, 'learning_rate', 1) * diminishingFactor(repeats);
-      const gainBase = roll.total >= 18 ? 2 : roll.total >= 8 ? 1 : 0;
+      // D49 (Dave): training works 80% of the time. 1 hurts, 2-4 is no progress,
+      // 5+ gives +1, 15+ gives +2, a natural 20 gives +3.
+      const gainBase = roll.total === 20 ? 3 : roll.total >= 15 ? 2 : roll.total >= 5 ? 1 : 0;
       // Attributes grow into the thousands (D23): gains scale with the current value.
       const scale = Math.max(1, Math.floor((next.character.stats[action.stat] ?? 0) / 10));
-      const gain = Math.floor(gainBase * scale * learning + (roll.total === 20 ? scale : 0));
-      if (roll.total <= 2) {
+      // Repeats in a year slow growth but never round a success down to nothing.
+      const gain = gainBase > 0 ? Math.max(1, Math.round(gainBase * scale * learning)) : 0;
+      if (roll.total <= 1) {
         result = 'failure';
         apply([{ type: 'health_change', amount: -rng.int(2, 6) }]);
         summary = `Training ${action.stat} goes badly and you hurt yourself.`;
@@ -232,7 +385,7 @@ export function resolveAction(
       kind: action.kind,
       result,
       reason: null,
-      monthsUsed: action.kind === 'age_up' ? 0 : cost,
+      monthsUsed: free ? 0 : cost,
       rolls,
       changes,
       plainSummary: summary,

@@ -98,15 +98,15 @@ describe('the yearly story', () => {
     expect(again).toMatchObject({ source: 'stored', story: first.story });
     expect(mock.requests).toHaveLength(1);
   });
-  it("mentions last year's actions after an age up", async () => {
+  it('gives no recap of last year after an age up (playtest, D41)', async () => {
     const { game, mock } = setup();
     registerMockStory(mock);
     const id = game.createLife({ name: 'x', characterName: 'Ilse' }).meta.saveId;
     game.perform(id, { id: uid(), kind: 'rest' });
     game.perform(id, { id: uid(), kind: 'age_up' });
     const s = await game.yearStory(id);
-    expect(s).toMatchObject({ year: 1001, age: 1 });
-    expect(s.story).toContain('Last year: You rest');
+    expect(s).toMatchObject({ year: 1001, age: 1, source: 'none', story: '' });
+    expect(mock.requests).toHaveLength(0);
   });
   it('falls back to the plain summary when the AI fails', async () => {
     const { game, mock } = setup();

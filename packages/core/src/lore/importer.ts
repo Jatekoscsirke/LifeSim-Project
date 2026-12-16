@@ -3,7 +3,7 @@
  * (ruleset) and one Markdown file per entry with YAML front matter.
  * Broken entries are rejected with a clear error naming the file and field.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import {
@@ -16,6 +16,14 @@ import {
   type Realm,
   type Ruleset,
   type SettlementTables,
+  SceneFileSchema,
+  RewardFileSchema,
+  type RewardFile,
+  type SceneFile,
+  YearCardFileSchema,
+  YearOptionFileSchema,
+  type YearContent,
+  type YearOptionDef,
 } from '@hollow/shared';
 import {
   ID_PREFIX,
@@ -33,7 +41,11 @@ export interface LoreBible {
   settlements: SettlementTables;
   bloodlines: BloodlineFile;
   backgrounds: BackgroundFile;
+  /** The year card: paths, standing, tuning and all options (D31, D32). */
+  yearContent: YearContent;
   entries: Map<string, LoreEntry>;
+  /** The narrator's voice (lore/narrator.txt), sent with every AI call. Empty if missing. */
+  narrator: string;
 }
 
 export class LoreImportError extends Error {
@@ -141,6 +153,46 @@ export function importLore(dir: string): LoreBible {
     }
   }
 
+  const cardRaw = readYaml(join(dir, 'year-card.yaml'), problems, dir);
+  const cardParsed = YearCardFileSchema.safeParse(cardRaw);
+  if (!cardParsed.success) problems.push(...zodProblems('year-card.yaml', cardParsed.error));
+  const yearOptions: YearOptionDef[] = [];
+  const optDir = join(dir, 'year-options');
+  const optFiles = readdirSync(optDir)
+    .filter((f) => f.endsWith('.yaml'))
+    .sort();
+  for (const f of optFiles) {
+    const parsed = YearOptionFileSchema.safeParse(readYaml(join(optDir, f), problems, dir));
+    if (!parsed.success) problems.push(...zodProblems(`year-options/${f}`, parsed.error));
+    else yearOptions.push(...parsed.data.options);
+  }
+  if (cardParsed.success) {
+    problems.push(...checkYearContent(cardParsed.data, yearOptions, rulesParsed.data?.stats));
+  }
+  const scenesParsed = SceneFileSchema.safeParse(
+    readYaml(join(dir, 'year-scenes.yaml'), problems, dir),
+  );
+  if (!scenesParsed.success) problems.push(...zodProblems('year-scenes.yaml', scenesParsed.error));
+  else if (cardParsed.success)
+    problems.push(
+      ...checkScenes(scenesParsed.data, cardParsed.data, yearOptions, rulesParsed.data?.stats),
+    );
+
+  const rewardsParsed = RewardFileSchema.safeParse(
+    readYaml(join(dir, 'scene-rewards.yaml'), problems, dir),
+  );
+  if (!rewardsParsed.success)
+    problems.push(...zodProblems('scene-rewards.yaml', rewardsParsed.error));
+  else if (scenesParsed.success && cardParsed.success)
+    problems.push(
+      ...checkRewards(
+        rewardsParsed.data,
+        scenesParsed.data,
+        cardParsed.data,
+        rulesParsed.data?.stats,
+      ),
+    );
+
   const entries = new Map<string, LoreEntry>();
   for (const path of listMarkdown(dir)) {
     const file = relative(dir, path).replace(/\\/g, '/');
@@ -215,7 +267,10 @@ export function importLore(dir: string): LoreBible {
     !realmsParsed.success ||
     !tablesParsed.success ||
     !bloodParsed.success ||
-    !bgParsed.success
+    !bgParsed.success ||
+    !cardParsed.success ||
+    !scenesParsed.success ||
+    !rewardsParsed.success
   ) {
     throw new LoreImportError(problems);
   }
@@ -226,6 +281,156 @@ export function importLore(dir: string): LoreBible {
     settlements: tablesParsed.data,
     bloodlines: bloodParsed.data,
     backgrounds: bgParsed.data,
+    yearContent: {
+      file: cardParsed.data,
+      options: yearOptions,
+      scenes: scenesParsed.data,
+      rewards: rewardsParsed.data,
+    },
     entries,
+    narrator: existsSync(join(dir, 'narrator.txt'))
+      ? readFileSync(join(dir, 'narrator.txt'), 'utf8').replace(/\r\n/g, '\n').trim()
+      : '',
   };
+}
+
+/** Cross-checks the year card: every id an option uses must exist. */
+function checkYearContent(
+  file: YearContent['file'],
+  options: YearOptionDef[],
+  stats: { key: string }[] | undefined,
+): string[] {
+  const out: string[] = [];
+  const paths = new Set(file.paths.map((p) => p.id));
+  const ranks = new Set(file.socialRanks.map((r) => r.id));
+  const members = new Set(file.memberships.map((m) => m.id));
+  const statKeys = new Set((stats ?? []).map((s) => s.key));
+  const spots = new Set(['anywhere', 'home', ...Object.values(file.facilities).flat()]);
+  if (!ranks.has(file.startingSocialRank))
+    out.push(
+      `year-card.yaml: startingSocialRank "${file.startingSocialRank}" is not a social rank`,
+    );
+  for (const p of file.paths)
+    for (const a of p.keyAttributes)
+      if (statKeys.size && !statKeys.has(a))
+        out.push(`year-card.yaml: path ${p.id} uses unknown attribute "${a}"`);
+  for (const m of file.memberships)
+    for (const p of m.paths)
+      if (!paths.has(p)) out.push(`year-card.yaml: membership ${m.id} uses unknown path "${p}"`);
+  const seen = new Set<string>();
+  for (const o of options) {
+    const at = `year-options: ${o.id}`;
+    if (seen.has(o.id)) out.push(`${at}: duplicate id`);
+    seen.add(o.id);
+    for (const p of [...o.paths, ...Object.keys(o.needs.paths), ...Object.keys(o.needs.anyPaths)])
+      if (!paths.has(p)) out.push(`${at}: unknown path "${p}"`);
+    for (const w of o.where) if (!spots.has(w)) out.push(`${at}: unknown spot "${w}"`);
+    for (const st of o.gains.stats)
+      if (statKeys.size && !statKeys.has(st)) out.push(`${at}: unknown attribute "${st}"`);
+    for (const r of [o.needs.socialMin, o.needs.socialMax, ...o.suits.social])
+      if (r && !ranks.has(r)) out.push(`${at}: unknown social rank "${r}"`);
+    for (const m of [
+      ...o.needs.memberships,
+      ...Object.keys(o.needs.membershipRank),
+      o.gains.joins,
+      o.gains.membershipRankUp,
+    ])
+      if (m && !members.has(m)) out.push(`${at}: unknown membership "${m}"`);
+    if (o.ages.max !== null && o.ages.max < o.ages.min) out.push(`${at}: ages max is below min`);
+  }
+  return out;
+}
+
+/** Cross-checks the scene package (D46): every template, path, attribute and lead must exist. */
+function checkRewards(
+  rw: RewardFile,
+  scenes: SceneFile,
+  file: YearContent['file'],
+  stats: { key: string }[] | undefined,
+): string[] {
+  const out: string[] = [];
+  const f = 'scene-rewards.yaml';
+  const templates = new Set(scenes.templates.map((t) => t.id));
+  const paths = new Set(file.paths.map((x) => x.id));
+  const statKeys = new Set((stats ?? []).map((s) => s.key));
+  const leads = new Set<string>();
+  for (const l of rw.leads) {
+    if (leads.has(l.id)) out.push(`${f}: duplicate lead "${l.id}"`);
+    leads.add(l.id);
+    if (!templates.has(l.template))
+      out.push(`${f}: lead ${l.id} uses unknown template "${l.template}"`);
+    for (const p of l.paths)
+      if (!paths.has(p)) out.push(`${f}: lead ${l.id} uses unknown path "${p}"`);
+    for (const s of l.stats)
+      if (statKeys.size && !statKeys.has(s))
+        out.push(`${f}: lead ${l.id} uses unknown attribute "${s}"`);
+  }
+  for (const d of rw.discoveries)
+    if (d.lead && !leads.has(d.lead))
+      out.push(`${f}: discovery ${d.id} opens unknown lead "${d.lead}"`);
+  for (const k of rw.knowledge)
+    if (k.lead && !leads.has(k.lead))
+      out.push(`${f}: knowledge ${k.id} opens unknown lead "${k.lead}"`);
+  // Every entry belongs to some scene: fitting templates, or a lead's own scenes.
+  for (const [kind, list] of [
+    ['discovery', rw.discoveries],
+    ['knowledge', rw.knowledge],
+  ] as const)
+    for (const x of list) {
+      for (const t of x.fits)
+        if (!templates.has(t)) out.push(`${f}: ${kind} ${x.id} fits unknown template "${t}"`);
+      if (x.from && !leads.has(x.from))
+        out.push(`${f}: ${kind} ${x.id} comes from unknown lead "${x.from}"`);
+      if (!x.from && x.fits.length === 0)
+        out.push(`${f}: ${kind} ${x.id} fits no scene (add fits or from)`);
+    }
+  for (const t of Object.keys(rw.finds))
+    if (!templates.has(t)) out.push(`${f}: finds for unknown template "${t}"`);
+  for (const x of [...Object.values(rw.finds).flat(), ...rw.rareFinds]) {
+    if (x.lead && !leads.has(x.lead)) out.push(`${f}: find ${x.id} opens unknown lead "${x.lead}"`);
+    if (x.helps && statKeys.size && !statKeys.has(x.helps))
+      out.push(`${f}: find ${x.id} helps unknown attribute "${x.helps}"`);
+  }
+  for (const t of templates) {
+    if (!rw.finds[t]?.length) out.push(`${f}: no finds for template "${t}"`);
+    if (!rw.defaultReward[t]) out.push(`${f}: no default reward for template "${t}"`);
+  }
+  for (const i of ['trivial', 'light', 'normal', 'serious', 'defining'])
+    if (!rw.sizeByImpact[i]) out.push(`${f}: no size for impact "${i}"`);
+  return out;
+}
+
+function checkScenes(
+  scenes: SceneFile,
+  file: YearContent['file'],
+  options: YearOptionDef[],
+  stats: { key: string }[] | undefined,
+): string[] {
+  const out: string[] = [];
+  const statKeys = new Set((stats ?? []).map((s) => s.key));
+  const templates = new Set<string>();
+  for (const t of scenes.templates) {
+    if (templates.has(t.id)) out.push(`year-scenes.yaml: duplicate template "${t.id}"`);
+    templates.add(t.id);
+    for (const b of t.beats)
+      for (const a of b.attributes)
+        if (statKeys.size && !statKeys.has(a))
+          out.push(`year-scenes.yaml: template ${t.id} uses unknown attribute "${a}"`);
+  }
+  const optionIds = new Set(options.map((o) => o.id));
+  for (const o of options)
+    if (!scenes.options[o.id]) out.push(`year-scenes.yaml: option ${o.id} has no template`);
+  for (const [id, m] of Object.entries(scenes.options)) {
+    if (!optionIds.has(id)) out.push(`year-scenes.yaml: unknown option "${id}"`);
+    if (!templates.has(m.template))
+      out.push(`year-scenes.yaml: option ${id} uses unknown template "${m.template}"`);
+  }
+  for (const id of [...scenes.arena.optionIds, ...scenes.hunt.optionIds])
+    if (!optionIds.has(id)) out.push(`year-scenes.yaml: unknown option "${id}"`);
+  const kinds = new Set(Object.keys(file.facilities));
+  for (const q of scenes.hunt.quarry)
+    for (const w of q.where)
+      if (!kinds.has(w))
+        out.push(`year-scenes.yaml: quarry ${q.id} uses unknown place kind "${w}"`);
+  return out;
 }

@@ -7,10 +7,16 @@ import { join, resolve } from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import { z } from 'zod';
 import {
+  AI_JOBS,
   AI_PROVIDERS,
+  isListedModel,
   AiAdapter,
   AnthropicProvider,
+  applyModelChoices,
   budgetConfig,
+  AI_FUNCTIONS,
+  MODEL_CATALOG,
+  DEFAULT_PRICES,
   deepSeekOptions,
   GameService,
   importLore,
@@ -19,6 +25,7 @@ import {
   OpenAiCompatibleProvider,
   openAiOptions,
   REAL_PROVIDERS,
+  registerMockScene,
   registerMockStory,
   SaveStore,
   type AiProvider,
@@ -59,13 +66,18 @@ interface Runtime {
 function buildGame(store: SaveStore, lore: LoreBible, settings: Settings): GameService {
   const mock = new MockProvider();
   registerMockStory(mock);
+  registerMockScene(mock);
   const providers = new Map<string, AiProvider>([['mock', mock]]);
   let config = mockConfig();
   const mode = settings.aiMode;
   const key = mode === 'mock' ? null : settings.key(mode);
   if (mode !== 'mock' && key) {
-    providers.set(mode, makeProvider(mode, key));
-    config = budgetConfig(mode);
+    // Every service with a key is available, so each function can use its own (D30).
+    for (const p of REAL_PROVIDERS) {
+      const k = p === mode ? key : settings.key(p);
+      if (k) providers.set(p, makeProvider(p, k));
+    }
+    config = applyModelChoices(budgetConfig(mode), settings.models, new Set(providers.keys()));
   }
   const ai = new AiAdapter(config, providers, store);
   return new GameService(store, lore, ai, {
@@ -83,6 +95,33 @@ function start(): Runtime {
   const store = new SaveStore(join(dataDir, 'saves.sqlite'));
   const settings = new Settings(dataDir);
   return { dataDir, lore, loreDir: dir, store, settings, game: buildGame(store, lore, settings) };
+}
+
+/** Each AI function with the model it uses now, and the models it may use. */
+function modelStatus(rt: Runtime): AppStatus['ai']['models'] {
+  const mode = rt.settings.aiMode;
+  const live = mode !== 'mock' && Boolean(rt.settings.key(mode));
+  const available = new Set<string>(
+    live ? REAL_PROVIDERS.filter((p) => rt.settings.hasKey(p)) : [],
+  );
+  const cfg = live
+    ? applyModelChoices(budgetConfig(mode as RealProviderName), rt.settings.models, available)
+    : null;
+  const choices = [...available].flatMap((p) =>
+    MODEL_CATALOG[p as RealProviderName].map((m) => {
+      const price = DEFAULT_PRICES[m.id]!;
+      return { provider: p, model: m.id, name: m.name, input: price.input, output: price.output };
+    }),
+  );
+  return AI_FUNCTIONS.map((f) => ({
+    job: f.job,
+    name: f.name,
+    about: f.about,
+    provider: cfg?.jobs[f.job].provider ?? 'mock',
+    model: cfg?.jobs[f.job].model ?? 'mock',
+    chosen: Boolean(rt.settings.models[f.job]),
+    choices,
+  }));
 }
 
 function status(rt: Runtime): AppStatus {
@@ -108,7 +147,9 @@ function status(rt: Runtime): AppStatus {
         boolean
       >,
       keyStorage: rt.settings.keyStorage,
+      models: modelStatus(rt),
     },
+    rollAtOnce: rt.settings.rollAtOnce,
   };
 }
 
@@ -168,6 +209,28 @@ function registerIpc(rt: Runtime): void {
     eventLog: (saveId: unknown) => rt.game.eventLog(SaveId.parse(saveId)),
     options: (saveId: unknown) => rt.game.options(SaveId.parse(saveId)),
     yearStory: (saveId: unknown) => rt.game.yearStory(SaveId.parse(saveId)),
+    yearCard: (saveId: unknown) => rt.game.yearCard(SaveId.parse(saveId)),
+    scene: (saveId: unknown) => rt.game.scene(SaveId.parse(saveId)),
+    sceneOpen: (saveId: unknown) => rt.game.sceneOpen(SaveId.parse(saveId)),
+    sceneOdds: (saveId: unknown, actionId: unknown, text: unknown) =>
+      rt.game.sceneOdds(
+        SaveId.parse(saveId),
+        z.uuid().parse(actionId),
+        z.string().min(1).max(600).parse(text),
+      ),
+    suggestionOdds: (saveId: unknown, texts: unknown) =>
+      rt.game.suggestionOdds(
+        SaveId.parse(saveId),
+        z.array(z.string().min(1).max(600)).max(3).parse(texts),
+      ),
+    sceneReply: (saveId: unknown, actionId: unknown, text: unknown) =>
+      rt.game.sceneReply(
+        SaveId.parse(saveId),
+        z.uuid().parse(actionId),
+        z.string().min(1).max(600).parse(text),
+      ),
+    sceneLeave: (saveId: unknown, actionId: unknown) =>
+      rt.game.sceneLeave(SaveId.parse(saveId), z.uuid().parse(actionId)),
     cost: (saveId: unknown) => {
       const id = SaveId.parse(saveId);
       return { ...rt.game.cost(id), limitUsd: rt.game.load(id).meta.costLimitUsd };
@@ -178,6 +241,21 @@ function registerIpc(rt: Runtime): void {
         z.enum(REAL_PROVIDERS).parse(provider),
         z.string().max(500).nullable().parse(key),
       );
+      rt.game = buildGame(rt.store, rt.lore, rt.settings);
+      return status(rt);
+    },
+    setRollAtOnce: (on: unknown) => {
+      rt.settings.rollAtOnce = z.boolean().parse(on);
+      return status(rt);
+    },
+    setModel: (job: unknown, choice: unknown) => {
+      const j = z.enum(AI_JOBS).parse(job);
+      const c = z
+        .object({ provider: z.enum(REAL_PROVIDERS), model: z.string().max(80) })
+        .nullable()
+        .parse(choice);
+      if (c && !isListedModel(c.provider, c.model)) throw new Error('That model is not listed.');
+      rt.settings.setModel(j, c);
       rt.game = buildGame(rt.store, rt.lore, rt.settings);
       return status(rt);
     },

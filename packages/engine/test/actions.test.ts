@@ -70,6 +70,8 @@ describe('time budget', () => {
     let fourth = 0;
     for (let seed = 0; seed < 200; seed++) {
       let s = freshState(`dim-${seed}`);
+      // A trained attribute, so gains are big enough to shrink (a success never drops below +1).
+      s.character.stats.body = 100;
       const gains: number[] = [];
       for (let k = 0; k < 4; k++) {
         const before = s.character.stats.body!;
@@ -80,6 +82,28 @@ describe('time budget', () => {
       fourth += gains[3]!;
     }
     expect(fourth).toBeLessThan(first / 2);
+  });
+});
+
+describe('training odds (D49)', () => {
+  it('succeeds about 80% of the time, and a success always gains at least 1, even on repeats', () => {
+    let tries = 0;
+    let wins = 0;
+    for (let seed = 0; seed < 300; seed++) {
+      let s = freshState(`odds-${seed}`);
+      for (let k = 0; k < 4; k++) {
+        const before = s.character.stats.body!;
+        const r = resolveAction(s, { id: uid(), kind: 'train_stat', stat: 'body' }, RULES, opts);
+        s = r.state;
+        const roll = r.outcome.rolls[0]!.total;
+        const gain = s.character.stats.body! - before;
+        tries++;
+        if (gain > 0) wins++;
+        expect(gain > 0).toBe(roll >= 5);
+      }
+    }
+    expect(wins / tries).toBeGreaterThan(0.75);
+    expect(wins / tries).toBeLessThan(0.85);
   });
 });
 

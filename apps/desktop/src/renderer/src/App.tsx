@@ -337,6 +337,69 @@ function Create(props: {
 
 // --- Settings ------------------------------------------------------------------
 
+const SERVICE_NAMES: Record<string, string> = {
+  anthropic: 'Claude',
+  openai: 'ChatGPT',
+  deepseek: 'DeepSeek',
+};
+
+/** One model per AI function, from the listed models of services with a key (D30). */
+function AiModels(props: { status: AppStatus; run: (fn: () => Promise<AppStatus>) => void }) {
+  const { status, run } = props;
+  if (status.ai.mode === 'mock')
+    return (
+      <p className="quiet small" data-testid="ai-models-off">
+        AI models: choose a service above to pick a model for each part of the game.
+      </p>
+    );
+  const price = (c: { input: number; output: number }) => '$' + c.input + ' / $' + c.output;
+  return (
+    <div className="ai-models" data-testid="ai-models">
+      <div className="keyname">AI models</div>
+      <p className="quiet small">
+        Each part of the game can use its own model. Prices are per million tokens (in / out). By
+        default everything uses the cheapest model of the service above.
+      </p>
+      {status.ai.models.map((f) => {
+        const value = f.chosen ? f.provider + '|' + f.model : '';
+        const cheapest = f.choices.find((c) => c.provider === status.ai.mode);
+        return (
+          <div className="row ai-model-row" key={f.job}>
+            <span className="ai-model-name">
+              {f.name}
+              <span className="quiet small"> {f.about}</span>
+            </span>
+            <select
+              aria-label={'Model for ' + f.name}
+              data-testid={'model-' + f.job}
+              value={value}
+              onChange={(e) => {
+                const v = e.target.value;
+                const [provider, model] = v.split('|');
+                run(() =>
+                  api.setModel(
+                    f.job,
+                    v ? { provider: provider as KeyProvider, model: model! } : null,
+                  ),
+                );
+              }}
+            >
+              <option value="">
+                Default: {cheapest ? cheapest.name + ' (' + price(cheapest) + ')' : 'cheapest'}
+              </option>
+              {f.choices.map((c) => (
+                <option key={c.provider + '|' + c.model} value={c.provider + '|' + c.model}>
+                  {SERVICE_NAMES[c.provider] ?? c.provider}: {c.name} ({price(c)})
+                </option>
+              ))}
+            </select>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function Settings(props: {
   status: AppStatus;
   onStatus: (s: AppStatus) => void;
@@ -409,6 +472,21 @@ function Settings(props: {
           )}
         </div>
       ))}
+      <AiModels status={status} run={run} />
+      <label className="row check" data-testid="roll-at-once">
+        <input
+          type="checkbox"
+          checked={status.rollAtOnce}
+          onChange={(e) => {
+            const on = e.target.checked;
+            void run(() => api.setRollAtOnce(on));
+          }}
+        />
+        <span>
+          Always roll at once. Skips the odds card before each reply; your reply still shows every
+          modifier afterwards.
+        </span>
+      </label>
       <p className="quiet small">
         AI: {aiLabel(status.ai.mode)}. Keys are encrypted with Windows' own protection (
         {status.ai.keyStorage}) and never leave this computer except to the AI service you choose.

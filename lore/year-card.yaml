@@ -1,0 +1,191 @@
+# The year card (D31, D32): paths, standing and tuning numbers.
+# Approved by Dave on 2026-12-15 as a first version; every number can be tuned
+# here without code changes. Names and values are Dave's to decide (D18).
+
+paths:
+  - {
+      id: faith,
+      name: Faith,
+      about: "Devotion to the god you serve (your realm's god by default).",
+      keyAttributes: [willpower, intuition],
+    }
+  - {
+      id: warrior,
+      name: Warrior,
+      about: 'Drills, soldiering, the arena.',
+      keyAttributes: [strength, endurance],
+    }
+  - {
+      id: mercenary,
+      name: Mercenary,
+      about: 'Fighting for pay, contracts, bounties.',
+      keyAttributes: [strength, agility],
+    }
+  - {
+      id: scholar,
+      name: Scholar,
+      about: 'Letters, study, libraries.',
+      keyAttributes: [intellect, perception],
+    }
+  - {
+      id: arcane,
+      name: Arcane,
+      about: 'Essence and the study of magic.',
+      keyAttributes: [intellect, willpower],
+    }
+  - {
+      id: craft,
+      name: Craft,
+      about: 'Smithing, trades, making things.',
+      keyAttributes: [dexterity, endurance],
+    }
+  - {
+      id: trade,
+      name: Trade,
+      about: 'Buying, selling, haggling, money.',
+      keyAttributes: [charisma, intellect],
+    }
+  - {
+      id: wilds,
+      name: Wilds,
+      about: 'Hunting, foraging, survival.',
+      keyAttributes: [perception, agility],
+    }
+  - {
+      id: healer,
+      name: Healer,
+      about: 'Tending the sick and wounded.',
+      keyAttributes: [intellect, intuition],
+    }
+  - {
+      id: shadow,
+      name: Shadow,
+      about: 'Theft, spying, the underworld.',
+      keyAttributes: [dexterity, perception],
+    }
+  - {
+      id: court,
+      name: Court,
+      about: 'Charm, nobles, intrigue.',
+      keyAttributes: [charisma, intuition],
+    }
+  - {
+      id: wanderer,
+      name: Wanderer,
+      about: 'Travel and exploration.',
+      keyAttributes: [endurance, perception],
+    }
+  - { id: hearth, name: Hearth, about: 'Family, home, love.', keyAttributes: [charisma, vitality] }
+
+socialRanks:
+  - { id: outcast, name: Outcast }
+  - { id: commoner, name: Commoner }
+  - { id: citizen, name: Citizen }
+  - { id: gentry, name: Gentry }
+  - { id: minor_noble, name: Minor noble }
+  - { id: high_noble, name: High noble }
+  - { id: royal, name: Royal }
+startingSocialRank: commoner
+
+# Membership rank names are PLACEHOLDERS until Dave names them.
+memberships:
+  - { id: army, name: Army, paths: [warrior], ranks: [Recruit, Soldier, Officer, Commander] }
+  - { id: clergy, name: Clergy, paths: [faith], ranks: [Acolyte, Priest, High priest] }
+  - {
+      id: guild,
+      name: Guild,
+      paths: [mercenary, craft, trade],
+      ranks: [Apprentice, Member, Master],
+    }
+  - { id: academy, name: Academy, paths: [scholar, arcane], ranks: [Student, Adept, Magister] }
+  - { id: court, name: Court, paths: [court], ranks: [Retainer, Courtier, Councillor] }
+  - { id: underworld, name: Underworld, paths: [shadow], ranks: [Runner, Thief, Boss] }
+
+# Which spots each settlement kind has. PLACEHOLDER until places arrive (2b step 4).
+facilities:
+  capital:
+    [
+      tavern,
+      temple,
+      smithy,
+      market,
+      guild_hall,
+      healer,
+      school,
+      barracks,
+      academy,
+      archive,
+      arena,
+      court,
+      road,
+    ]
+  town: [tavern, temple, smithy, market, guild_hall, healer, school, barracks, road]
+  village: [tavern, temple, wilds, road]
+  hamlet: [wilds, road]
+  other: [wilds, road]
+
+# Head starts from backgrounds (paths and social rank).
+# Approved by Dave on 2026-12-15 (D40). Arena Raised also starts with 3 arena wins.
+backgroundStarts:
+  background_village_child: { paths: { hearth: 0.5, wilds: 0.5 }, socialRank: commoner }
+  background_street_urchin: { paths: { shadow: 1 }, socialRank: outcast }
+  background_hunters_child: { paths: { wilds: 1 }, socialRank: commoner }
+  background_smiths_apprentice: { paths: { craft: 1 }, socialRank: commoner }
+  background_merchants_child: { paths: { trade: 1 }, socialRank: citizen }
+  background_temple_orphan: { paths: { faith: 1 }, socialRank: commoner }
+  background_wandering_nomad: { paths: { wanderer: 0.5, wilds: 0.5 }, socialRank: commoner }
+  background_tavern_child: { paths: { court: 0.5, shadow: 0.5 }, socialRank: commoner }
+  background_academy_student: { paths: { scholar: 1, arcane: 0.5 }, socialRank: citizen }
+  background_knights_squire: { paths: { warrior: 1, court: 0.5 }, socialRank: citizen }
+  background_fallen_noble: { paths: { court: 1.5 }, socialRank: gentry }
+  background_mercenarys_child: { paths: { mercenary: 1, warrior: 0.5 }, socialRank: commoner }
+  background_underworld_heir: { paths: { shadow: 1.5 }, socialRank: commoner }
+  background_alchemists_apprentice:
+    { paths: { craft: 0.5, arcane: 0.5, healer: 0.5 }, socialRank: citizen }
+  background_guild_raised: { paths: { trade: 1, craft: 0.5 }, socialRank: citizen }
+  background_skyfarer: { paths: { wanderer: 1, trade: 0.5 }, socialRank: citizen }
+  background_beastkeeper: { paths: { wilds: 1.5 }, socialRank: commoner }
+  background_war_orphan:
+    { paths: { warrior: 0.5, mercenary: 0.5, wanderer: 0.5 }, socialRank: outcast }
+  background_royal_bastard: { paths: { court: 2 }, socialRank: gentry }
+  background_masters_disciple: { paths: { warrior: 1, scholar: 1 }, socialRank: citizen }
+  background_arena_raised:
+    { paths: { warrior: 1, mercenary: 1 }, socialRank: commoner, arenaWins: 3 }
+  background_forbidden_scholar: { paths: { arcane: 1.5, scholar: 0.5 }, socialRank: citizen }
+  background_monsters_survivor: { paths: { wilds: 1, mercenary: 1 }, socialRank: commoner }
+  background_exiled_heir: { paths: { court: 1.5, wanderer: 0.5 }, socialRank: gentry }
+  background_child_of_a_legend: { paths: { warrior: 2, court: 1 }, socialRank: citizen }
+  background_raised_by_a_monster: { paths: { wilds: 3 }, socialRank: outcast }
+  background_last_disciple: { paths: { warrior: 1.5, arcane: 1.5 }, socialRank: commoner }
+  background_forgotten_dynasty: { paths: { court: 2, scholar: 1 }, socialRank: gentry }
+  background_heir_of_the_grand_archive: { paths: { arcane: 2, scholar: 1 }, socialRank: citizen }
+  background_the_sole_survivor: { paths: { wanderer: 2, wilds: 1 }, socialRank: commoner }
+  background_child_of_providence: { paths: { faith: 3 }, socialRank: commoner }
+  background_the_sleeping_heir: { paths: { scholar: 1.5, arcane: 1.5 }, socialRank: outcast }
+  background_heir_to_the_impossible: { paths: { arcane: 2, wanderer: 1 }, socialRank: commoner }
+
+tuning:
+  cardSize: 6 # 5 best matches + 1 wildcard
+  maxRank: 10
+  growth: { main: 1, second: 0.5, freshStartBelow: 3, freshStartGrowth: 2 }
+  fading: { everyYears: 3, amount: 1, floorShareOfPeak: 0.5, fromAge: 12 }
+  bonus: { gainPerRank: 0.10, riskCutPerRank: 0.05, riskCutMax: 0.5 }
+  # Path weight = rank x perRank + attribute fit x attributeFit (0-1)
+  #             + recent (picked in the last recentYears) + membership.
+  weight: { perRank: 0.05, attributeFit: 0.5, recent: 0.3, recentYears: 2, membership: 0.2 }
+  score:
+    perWeight: 10 # option points per 1.0 of path weight
+    secondPathShare: 0.6
+    socialSuits: 3
+    membership: 4
+    reputationSuits: 2
+    background: 4
+    topAttribute: 1
+    place: 2
+    randomMax: 3
+    freshness: -4
+    pathRepeat: -3 # per recent pick (last 2) on the same main path (balance fix 1)
+    # Years an option stays off the card after you pick it, by path impact (balance fix 1).
+    restYears: { normal: 2, serious: 3, defining: 5 }
+  wildcard: { maxRank: 1 }
+  reputation: { honoredFrom: 25, infamousBelow: -25 }
