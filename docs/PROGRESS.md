@@ -452,6 +452,17 @@ Big and complex, so it has its own milestone (D37). Comes after Milestone 2 is m
 | Usage log with context per use | ⬜ | | |
 | First evolutions (pattern-based, anti-farming) | ⬜ | | |
 
+**Reminder: what Dave's Sovereign traits assume about skills** (Dave, 2026-12-17; see the [traits doc](https://claude.ai/artifact/46m6rf6jRe848PVgzbWCuo)). Design Milestone 3 so these stay possible, or reword the legends that depend on them:
+
+- [ ] Witness tracking: learning a skill by seeing it (Solomon)
+- [ ] Combining two skills into a new one (Daedalus) and chaining two existing skills into one action (Orpheus)
+- [ ] Ability slots and cooldowns, if the skill system uses them (Orpheus)
+- [ ] Skills evolving past mastery limits (Icarus) and evolving from use (Daedalus)
+- [ ] Subconscious research toward a spell or mystery, gated by evidence (Solomon)
+- [ ] Teaching a unique skill to an NPC who can then improve it (Prometheus)
+- [ ] Mastered physical techniques acting as instincts (Hephaestus)
+- [ ] Skills and knowledge inherited from a dead bonded NPC (Legion)
+
 ## Milestone 4 — Items and combat
 
 | Deliverable | Status | Tests | Notes |
@@ -462,6 +473,18 @@ Big and complex, so it has its own milestone (D37). Comes after Milestone 2 is m
 | Lasting injuries and death in combat | ⬜ | | |
 | One owner-authored boss with phases and weaknesses | ⬜ | | Owner lore needed |
 | Arena fights as real combat (ranked tiers, champions) | ⬜ | | Dave, 2026-12-15 |
+
+**Reminder: what Dave's Sovereign traits assume about items and combat** (Dave, 2026-12-17; see the [traits doc](https://claude.ai/artifact/46m6rf6jRe848PVgzbWCuo)). Design Milestone 4 so these stay possible, or reword the legends that depend on them:
+
+- [ ] Strength gap between you and a foe, measured as a ratio, scaling you during a fight and paid for after (Icarus)
+- [ ] Created items that evolve through use and can gain consciousness (Daedalus, Pygmalion)
+- [ ] Status effects that can be inflicted and stolen (Psyche)
+- [ ] Combat rounds where enemies commit to actions and targets first (Tiresias)
+- [ ] Interrupting an enemy action and redirecting it later (Arachne)
+- [ ] Damage and healing shared between two combatants (Castor and Pollux)
+- [ ] Injuries moved to or from other people (Atlas, Narcissus)
+- [ ] Permanent body adaptations from surviving hardship, with limited slots (Heracles)
+- [ ] Delayed death while keeping a promise (Hachikō)
 
 ## Milestone 5 — World pressure
 
