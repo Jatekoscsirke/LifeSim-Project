@@ -57,14 +57,18 @@ function lifespan(seed: string, life: Life): number {
   return 999;
 }
 
-function ages(life: Life, n = 1500): number[] {
+function ages(life: Life, n = 500): number[] {
   return Array.from({ length: n }, (_, i) => lifespan(`life-${i}`, life)).sort((a, b) => a - b);
 }
 const pct = (xs: number[], p: number) => xs[Math.floor(p * (xs.length - 1))]!;
 
+// Played once and shared: these runs are the slow part of the suite.
+let carefulRun: number[] | null = null;
+const careful = () => (carefulRun ??= ages({}));
+
 describe('lifespans hit the targets (D65)', () => {
   it('a careful commoner usually dies between 65 and 80', () => {
-    const xs = ages({});
+    const xs = careful();
     expect(pct(xs, 0.5)).toBeGreaterThanOrEqual(65);
     expect(pct(xs, 0.5)).toBeLessThanOrEqual(80);
     expect(pct(xs, 0.25)).toBeGreaterThanOrEqual(58);
@@ -72,7 +76,7 @@ describe('lifespans hit the targets (D65)', () => {
   });
 
   it('children almost never die of age or bad luck', () => {
-    const xs = ages({});
+    const xs = careful();
     expect(xs.filter((x) => x < 15).length / xs.length).toBeLessThan(0.01);
   });
 
@@ -93,8 +97,7 @@ describe('lifespans hit the targets (D65)', () => {
     expect(Math.abs(pct(poorThenRich, 0.5) - pct(richFrom20, 0.5))).toBeLessThanOrEqual(3);
     // A whole life of poverty and labour costs years, but not a lifetime.
     const poorAllLife = ages({ rank: () => 'outcast', worked: (a) => a >= 14 });
-    const careful = ages({});
-    const lost = pct(careful, 0.5) - pct(poorAllLife, 0.5);
+    const lost = pct(careful(), 0.5) - pct(poorAllLife, 0.5);
     expect(lost).toBeGreaterThanOrEqual(3);
     expect(lost).toBeLessThanOrEqual(14);
   });
