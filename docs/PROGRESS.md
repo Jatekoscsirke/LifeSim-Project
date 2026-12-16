@@ -3,7 +3,7 @@
 Source: handover v0.2, "Milestones and acceptance checks". Build in order. A milestone does not start until the owner has played the previous one and approved it.
 
 **Last updated:** 2026-12-16
-**Current milestone:** 2 — Life loop. 2a, 2b step 1 (interface), the year card and scenes (PR 4) and the childhood options (PR 5) are merged. The foundation audit (D53) is in review.
+**Current milestone:** 2 — Life loop (2a approved 2026-12-15; 2b in progress, PRs 3–6 merged; Milestone 1 approved 2026-12-14). The foundation audit (D54) is in review.
 
 ### Status key
 
@@ -111,13 +111,13 @@ Goal: a 15–20 minute life that feels alive.
 |---|---|---|---|
 | Year scenes: 9 templates, beats, free-text replies, AI reads intent, engine rolls (D34, D36) | 🟩 | unit, e2e | Fights are one check until Milestone 4 (D35, D42) |
 | Odds before you roll, Rethink, roll at once (D44) | 🟩 | unit, e2e | |
-| Certain acts (D45) | 🟩 | unit | Refused on fight beats and against a foe; earn no aims (D53, B1) |
-| Scene sizes, rewards shaped by play, leads, momentum, knowledge, inventory (D46-D48, D51) | 🟩 | unit, e2e | Big scenes use every beat their template has; longer big scenes come later (D53, B2) |
+| Certain acts (D45) | 🟩 | unit | Refused on fight beats and against a foe; earn no aims (D54, B1) |
+| Scene sizes, rewards shaped by play, leads, momentum, knowledge, inventory (D46-D48, D51) | 🟩 | unit, e2e | Big scenes use every beat their template has; longer big scenes come later (D54, B2) |
 | Training works about 80% of the time (D49) | 🟩 | unit | Bands in `lore/rules.yaml` |
 | AI model per function (D30, D41) | 🟩 | unit, e2e | Built in playtest round 1 |
 | Narrator voice v3 (D52) | 🟩 | prompt snapshot | |
 
-### Foundation audit (D53), in review
+### Foundation audit (D54), in review
 
 | Deliverable | Status | Tests | Notes |
 |---|---|---|---|
@@ -128,7 +128,7 @@ Goal: a 15–20 minute life that feels alive.
 | Big files split: play screen, title/new life/settings, scene rules, game service, styles (A5) | 🟩 | all, e2e | No behaviour change; 300-life balance run identical |
 | Rule numbers moved into the lore files with the same values (A6) | 🟩 | all, balance | |
 | Lint guards for package layers and bridge channels (A8) | 🟩 | lint | |
-| Docs rule: CI checks a game change updates the changelog; PR template (D54) | 🟩 | CI | |
+| Docs rule: CI checks a game change updates the changelog; PR template (D53) | 🟩 | CI | |
 | World core is Dave's Ejdrad entry (B3); wounds 5% (B4); `scene_narration` job (B6) | 🟩 | unit | |
 
 ### To-do from the audit (Part C, the childhood options PR)
@@ -155,7 +155,7 @@ Goal: a 15–20 minute life that feels alive.
 | Returning consequences | Later milestone (not built) | Dave, 2026-12-16: what you did years ago comes back (a rival you made, a debt, a favour owed, a crime someone saw). Builds on story hooks and leads. |
 | Rewards for path ranks | Step after the year-card playtest | Approved: some year-card options only appear past a certain rank in a path (rank-gated options). Not decided: capstone perks and titles. Dave's concern is that fixed per-path perks and titles don't fit custom hybrid builds. Idea to design then: titles and perks come from the blend of the character's top 2-3 weighted paths, built from parts, so 13 paths don't need 78 hand-written combinations. |
 
-### Roadmap notes from the audit (D53)
+### Roadmap notes from the audit (D54)
 
 | Note | Goes with | Details |
 |---|---|---|

@@ -11,14 +11,14 @@ A single-player dark fantasy life simulation, built as a standalone Windows desk
 
 ## 1. Current state
 
-- **Current milestone:** 2 — Life loop (in progress)
+- **Current milestone:** 2 — Life loop (2a approved; 2b in progress: new interface, year card with 105 options, interactive scenes, earned knowledge, light novel narrator)
 - **Progress:** see [`PROGRESS.md`](docs/PROGRESS.md)
 - **Recent changes:** see [`CHANGELOG.md`](docs/CHANGELOG.md)
 - **Decisions:** see [`DECISIONS.md`](docs/DECISIONS.md)
 
 ## 2. What the game is
 
-The Hollow Age is BitLife's pace and structure with a serious tone and an AI narrator. Each turn is one year: press **Age up**, read what happened, then act through fixed categories whose options the AI writes fresh each year. Big moments (first spell, duels, bosses, deaths) open short detailed scenes, then the game returns to the yearly pace until the character dies and the game writes an epitaph.
+The Hollow Age is BitLife's pace and structure with a serious tone and an AI narrator. Each turn is one year: press **Age up**, then pick one thing to do from the year card (six options that fit who you are, from Dave's approved lists). Bigger picks open a short scene you play by writing what you do; the engine rolls the dice and the AI narrates in a light novel voice. Rest, work, train and travel sit in the bottom tabs. Big moments (first spell, duels, bosses, deaths) open short detailed scenes, then the game returns to the yearly pace until the character dies and the game writes an epitaph.
 
 Players invent their own magic and martial techniques by describing what they attempt; skills then evolve from how they are actually used. The world moves on its own: scheduled lore events, NPCs who grow up, rise and fall, and consequences that come back years later.
 
@@ -176,7 +176,7 @@ Milestones 1–9 from the handover. Status lives in [`PROGRESS.md`](docs/PROGRES
 - Use the mock AI provider by default.
 - Never replace the dashboard with a plain chat UI, and never replace custom skills with a fixed skill tree or class list.
 - Preserve working systems when adding new ones.
-- Update this README, `CHANGELOG.md`, `DECISIONS.md` and `PROGRESS.md` in the same pull request as every change (D54). CI fails a pull request that changes the game without a changelog entry.
+- Update this README, `CHANGELOG.md`, `DECISIONS.md` and `PROGRESS.md` in the same pull request as every change (D53). CI fails a pull request that changes the game without a changelog entry.
 - Stop after each milestone for the owner's playtest and approval.
 
 ## 13. Building and releasing

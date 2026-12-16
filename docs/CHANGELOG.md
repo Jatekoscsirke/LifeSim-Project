@@ -19,7 +19,7 @@ Section types used in each release:
 
 ---
 
-## [Unreleased] — Foundation audit (D53)
+## [Unreleased] — Foundation audit (D54)
 
 A full check of the code, docs and tests, cross-checked by two independent reviewers. Gameplay is unchanged except where Dave approved it (B1, B4).
 
@@ -28,7 +28,7 @@ A full check of the code, docs and tests, cross-checked by two independent revie
 - A lasting wound takes 5% of max health, as D36 says, instead of a flat 5 (B4). Same result at 100 max health.
 - About 20 rule numbers moved from code into the lore files with the same values: training bands (D49), rest and work rolls, repeat decay, months per year and start year (`rules.yaml`); path growth, last-beat weight, leave cap, certain step, legendary cap, renown share, fight health loss, low-health line (`year-scenes.yaml`); gear bonus, gold reward, friend lead chance, renown rewards (`scene-rewards.yaml`); recent picks (`year-card.yaml`). A 300-life balance run gives identical output.
 - Code split into smaller files: the play screen (`play/`), the title, new life and settings screens (`screens/`), the stylesheet (`styles/`), the scene rules (`engine/scenes/`), and the game service (scene flow and the year card view now have their own files). The screen's data types are defined once, in `@hollow/shared`.
-- CI runs on every pull request, checks lore Markdown and formatting, and fails a pull request that changes the game without updating `docs/CHANGELOG.md` (Dave's docs rule, D54). A pull request template lists the docs to update.
+- CI runs on every pull request, checks lore Markdown and formatting, and fails a pull request that changes the game without updating `docs/CHANGELOG.md` (Dave's docs rule, D53). A pull request template lists the docs to update.
 - The months shown in the top bar come from `rules.yaml`. The chosen training attribute and travel destination stay chosen when you switch views.
 
 ### Fixed
@@ -56,6 +56,12 @@ A full check of the code, docs and tests, cross-checked by two independent revie
 
 ### Tests
 - New: the window can't send scene actions; retried replies change nothing; crash recovery for replies and walk-aways; impossible replies told once; one AI call for two story requests at once; certain acts on fight and calm beats; 5% wounds; the job-rename migration; settings recovery (5 tests).
+
+## [Unreleased] — Docs refresh (2026-12-16)
+
+### Changed
+- README current state and game summary describe the game as it is now (year card, scenes, narrator).
+- Progress tracker header up to date; D53: every game update keeps README, CHANGELOG, DECISIONS and PROGRESS current in the same pull request.
 
 ## [Unreleased] — Milestone 2b: earned knowledge and light novel voice
 
