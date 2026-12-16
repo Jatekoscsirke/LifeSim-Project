@@ -1,0 +1,93 @@
+/* Front page: title and new life. */
+
+/* --- front page (title, new life) --- */
+.frontpage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 22px;
+  padding: 20px;
+}
+.front-art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 26px 16px;
+  overflow: hidden;
+}
+.front-art .castle {
+  width: 100%;
+  flex: 1;
+  object-fit: cover;
+  object-position: top;
+  min-height: 0;
+  opacity: 0.9;
+  mask-image: linear-gradient(180deg, transparent, #000 12%, #000 85%, transparent);
+}
+.front-main {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+  padding: 0 8px 20px;
+}
+.front-main > .row {
+  width: 100%;
+}
+.narrow {
+  width: min(560px, 100%);
+}
+.create {
+  width: min(980px, 100%);
+}
+.saves {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+}
+.card {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  text-align: left;
+  padding: 12px 14px;
+  font-weight: 500;
+}
+.card b {
+  font-size: 20px;
+}
+.card small {
+  font-family: var(--body);
+  font-size: 13px;
+  font-weight: 400;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 8px 20px;
+}
+.stat {
+  display: grid;
+  grid-template-columns: 20px 1fr 34px 34px 34px;
+  align-items: center;
+  gap: 6px;
+}
+.stat b {
+  text-align: center;
+  font-family: var(--display);
+  font-size: 20px;
+}
+.stat button {
+  padding: 2px 0;
+}

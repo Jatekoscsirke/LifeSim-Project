@@ -1,0 +1,194 @@
+/* The year card (D31). */
+
+/* --- Year card (D31) ----------------------------------------------------- */
+.ribbon-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ribbon-row .ribbon {
+  flex: 1;
+}
+.year-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid var(--gold);
+  background: rgba(143, 28, 38, 0.35);
+  color: var(--text);
+  font-family: var(--display);
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  animation: yc-glow 2.4s ease-in-out infinite;
+}
+@keyframes yc-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 rgba(201, 180, 138, 0);
+  }
+  50% {
+    box-shadow: 0 0 14px rgba(201, 180, 138, 0.45);
+  }
+}
+.yc-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 4, 6, 0.72);
+  backdrop-filter: blur(2px);
+  animation: yc-fade 160ms ease-out;
+}
+@keyframes yc-fade {
+  from {
+    opacity: 0;
+  }
+}
+.yc {
+  width: min(980px, 92vw);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 22px 26px 18px;
+  background: linear-gradient(180deg, #17121a, #0c0a0d);
+  animation: yc-rise 200ms ease-out;
+}
+@keyframes yc-rise {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+.yc-head {
+  text-align: center;
+  margin-bottom: 16px;
+}
+.yc-head small {
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-size: 12px;
+}
+.yc-head h2 {
+  margin: 4px 0 2px;
+  font-family: var(--display);
+  font-size: 32px;
+  font-weight: 600;
+}
+.yc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.yc-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 150px;
+  padding: 14px 14px 12px;
+  text-align: left;
+  border: 1px solid var(--gold-dim);
+  background: linear-gradient(180deg, #1b161d, #110e12);
+  color: var(--text);
+  font-family: var(--body);
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+.yc-option:hover:not(:disabled),
+.yc-option:focus-visible {
+  /* No movement and no thicker border on hover: only the colour and a soft glow
+     change, so nothing shifts (playtest, Dave). */
+  border-color: var(--gold);
+  box-shadow: 0 0 14px rgba(201, 180, 138, 0.18);
+  outline: none;
+}
+.yc-option:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.yc-option.wild {
+  border-style: dashed;
+  background: linear-gradient(180deg, #1d1420, #120d14);
+}
+.yc-wild {
+  position: absolute;
+  top: -9px;
+  right: 10px;
+  padding: 1px 8px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: var(--crimson);
+  color: #f3e3c4;
+}
+.yc-name {
+  font-family: var(--display);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.yc-paths {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.yc-paths .chip {
+  padding: 0 7px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  border: 1px solid var(--gold-faint);
+  color: var(--gold);
+}
+.yc-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.yc-line.risk {
+  color: #e39a92;
+}
+.yc-bonus {
+  color: var(--good);
+  font-weight: 600;
+}
+.yc-why {
+  margin-top: auto;
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--quiet);
+}
+.yc-foot {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+.paths dt small {
+  font-size: 12px;
+}
+.standing {
+  margin-top: 8px;
+}
+.pick {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pick-facts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 2px 10px;
+  font-size: 13.5px;
+  color: var(--gold);
+  border-left: 2px solid var(--crimson);
+  background: rgba(143, 28, 38, 0.12);
+}

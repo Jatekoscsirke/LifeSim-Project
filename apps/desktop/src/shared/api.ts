@@ -152,3 +152,7 @@ export const CHANNELS = [
   'setRollAtOnce',
   'setModel',
 ] as const satisfies readonly (keyof HollowApi)[];
+
+/** Fails to compile when a bridge function is missing from CHANNELS (the window could not call it). */
+type MissingChannel = Exclude<keyof HollowApi, (typeof CHANNELS)[number]>;
+export const ALL_CHANNELS_LISTED: [MissingChannel] extends [never] ? true : MissingChannel = true;

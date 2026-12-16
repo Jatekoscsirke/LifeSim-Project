@@ -7,7 +7,12 @@ import '@fontsource/cormorant-garamond/700.css';
 import '@fontsource/eb-garamond/400.css';
 import '@fontsource/eb-garamond/400-italic.css';
 import '@fontsource/eb-garamond/600.css';
-import './styles.css';
+// Styles in cascade order: later files may build on earlier ones.
+import './styles/base.css';
+import './styles/front.css';
+import './styles/game.css';
+import './styles/year-card.css';
+import './styles/scene.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
