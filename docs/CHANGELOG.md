@@ -19,6 +19,43 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Foundation audit (D53)
+
+A full check of the code, docs and tests, cross-checked by two independent reviewers. Gameplay is unchanged except where Dave approved it (B1, B4).
+
+### Changed
+- A "certain" act (D45) is refused on a fight beat or against a foe, where it rolls as usual; a certain act that stands earns no story aims and learns no hint (B1).
+- A lasting wound takes 5% of max health, as D36 says, instead of a flat 5 (B4). Same result at 100 max health.
+- About 20 rule numbers moved from code into the lore files with the same values: training bands (D49), rest and work rolls, repeat decay, months per year and start year (`rules.yaml`); path growth, last-beat weight, leave cap, certain step, legendary cap, renown share, fight health loss, low-health line (`year-scenes.yaml`); gear bonus, gold reward, friend lead chance, renown rewards (`scene-rewards.yaml`); recent picks (`year-card.yaml`). A 300-life balance run gives identical output.
+- Code split into smaller files: the play screen (`play/`), the title, new life and settings screens (`screens/`), the stylesheet (`styles/`), the scene rules (`engine/scenes/`), and the game service (scene flow and the year card view now have their own files). The screen's data types are defined once, in `@hollow/shared`.
+- CI runs on every pull request, checks lore Markdown, checks formatting, and no longer runs the tests twice.
+
+### Fixed
+- The game window could send a scene reply straight to the engine with its own made-up reading, skipping the AI and the odds. Only the game service can now build scene replies and walk-aways.
+- A crash between saving a reply and narrating it left a gap that a retry never filled. A retry now narrates what is missing; the reply line is saved together with the action.
+- An impossible reply retried with the same id was told twice.
+- The last beat's result was read back from English text; it is now a number on the action's outcome.
+- A new life and its birth line are written together.
+- In development the year story could be asked for twice at once (two AI calls).
+- A saved API key that can't be decrypted, or a damaged settings file, stopped the game from starting. It now drops the key, uses the mock AI and shows a notice.
+- One scene test depended on test order.
+
+### Removed
+- The unused path growth setting in `year-card.yaml` (scenes have their own growth rules).
+
+### Lore
+- The core world entry is Dave's Ejdrad entry instead of the placeholder (B3). Lore version 0.0.2-placeholder (other placeholder entries remain).
+
+### AI
+- Prompt m2.3: the instructions no longer invite the AI to propose items, money or powers or to create `gen_` ids; the game grants everything.
+- The AI job `followup` is now `scene_narration` (B6). Settings > AI models looks the same.
+
+### Save format
+- Database migration 2 renames the AI job in recorded calls, so old saves still reuse their recorded narration. Settings keep a model chosen under the old name. Saves from before the B1 change may fail the in-app replay check if they used a certain act on a fight beat.
+
+### Tests
+- New: the window can't send scene actions; retried replies change nothing; crash recovery for replies and walk-aways; impossible replies told once; one AI call for two story requests at once; certain acts on fight and calm beats; 5% wounds; the job-rename migration; settings recovery (5 tests).
+
 ## [Unreleased] — Milestone 2b: earned knowledge and light novel voice
 
 ### Changed

@@ -1,6 +1,6 @@
 # The scene package (D46): sizes, rewards shaped by play, finds, discoveries,
-# knowledge and leads. DRAFT content for Dave's approval (D18), from
-# "Scene package: content list for Dave". Every name and number is his to change.
+# knowledge and leads. Approved by Dave (D46, D47, D48); every name and number is
+# his to change (D18).
 
 sizes:
   instant: { beats: [1, 1], words: [30, 60], reward: 1 } # plays itself: no reply

@@ -1,5 +1,6 @@
-# Rules data. Affinities and numbers are still PLACEHOLDERS; Dave decides them.
-# The ten attributes are Dave's (D22, 2026-12-15). Start values are placeholders until the point budget is decided.
+# Rules data. Every number here is Dave's to tune (D18). Affinities are still PLACEHOLDERS.
+# The ten attributes are Dave's (D22). At birth they come from the 50-point budget in `creation` (D24);
+# `start` is only the fallback for a ruleset without one.
 stats:
   - { key: strength, name: Strength, start: 5 } # physical power and melee damage
   - { key: dexterity, name: Dexterity, start: 5 } # precision and fine motor control

@@ -2,8 +2,8 @@
 
 Source: handover v0.2, "Milestones and acceptance checks". Build in order. A milestone does not start until the owner has played the previous one and approved it.
 
-**Last updated:** 2026-12-14
-**Current milestone:** 2 — Life loop (part 1 built 2026-12-15; Milestone 1 approved 2026-12-14)
+**Last updated:** 2026-12-16
+**Current milestone:** 2 — Life loop. 2a, 2b step 1 (interface), the year card and scenes (PR 4) and the childhood options (PR 5) are merged. The foundation audit (D53) is in review.
 
 ### Status key
 
@@ -32,7 +32,7 @@ Source: handover v0.2, "Milestones and acceptance checks". Build in order. A mil
 | # | Milestone | Status | Started | Built | Owner playtest | Approved | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Setup | ✅ Approved | 2026-12-14 | 2026-12-14 | 2026-12-14 | 2026-12-14 | 63 unit tests, 9 end-to-end checks |
-| 2 | Life loop (text only) | 🟨 In progress | 2026-12-14 | | | | 2a approved; 2b (interface, year card) in progress |
+| 2 | Life loop (text only) | 🟦 In progress | 2026-12-14 | | | | 2a, 2b interface, year card, scenes and childhood options merged; foundation audit in review |
 | 2.5 | NPCs and relationships | ⬜ Design for review | | | | | NPCs, family, relationships, NPC memory, living world, People tab (D37) |
 | 3 | Skills | ⬜ Not started | | | | | Needs schools of magic from owner |
 | 4 | Items and combat | ⬜ Not started | | | | | Needs one boss's lore from owner |
@@ -93,17 +93,55 @@ Goal: a 15–20 minute life that feels alive.
 | Save and load | ⬜ | | |
 | Death and epitaph | ⬜ | | |
 | One starting region from the lore | ⬜ | | Owner lore needed |
-| Chat-style story feed UI with top bar, category buttons, Age up, option buttons | 🟨 | e2e | 2a: working screen. 2b step 1 built: Dave's mockup layout (crimson and gold, left menu, clean story centre, actions and travel in bottom-tab panels, character panel right, Age Up); awaiting Dave's playtest. Next step: the year card (plan first) |
+| Chat-style story feed UI with top bar, category buttons, Age up, option buttons | 🟩 | e2e | Dave's mockup layout (2b step 1, merged in PR 3) |
 
 ### 2b step 2: the year card (D31, D32)
 
 | Deliverable | Status | Tests | Notes |
 |---|---|---|---|
-| Year card after each Age Up: 5 best matches + 1 wildcard, one free pick | 🟨 | unit, e2e | Built; awaiting Dave's playtest |
-| Paths with growth, fading and rank bonuses; path weights (no classes) | 🟨 | unit | Mercenary-to-priest switch tested |
-| Standing: social rank, memberships, renown and name per realm | 🟨 | unit | Membership rank names are placeholders |
-| 40 options (batch 1) + 20 childhood (batch 2) + 45 childhood (batch 3): 105 in all | 🟨 | lore check, unit, e2e | All approved by Dave; every path is the main path of exactly 6 childhood options (D50) |
-| Background head starts | ⬜ | | Mapping of backgrounds to paths and social rank needs Dave |
+| Year card after each Age Up: 5 best matches + 1 wildcard, one free pick | 🟩 | unit, e2e | Merged in PR 4 |
+| Paths with growth, fading and rank bonuses; path weights (no classes) | 🟩 | unit | Mercenary-to-priest switch tested |
+| Standing: social rank, memberships, renown and name per realm | 🟩 | unit | Membership rank names are placeholders |
+| 40 options (batch 1) + 20 childhood (batch 2) + 45 childhood (batch 3): 105 in all | 🟩 | lore check, unit, e2e | All approved by Dave; every path is the main path of exactly 6 childhood options (D50). Merged in PR 5 |
+| Background head starts | 🟩 | unit | D40 |
+
+### 2b: year scenes and the scene package (D34-D49, D51, D52)
+
+| Deliverable | Status | Tests | Notes |
+|---|---|---|---|
+| Year scenes: 9 templates, beats, free-text replies, AI reads intent, engine rolls (D34, D36) | 🟩 | unit, e2e | Fights are one check until Milestone 4 (D35, D42) |
+| Odds before you roll, Rethink, roll at once (D44) | 🟩 | unit, e2e | |
+| Certain acts (D45) | 🟩 | unit | Refused on fight beats and against a foe; earn no aims (D53, B1) |
+| Scene sizes, rewards shaped by play, leads, momentum, knowledge, inventory (D46-D48, D51) | 🟩 | unit, e2e | Big scenes use every beat their template has; longer big scenes come later (D53, B2) |
+| Training works about 80% of the time (D49) | 🟩 | unit | Bands in `lore/rules.yaml` |
+| AI model per function (D30, D41) | 🟩 | unit, e2e | Built in playtest round 1 |
+| Narrator voice v3 (D52) | 🟩 | prompt snapshot | |
+
+### Foundation audit (D53), in review
+
+| Deliverable | Status | Tests | Notes |
+|---|---|---|---|
+| The window cannot send scene actions straight to the engine (A1) | 🟩 | foundation.test | |
+| Crash- and retry-safe scenes; one narration at a time (A2) | 🟩 | foundation.test | |
+| The app starts with a broken key or settings file (A3) | 🟩 | settings.test | |
+| CI on pull requests, lore Markdown checked, format check (A4) | 🟩 | CI | |
+| Big files split: play screen, title/new life/settings, scene rules, game service, styles (A5) | 🟩 | all, e2e | No behaviour change; 300-life balance run identical |
+| Rule numbers moved into the lore files with the same values (A6) | 🟩 | all, balance | |
+| Lint guards for package layers and bridge channels (A8) | 🟩 | lint | |
+| World core is Dave's Ejdrad entry (B3); wounds 5% (B4); `scene_narration` job (B6) | 🟩 | unit | |
+
+### To-do from the audit (Part C, the childhood options PR)
+
+| Item | Status | Where |
+|---|---|---|
+| A lead's payoff teaches only that lead's knowledge (D51) | ✅ Done | PR 5 (166def1) |
+| D50 wording on the 45 options and 6 retags; proposal added as `docs/content/year-options-batch-03-childhood.md` | ✅ Done | PR 5 |
+| Engine facts and the plain fallback in first person, to match narrator v3 | ✅ Done | PR 5 |
+| The scene hint uses its own random stream | ✅ Done | PR 5. Saves from before PR 5 still fail the replay check (rule changes); fine for test builds |
+| Offline reading needs a real question word to pursue a hint, not a bare "?" | ✅ Done | PR 5 |
+| PROGRESS updated for the new options | ✅ Done | PR 5 and this audit |
+| A certain act could learn the hint with no roll | ✅ Done | Audit B1 |
+| "You die." and some action lines are still second person | ⬜ Open | Small wording pass, with Dave's OK on the text |
 
 ### Roadmap notes from Dave (not in the current step)
 
@@ -116,16 +154,12 @@ Goal: a 15–20 minute life that feels alive.
 | Returning consequences | Later milestone (not built) | Dave, 2026-12-16: what you did years ago comes back (a rival you made, a debt, a favour owed, a crime someone saw). Builds on story hooks and leads. |
 | Rewards for path ranks | Step after the year-card playtest | Approved: some year-card options only appear past a certain rank in a path (rank-gated options). Not decided: capstone perks and titles. Dave's concern is that fixed per-path perks and titles don't fit custom hybrid builds. Idea to design then: titles and perks come from the blend of the character's top 2-3 weighted paths, built from parts, so 13 paths don't need 78 hand-written combinations. |
 
-### Planned step: choose AI models per function (D30)
+### Roadmap notes from the audit (D53)
 
-Plan approved by Dave on 2026-12-15; not built yet. Its place in the order is still to be decided.
-
-| Deliverable | Status | Tests | Notes |
-|---|---|---|---|
-| Settings → AI models: one row per function (yearly story, follow-ups, your own actions, character from a description, summaries, skill creation, big moments) | ⬜ | | Rows for systems not built yet are marked "later" |
-| Each row: service dropdown (Claude, ChatGPT, DeepSeek, Mock) and model dropdown with price; only services with a key | ⬜ | | Listed models only, no typed names |
-| Defaults match today's presets; Reset to defaults; saved on the PC | ⬜ | | |
-| Cost display uses the chosen model's price; a model from the wrong service is refused | ⬜ | unit | |
+| Note | Goes with | Details |
+|---|---|---|
+| Relevant lore per scene | Milestone 2.5 | Each scene gets the world core plus 1 to 3 relevant entries (places, people, bosses). Today scenes get the world core and the character's knowledge lines. The visibility and secret layer exists and is tested but is not wired into prompts yet. |
+| Longer big scenes | A later content step | Big scenes promise 3 to 5 beats, but most templates have 3 beats written. Add bigger scene templates later (Dave, B2). |
 
 ## Milestone 2.5 — NPCs and relationships
 

@@ -4,8 +4,8 @@ Every creative, lore or architectural decision goes here with its date and who m
 
 ## Decided (from handover v0.2)
 
-| # | Date | Decision | By |
-| --- | --- | --- | --- |
+| # | Date | Decision | By | Notes | Where |
+| --- | --- | --- | --- | --- | --- |
 | D1 | 2026-12-14 | BitLife-style life sim, one year per turn, serious dark fantasy tone | Owner |
 | D2 | 2026-12-14 | Owner writes lore, key characters, key locations and bosses; everything else AI-generated and saved | Owner |
 | D3 | 2026-12-14 | Fixed categories with AI-generated sub-options, plus custom actions | Owner |
@@ -58,6 +58,7 @@ Every creative, lore or architectural decision goes here with its date and who m
 | D50 | 2026-12-16 | Childhood options, batch 3 (approved by Dave): 45 new options (6 of them retagged in the proposal, main and second path swapped; no earlier option changed; proposal in `docs/content/year-options-batch-03-childhood.md`), so every path is the main path of exactly 6 childhood options (ages 3 to 13, 78 in all). First social-rank locks in childhood: tutors, dancing and the family library need gentry; riding needs citizen; begging, scavenging and selling berries are for commoners and below. Backgrounds make fitting options show up more often but lock nobody out. Academy and army style options will later move to their own tab (Dave). | Dave | lore/year-options-proposal-batch-03-childhood.md |
 | D51 | 2026-12-16 | Knowledge is earned, not handed out (Dave, playtest: the hermit info came from nowhere). Each scene picks one fitting **hint** topic at the start, and the narrator lets it come up naturally. You learn it only when a later reply goes after it (the reply reader sets `pursuesHint`). Asking about something else teaches nothing, and the end-of-scene reward is never knowledge (quiet and study scenes now give a find instead). | Dave | |
 | D52 | 2026-12-16 | Narrator voice v3: Japanese light novel style. First person ("I"), past tense, plain and light, short paragraphs, inner thoughts in asterisks, some humour; drama only for big moments. Written in `lore/narrator.txt`, approved by Dave with the sample as written. | Dave | |
+| D53 | 2026-12-16 | Foundation audit, approved by Dave: (A) all no-gameplay fixes (screen cannot send scene actions straight to the engine; crash- and retry-safe scenes; the app starts even with a broken key or settings file; CI runs on pull requests and checks lore Markdown; big files split; rule numbers moved into the lore files with the same values; docs brought up to date; lint guards). (B1) A certain act (D45) is refused on fight beats and against a foe, where it rolls; a certain act earns no story aims or hint. (B3) The core world entry is Dave's Ejdrad entry, replacing the placeholder. (B4) A lasting wound takes 5% of max health, as D36 says. (B6) The AI job "followup" is renamed "scene_narration" internally. (B2) Big scenes keep using the beats their template has; longer scenes come later. (B5) Choosing 1 to 3 relevant lore entries per scene is built later. | Dave | Supersedes D36's flat wound loss in code | Audit thread, 2026-12-16 |
 
 ## Defaults (owner can change)
 
@@ -73,7 +74,7 @@ Every creative, lore or architectural decision goes here with its date and who m
 | O1 | Final title, world map, regions, key locations | Starting region by M2 | | |
 | O2 | Schools of magic and their laws | M3 | | |
 | O3 | Boss lore, central mystery, world deadline | M4–M5 | | |
-| O4 | Starting age and backgrounds | M2 | | |
+| O4 | Starting age and backgrounds | M2 | D19, D27 | 2026-12-15 |
 | O5 | Whether and how legacy continues after death | Later | | |
 | O6 | API budget per life | M2 | | |
 | O7 | Repository layout, package manager, libraries | M1 | D10 | 2026-12-14 |
