@@ -227,7 +227,13 @@ export function buildBeatPrompt(
   done: boolean,
   earlier: string[] = [],
   impossible: string | null = null,
-  extra: { sizes?: RewardFile['sizes']; knowledge?: string[]; hint?: string | null } = {},
+  extra: {
+    sizes?: RewardFile['sizes'];
+    knowledge?: string[];
+    hint?: string | null;
+    /** What the scene is for: the option or lead step, so every beat works toward it. */
+    goal?: string | null;
+  } = {},
 ): string {
   const c = state.character;
   // Length follows how much is happening (D46): a triumph or disaster, or a twist, earns more.
@@ -250,8 +256,14 @@ export function buildBeatPrompt(
       ? 'This was meant to be an ordinary year, but something unexpected happens: open with a surprise that turns it into a real scene.'
       : '',
     done
-      ? 'The scene is over: narrate how it ended, following the outcome facts exactly. Return no suggestions.'
-      : `First play out the result of the player's last reply, reacting to their exact words, with what the people there say and do. Then set up the next beat in the place and end on the scene itself, never with a question like "What do you do?". Return 2-3 short suggested replies (under 12 words each, different approaches).`,
+      ? 'The scene is over: narrate how it ended and where the scene goal now stands, following the outcome facts exactly. Return no suggestions.'
+      : `First play out the result of the player's last reply, reacting to their exact words, with what the people there say and do. Then set up the next beat in the place and end on the scene itself, never with a question like "What do you do?".`,
+    done
+      ? ''
+      : 'Move the story forward every beat: after the reply the situation must clearly change. Show ground gained toward the scene goal, a clue found, a new obstacle, someone stepping in, or a price paid. Never leave things where they were, circle the same problem, or repeat an obstacle already met. Each beat is the next stage, closer to the end of the goal.',
+    done
+      ? ''
+      : 'Return 2-3 suggested replies, each under 12 words: a concrete action the character takes right now toward the scene goal, saying what they do and to what or whom (like "Pry at the seal with my knife" or "Ask Mira who last opened it"). Each takes a different route forward. Never a manner or attitude alone (not "Be careful", "Go in hard" or "Try something clever").',
     'Use only the outcome facts for results. Do not invent gains, gold amounts, wounds or deaths. You may describe the people and place.',
     'Players declare actions, not outcomes. A rolled outcome measures how well what they attempted went, and never turns into the opposite of what they declared doing: a disaster while trying to fall on purpose is a fall that goes worse than meant, not a clean climb.',
     "The outcome measures how well the character's own aim went. If they meant to lose, fail or be caught (for example throwing a fight), a good outcome means the ruse worked; a failure or disaster means it backfired, at a cost. A bad outcome is never a hidden success.",
@@ -262,6 +274,9 @@ export function buildBeatPrompt(
     `Character: ${c.name}, age ${c.age}, health ${c.health}.`,
     `Place: ${place(state, realms)}.`,
     `Scene: ${optionName} (${template.name}).`,
+    extra.goal
+      ? `Scene goal: ${extra.goal}. The whole scene is about this. Beat labels only give the shape of each moment (the kind of challenge); play every beat as a step toward this goal, never as a separate topic.`
+      : '',
     history ? `So far:\n${history}` : 'The scene is just starting.',
     nextBeat
       ? `Next beat ${scene.results.length + 1} of ${scene.plan.length}: ${nextBeat.label}${nextBeat.foe ? `, against ${nextBeat.foe}` : ''}.`
