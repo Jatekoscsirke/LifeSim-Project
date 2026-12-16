@@ -11,14 +11,14 @@ A single-player dark fantasy life simulation, built as a standalone Windows desk
 
 ## 1. Current state
 
-- **Current milestone:** 2 — Life loop (in progress: part 1 built)
+- **Current milestone:** 2 — Life loop (2a approved; 2b in progress: new interface, year card with 105 options, interactive scenes, earned knowledge, light novel narrator)
 - **Progress:** see [`PROGRESS.md`](docs/PROGRESS.md)
 - **Recent changes:** see [`CHANGELOG.md`](docs/CHANGELOG.md)
 - **Decisions:** see [`DECISIONS.md`](docs/DECISIONS.md)
 
 ## 2. What the game is
 
-The Hollow Age is BitLife's pace and structure with a serious tone and an AI narrator. Each turn is one year: press **Age up**, read what happened, then act through fixed categories whose options the AI writes fresh each year. Big moments (first spell, duels, bosses, deaths) open short detailed scenes, then the game returns to the yearly pace until the character dies and the game writes an epitaph.
+The Hollow Age is BitLife's pace and structure with a serious tone and an AI narrator. Each turn is one year: press **Age up**, then pick one thing to do from the year card (six options that fit who you are, from Dave's approved lists). Bigger picks open a short scene you play by writing what you do; the engine rolls the dice and the AI narrates in a light novel voice. Rest, work, train and travel sit in the bottom tabs. Big moments (first spell, duels, bosses, deaths) open short detailed scenes, then the game returns to the yearly pace until the character dies and the game writes an epitaph.
 
 Players invent their own magic and martial techniques by describing what they attempt; skills then evolve from how they are actually used. The world moves on its own: scheduled lore events, NPCs who grow up, rise and fall, and consequences that come back years later.
 
@@ -28,7 +28,7 @@ The owner writes the lore, key characters, key locations and bosses. Everything 
 
 **Players (Windows)**
 
-1. Download the latest build from the repository's **Actions** tab: open the newest green *CI* run and download the `the-hollow-age-windows` artifact.
+1. Download the latest build from the repository's **Actions** tab: open the newest green _CI_ run and download the `the-hollow-age-windows` artifact.
 2. Run `The Hollow Age-<version>-setup.exe` to install, or `The Hollow Age-<version>-portable.exe` to run without installing. The builds are not code-signed yet, so Windows SmartScreen may say "Windows protected your PC": choose **More info → Run anyway**.
 3. Saves live in `%APPDATA%\The Hollow Age\data\saves.sqlite`. Back up that file to back up every save; delete it to start fresh. Settings (AI mode, encrypted API key) are in `settings.json` next to it.
 
@@ -48,7 +48,7 @@ The Windows installer is built automatically by CI on every push.
 
 ## 4. Configuration
 
-- **AI mode.** The mock provider is the default: free, offline and deterministic. To use a real AI, open *Settings*, paste a key for Claude (Anthropic), ChatGPT (OpenAI) or DeepSeek, and pick it under *Story written by*. The key is encrypted with Windows' own credential protection (Electron `safeStorage`, DPAPI), is only decrypted in the app's main process, and never reaches the game window. For development only, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `DEEPSEEK_API_KEY` in a git-ignored `.env` also work (see `.env.example`).
+- **AI mode.** The mock provider is the default: free, offline and deterministic. To use a real AI, open _Settings_, paste a key for Claude (Anthropic), ChatGPT (OpenAI) or DeepSeek, and pick it under _Story written by_. The key is encrypted with Windows' own credential protection (Electron `safeStorage`, DPAPI), is only decrypted in the app's main process, and never reaches the game window. For development only, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `DEEPSEEK_API_KEY` in a git-ignored `.env` also work (see `.env.example`).
 - **Models per job.** Each AI job (yearly call, follow-ups, intent parsing, skill creation, major moments...) has its own provider and model in `packages/core/src/ai/config.ts`. Each service has a budget preset: a cheap model for most jobs, a mid model for the yearly story and the top model for major moments (Claude: Haiku 5.5 / Sonnet 5.5 / Opus 5.5; OpenAI: gpt-6-luna / gpt-6.2-sol / gpt-6.3-astra; DeepSeek: deepseek-flash / deepseek-v4-pro). Final choices come from the model bake-off. OpenAI enforces the JSON schema; DeepSeek only has JSON mode, so the schema goes in the prompt and the adapter validates and retries.
 - **Cost limit per save.** Every save has a cost limit (default $5). The adapter refuses any call that could cross it and the game falls back to a plain summary.
 - **Lore folder.** The packaged app reads the lore shipped next to it. Set `HOLLOW_LORE_DIR` to load lore from another folder (for example the repository's `lore/` while writing).
@@ -74,17 +74,17 @@ _TBD — diagram and one paragraph per module._
 
 Modules from the handover:
 
-| Module | Responsibility |
-| --- | --- |
-| Lore store | Owner-written canon, read-only at runtime |
-| Save store | Character, NPCs, places, items, skills, open threads, event log; migrations and versioned schemas |
-| Year engine | Ages the character, runs the scheduler, rolls dice |
-| Action resolver | Validates and resolves actions deterministically with a seeded RNG |
-| Context builder | Picks what the AI sees on each call, within the token budget |
-| AI adapter | Provider and model per job, JSON schemas, retries, mock provider, cost tracking |
-| Validator | Checks every AI response before anything is saved |
-| Skill system | Building blocks, skill records, usage log, evolution |
-| UI | Chat-style story feed with game controls, character sheet, people, inventory, skill book, life log |
+| Module          | Responsibility                                                                                     |
+| --------------- | -------------------------------------------------------------------------------------------------- |
+| Lore store      | Owner-written canon, read-only at runtime                                                          |
+| Save store      | Character, NPCs, places, items, skills, open threads, event log; migrations and versioned schemas  |
+| Year engine     | Ages the character, runs the scheduler, rolls dice                                                 |
+| Action resolver | Validates and resolves actions deterministically with a seeded RNG                                 |
+| Context builder | Picks what the AI sees on each call, within the token budget                                       |
+| AI adapter      | Provider and model per job, JSON schemas, retries, mock provider, cost tracking                    |
+| Validator       | Checks every AI response before anything is saved                                                  |
+| Skill system    | Building blocks, skill records, usage log, evolution                                               |
+| UI              | Chat-style story feed with game controls, character sheet, people, inventory, skill book, life log |
 
 ### Action pipeline
 
@@ -112,17 +112,18 @@ Lore lives in `lore/`, one Markdown file per NPC, place, region, faction, event,
 
 ```markdown
 ---
-id: boss_pale_warden          # prefix must match the type: npc_, place_, region_, boss_, faction_, school_ ...
+id: boss_pale_warden # prefix must match the type: npc_, place_, region_, boss_, faction_, school_ ...
 type: boss
 name: The Pale Warden
-triggers: [Pale Warden, bell tower]   # words and names that pull this entry into an AI call
-regions: [region_grey_vale]           # must be region entries that exist
-priority: high                        # low | normal | high
-requires: [heard_of_pale_warden]      # facts the player must know before the AI ever sees this entry
-secretRequires: [pale_warden_origin]  # facts that unlock the Secret section
+triggers: [Pale Warden, bell tower] # words and names that pull this entry into an AI call
+regions: [region_grey_vale] # must be region entries that exist
+priority: high # low | normal | high
+requires: [heard_of_pale_warden] # facts the player must know before the AI ever sees this entry
+secretRequires: [pale_warden_origin] # facts that unlock the Secret section
 short: >-
   The 100–300 token card the AI sees by default.
 ---
+
 ## Full
 
 The long version, sent only for major scenes.

@@ -19,6 +19,12 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Docs refresh (2026-12-16)
+
+### Changed
+- README current state and game summary describe the game as it is now (year card, scenes, narrator).
+- Progress tracker header up to date; D53: every game update keeps README, CHANGELOG, DECISIONS and PROGRESS current in the same pull request.
+
 ## [Unreleased] — Milestone 2b: earned knowledge and light novel voice
 
 ### Changed
