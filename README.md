@@ -167,7 +167,7 @@ Every AI call is logged in the `ai_calls` table with job, model, tokens (includi
 
 ## 11. Roadmap
 
-Milestones 1–9 from the handover. Status lives in [`PROGRESS.md`](docs/PROGRESS.md).
+Milestones 1–9 from the handover. The whole plan lives in one document, [`PROGRESS.md`](docs/PROGRESS.md): the status of every milestone, the full plan with its risks and open questions, and Dave's roadmap notes (D62).
 
 ## 12. Contributing rules (for Claude and anyone else)
 

@@ -19,6 +19,12 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Docs: one planning document (D62)
+
+### Docs
+- The implementation roadmap is merged whole into `docs/PROGRESS.md` ("The plan"): summary, technical dependencies, risks and mitigations, the stack, every milestone's plan, systems without a milestone and the roadmap's open questions. Notes marked **Now:** say where a later decision changed or answered something; nothing was cut.
+- The roadmap doc now points to PROGRESS and is no longer updated. The README's roadmap section points there too.
+
 ## [Unreleased] — Milestone 2b: youth and adult options, batch 5 (D60, D61)
 
 Dave's approved batch 5: before it, a village commoner had 10 options from 15 to the end of life, 3 of them Faith, and ages 14 and 15 had almost nothing.
