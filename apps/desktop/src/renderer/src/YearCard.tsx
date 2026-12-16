@@ -17,6 +17,8 @@ const SIZE_TEXT: Record<string, string> = {
 export function YearCard(props: {
   card: YearCardView;
   busy: boolean;
+  /** Debug reveal mode (D63): option ids and card scores. */
+  reveal?: boolean;
   onPick: (optionId: string) => void;
   onLater: () => void;
 }) {
@@ -76,6 +78,11 @@ export function YearCard(props: {
               </span>
               {o.reasons.length > 0 && !o.wildcard && (
                 <span className="yc-why">Suits you: {o.reasons.join(' · ')}</span>
+              )}
+              {props.reveal && (
+                <span className="yc-debug" data-testid="yc-debug">
+                  {o.id} · score {o.score ?? 'n/a'}
+                </span>
               )}
               {o.wildcard && (
                 <span className="yc-why">

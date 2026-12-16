@@ -22,6 +22,7 @@ import {
   PlayerActionRequestSchema,
   type ActionOutcome,
   type GameState,
+  type DebugInfoView,
   type SaveMeta,
   type EventLogEntry,
   type SceneOddsView,
@@ -34,6 +35,7 @@ import { buildFixedPrefix } from '../ai/prefix';
 import { once } from './once';
 import { SceneFlow } from './scene-flow';
 import { buildYearCardView } from './year-card-view';
+import { buildDebugInfo } from './debug-view';
 import type { SaveStore } from '../db/store';
 import type { LoreBible } from '../lore/importer';
 import {
@@ -244,6 +246,17 @@ export class GameService {
   /** This year's card and the character's paths and standing, ready to show. */
   yearCard(saveId: string): YearCardView {
     return buildYearCardView(this.store.loadState(saveId), this.lore);
+  }
+
+  /** Whether this build accepts debug actions (playtest builds, D63). */
+  get debugAllowed(): boolean {
+    return this.opts.allowDebugActions;
+  }
+
+  /** The debug panel's values and lists (D63). Refused when debug is off. */
+  debugInfo(saveId: string): DebugInfoView {
+    if (!this.opts.allowDebugActions) throw new Error('Debug is disabled in this build.');
+    return buildDebugInfo(this.store.loadState(saveId), this.lore);
   }
 
   listSaves(): SaveMeta[] {

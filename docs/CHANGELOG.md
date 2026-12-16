@@ -19,6 +19,26 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2b: debug panel for playtesting (D63)
+
+### Added
+- **Debug panel (F9)** in playtest builds. Set the age (later ages pass as quiet years: no AI calls, no cards or scenes in between, and you land on the new year's card; earlier ages turn the clock back), health, max health, gold, months left, attributes, path ranks (with the card weight shown), social rank, memberships, renown and name in the current realm, place, flags and conditions. **Kill character** sets health to 0, the same death as in play. **Play an option now** starts any year option's scene this year, ignoring its needs, and shows why it would normally be blocked.
+- **Reveal mode** in the panel: the year card shows each option's id and card score.
+- A life changed by the debug panel is marked "debug used" on the title screen and next to the age.
+
+### Changed
+- Debug actions are allowed in every build unless it is made with `HOLLOW_RELEASE=1` (before, only in development, so never in the playtest exe).
+- Age Up's new-year step and the year pick's scene start are shared functions now, used by the debug panel too. No change in play: all tests, replay and the snapshot are unchanged.
+
+### Save format
+- `meta.debugUsed` (default false), so older saves load and replay unchanged.
+
+### Tests
+- `debug.test`: quiet years with no AI calls, turning back, every value, refusing unknown values without changing anything, kill, forcing an option, and refusal when debug is off; replay matches after each. E2E: F9 opens and closes the panel, setting the age to 18 opens that year's card, reveal mode shows scores.
+
+### Docs
+- PROGRESS: debug panel row; the save fix is parked on the roadmap (Dave: saves may break while we only test); the dark-tone risk is noted as checked on the ChatGPT API; three lore reminders from Dave under "Waiting on the owner" (big institutions and buildings, key locations and key NPCs, the magic lore pass).
+
 ## [Unreleased] — Docs: one planning document (D62)
 
 ### Docs

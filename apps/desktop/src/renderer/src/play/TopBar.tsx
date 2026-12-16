@@ -15,7 +15,21 @@ export function TopBar(props: {
   const health = Math.max(0, Math.min(100, c.health));
   return (
     <header className="g-top frame">
-      <TopItem icon="compass" label="Age" value={<span data-testid="age">{c.age}</span>} />
+      <TopItem
+        icon="compass"
+        label="Age"
+        value={
+          <span data-testid="age">
+            {c.age}
+            {state.meta.debugUsed && (
+              <small className="debug-mark" title="The debug panel changed this life (D63)">
+                {' '}
+                debug
+              </small>
+            )}
+          </span>
+        }
+      />
       <TopItem icon="cross" label="Year" value={state.meta.currentYear} />
       <div className="top-item">
         <span className="heart">

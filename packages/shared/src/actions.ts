@@ -4,9 +4,44 @@
  * the pipeline; Milestone 2 adds generated options and custom text actions.
  */
 import { z } from 'zod';
-import { EffectSchema } from './effects';
+import { ConditionInstanceSchema, EffectSchema } from './effects';
 import { ActionIdSchema, IdSchema } from './ids';
 import { SceneIntentSchema } from './scenes';
+
+/**
+ * What the debug panel can set (D63). Every field is optional; values are absolute.
+ * A new age moves the calendar: later ages pass quietly year by year (no AI, no cards
+ * in between), earlier ages just turn the clock back.
+ */
+export const DebugSetSchema = z.object({
+  age: z.number().int().min(0).max(300).optional(),
+  health: z.number().int().min(0).max(100).optional(),
+  maxHealth: z.number().int().min(1).max(100).optional(),
+  money: z.number().int().optional(),
+  monthsLeft: z.number().min(0).max(12).optional(),
+  stats: z.record(z.string(), z.number().int().min(0)).optional(),
+  /** Path ranks by path id. */
+  paths: z.record(z.string(), z.number().min(0)).optional(),
+  socialRank: z.string().min(1).optional(),
+  /** Membership rank by id; null leaves the membership. */
+  memberships: z.record(z.string(), z.number().int().min(1).nullable()).optional(),
+  /** Renown and name in the realm the character is in now. */
+  renown: z.number().int().min(0).max(100).optional(),
+  repute: z.number().int().min(-100).max(100).optional(),
+  locationId: IdSchema.optional(),
+  addFlags: z.array(z.string().min(1)).optional(),
+  removeFlags: z.array(z.string().min(1)).optional(),
+  addCondition: ConditionInstanceSchema.optional(),
+  removeConditionIds: z.array(IdSchema).optional(),
+});
+export type DebugSet = z.infer<typeof DebugSetSchema>;
+
+/** Action kinds that only playtest builds accept (D63). */
+export const DEBUG_KINDS: readonly string[] = [
+  'debug_apply_effects',
+  'debug_set',
+  'debug_force_option',
+];
 
 export const ActionRequestSchema = z.discriminatedUnion('kind', [
   z.object({ id: ActionIdSchema, kind: z.literal('age_up') }),
@@ -30,6 +65,14 @@ export const ActionRequestSchema = z.discriminatedUnion('kind', [
     id: ActionIdSchema,
     kind: z.literal('debug_apply_effects'),
     effects: z.array(EffectSchema).min(1),
+  }),
+  /** Playtest builds only (D63): sets values on the character directly, from the debug panel. */
+  z.object({ id: ActionIdSchema, kind: z.literal('debug_set'), set: DebugSetSchema }),
+  /** Playtest builds only (D63): starts this year's scene for any option, ignoring its needs. */
+  z.object({
+    id: ActionIdSchema,
+    kind: z.literal('debug_force_option'),
+    optionId: z.string().min(1),
   }),
 ]);
 export type ActionRequest = z.infer<typeof ActionRequestSchema>;

@@ -5,6 +5,7 @@
  */
 import type {
   ActionOutcome,
+  DebugInfoView,
   EventLogEntry,
   GameState,
   SaveMeta,
@@ -15,6 +16,7 @@ import type {
 } from '@hollow/shared';
 
 export type {
+  DebugInfoView,
   SceneEntryView,
   SceneOddsView,
   SceneView,
@@ -34,6 +36,8 @@ export const KEY_PROVIDERS: { id: KeyProvider; label: string }[] = [
 export interface AppStatus {
   appVersion: string;
   packaged: boolean;
+  /** Playtest builds have the debug panel (F9, D63); release builds don't. */
+  debug: boolean;
   dataDir: string;
   dbVersion: number;
   lore: { title: string; version: string; canon: boolean; entries: number; dir: string };
@@ -120,6 +124,7 @@ export interface HollowApi {
   eventLog(saveId: string): Promise<EventLogEntry[]>;
   cost(saveId: string): Promise<CostSummary>;
   verifyReplay(saveId: string): Promise<{ ok: boolean; actions: number }>;
+  debugInfo(saveId: string): Promise<DebugInfoView>;
   setApiKey(provider: KeyProvider, key: string | null): Promise<AppStatus>;
   setAiMode(mode: AiMode): Promise<AppStatus>;
   setRollAtOnce(on: boolean): Promise<AppStatus>;
@@ -149,6 +154,7 @@ export const CHANNELS = [
   'eventLog',
   'cost',
   'verifyReplay',
+  'debugInfo',
   'setApiKey',
   'setAiMode',
   'setRollAtOnce',

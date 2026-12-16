@@ -24,6 +24,7 @@ export function TitleScreen(props: {
             <button className="grow" onClick={() => props.onOpen(s.saveId)}>
               {s.name} · year {s.currentYear}
               {s.endedAt ? ' · ended' : ''}
+              {s.debugUsed && <span className="debug-mark"> · debug used</span>}
             </button>
             <button
               className="danger"

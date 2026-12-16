@@ -1,0 +1,61 @@
+/** What the debug panel shows (D63): the character's values and every list it picks from. */
+import { ineligibleReason, pathWeights, realmHere } from '@hollow/engine';
+import type { DebugInfoView, GameState } from '@hollow/shared';
+import type { LoreBible } from '../lore/importer';
+
+export function buildDebugInfo(state: GameState, lore: LoreBible): DebugInfoView {
+  const c = state.character;
+  const file = lore.yearContent.file;
+  const weights = pathWeights(state, lore.yearContent);
+  const realm = realmHere(state);
+  const realmName = (id: string | null) => lore.realms.find((r) => r.id === id)?.name ?? '';
+  const pathName = (id: string) => file.paths.find((p) => p.id === id)?.name ?? id;
+  return {
+    age: c.age,
+    health: c.health,
+    maxHealth: c.maxHealth,
+    money: c.money,
+    monthsLeft: state.meta.monthsLeft,
+    monthsPerYear: lore.rules.monthsPerYear,
+    alive: c.alive,
+    stats: lore.rules.stats.map((s) => ({ key: s.key, name: s.name, value: c.stats[s.key] ?? 0 })),
+    paths: file.paths.map((p) => ({
+      id: p.id,
+      name: p.name,
+      rank: c.paths[p.id]?.rank ?? 0,
+      weight: Math.round((weights[p.id] ?? 0) * 100) / 100,
+    })),
+    socialRank: c.socialRank,
+    socialRanks: file.socialRanks.map((r) => ({ id: r.id, name: r.name })),
+    memberships: file.memberships.map((m) => ({
+      id: m.id,
+      name: m.name,
+      rank: c.memberships[m.id] ?? null,
+    })),
+    realmName: realm ? realmName(realm) : null,
+    renown: realm ? (c.renown[realm] ?? 0) : 0,
+    repute: realm ? (c.repute[realm] ?? 0) : 0,
+    locationId: c.locationId,
+    places: Object.values(state.places)
+      .filter((p) => p.kind !== 'other')
+      .map((p) => ({ id: p.id, name: p.name, realm: realmName(p.regionId) }))
+      .sort((a, b) => a.realm.localeCompare(b.realm) || a.name.localeCompare(b.name)),
+    flags: [...c.flags],
+    conditions: c.conditions.map((x) => ({
+      id: x.id,
+      name: x.name,
+      kind: x.kind,
+      remainingYears: x.remainingYears,
+    })),
+    options: [...lore.yearContent.options]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((o) => ({
+        id: o.id,
+        name: o.name,
+        ages: `${o.ages.min}${o.ages.max === null ? '+' : `-${o.ages.max}`}`,
+        paths: o.paths.map(pathName),
+        blocked: ineligibleReason(state, lore.yearContent, o),
+      })),
+    debugUsed: state.meta.debugUsed,
+  };
+}

@@ -37,6 +37,10 @@ import { Settings } from './settings';
 
 const DEFAULT_COST_LIMIT_USD = 5;
 
+/** Set at build time (electron.vite.config.ts): true only for a release build (D63). */
+declare const __HOLLOW_RELEASE__: boolean;
+const RELEASE = typeof __HOLLOW_RELEASE__ !== 'undefined' && __HOLLOW_RELEASE__;
+
 function loreDir(): string {
   if (process.env.HOLLOW_LORE_DIR) return resolve(process.env.HOLLOW_LORE_DIR);
   if (app.isPackaged) return join(process.resourcesPath, 'lore');
@@ -81,7 +85,7 @@ function buildGame(store: SaveStore, lore: LoreBible, settings: Settings): GameS
   }
   const ai = new AiAdapter(config, providers, store);
   return new GameService(store, lore, ai, {
-    allowDebugActions: !app.isPackaged,
+    allowDebugActions: !RELEASE,
     defaultCostLimitUsd: DEFAULT_COST_LIMIT_USD,
   });
 }
@@ -128,6 +132,7 @@ function status(rt: Runtime): AppStatus {
   return {
     appVersion: app.getVersion(),
     packaged: app.isPackaged,
+    debug: !RELEASE,
     dataDir: rt.dataDir,
     dbVersion: rt.store.dbVersion,
     lore: {
@@ -239,6 +244,7 @@ function registerIpc(rt: Runtime): void {
       return { ...rt.game.cost(id), limitUsd: rt.game.load(id).meta.costLimitUsd };
     },
     verifyReplay: (saveId: unknown) => rt.game.verifyReplay(SaveId.parse(saveId)),
+    debugInfo: (saveId: unknown) => rt.game.debugInfo(SaveId.parse(saveId)),
     setApiKey: (provider: unknown, key: unknown) => {
       rt.settings.setKey(
         z.enum(REAL_PROVIDERS).parse(provider),

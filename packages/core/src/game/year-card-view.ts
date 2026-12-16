@@ -62,6 +62,10 @@ export function buildYearCardView(state: GameState, lore: LoreBible): YearCardVi
         lead: Boolean(lead),
         size: sceneSize(content, o.id),
         rewards: possibleRewards(state, content, o.id),
+        score: (() => {
+          const x = scored.find((y) => y.option.id === o.id);
+          return x ? Math.round(x.score * 100) / 100 : null;
+        })(),
       },
     ];
   });

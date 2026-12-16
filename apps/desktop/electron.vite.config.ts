@@ -9,6 +9,8 @@ const bundled = ['@hollow/shared', '@hollow/engine', '@hollow/core'];
 export default defineConfig({
   main: {
     build: { externalizeDeps: { exclude: bundled } },
+    // Playtest builds carry the debug panel (D63). A release build is made with HOLLOW_RELEASE=1.
+    define: { __HOLLOW_RELEASE__: JSON.stringify(process.env.HOLLOW_RELEASE === '1') },
   },
   preload: {
     // Sandboxed preload scripts must be CommonJS.

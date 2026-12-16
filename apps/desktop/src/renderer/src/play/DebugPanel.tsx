@@ -1,0 +1,382 @@
+/**
+ * The debug panel (D63): F9 in playtest builds. Sets the character's values
+ * directly so any part of a life can be tested without playing up to it.
+ * Every change goes through the engine as a logged action and marks the life.
+ */
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { DebugInfoView } from '../../../shared/api';
+import { api } from '../ui';
+
+type Action = Record<string, unknown> & { kind: string };
+
+export function DebugPanel(props: {
+  saveId: string;
+  busy: boolean;
+  reveal: boolean;
+  setReveal: (on: boolean) => void;
+  /** Performs a debug action and refreshes the play screen. Resolves to false if refused. */
+  run: (action: Action) => Promise<boolean>;
+  /** Bumped by the play screen after every change, so the panel re-reads the values. */
+  version: number;
+  onClose: () => void;
+}) {
+  const [info, setInfo] = useState<DebugInfoView | null>(null);
+  const [age, setAge] = useState('');
+  const [nums, setNums] = useState<Record<string, string>>({});
+  const [flag, setFlag] = useState('');
+  const [filter, setFilter] = useState('');
+  const [cond, setCond] = useState({ name: '', kind: 'illness', severity: '2', years: '' });
+
+  const load = useCallback(async () => {
+    const i = await api.debugInfo(props.saveId);
+    setInfo(i);
+    setAge(String(i.age));
+    setNums({
+      health: String(i.health),
+      maxHealth: String(i.maxHealth),
+      money: String(i.money),
+      monthsLeft: String(i.monthsLeft),
+      renown: String(i.renown),
+      repute: String(i.repute),
+      ...Object.fromEntries(i.stats.map((s) => [`stat:${s.key}`, String(s.value)])),
+      ...Object.fromEntries(i.paths.map((p) => [`path:${p.id}`, String(p.rank)])),
+      ...Object.fromEntries(i.memberships.map((m) => [`member:${m.id}`, String(m.rank ?? '')])),
+    });
+  }, [props.saveId]);
+
+  useEffect(() => {
+    void load();
+  }, [load, props.version]);
+
+  const options = useMemo(() => {
+    const f = filter.trim().toLowerCase();
+    return (info?.options ?? []).filter(
+      (o) =>
+        !f ||
+        o.name.toLowerCase().includes(f) ||
+        o.id.includes(f) ||
+        o.paths.some((p) => p.toLowerCase().includes(f)),
+    );
+  }, [info, filter]);
+
+  if (!info) return null;
+  const set = (values: Record<string, unknown>) => props.run({ kind: 'debug_set', set: values });
+  const num = (key: string) => Number(nums[key]);
+  const field = (key: string, label: string, width = 70) => (
+    <label className="dbg-field">
+      <span>{label}</span>
+      <input
+        style={{ width }}
+        type="number"
+        data-testid={`dbg-${key.replace(':', '-')}`}
+        value={nums[key] ?? ''}
+        onChange={(e) => setNums({ ...nums, [key]: e.target.value })}
+      />
+    </label>
+  );
+  const changed = (prefix: string) =>
+    Object.fromEntries(
+      Object.entries(nums)
+        .filter(([k, v]) => k.startsWith(prefix) && v !== '')
+        .map(([k, v]) => [k.slice(prefix.length), Number(v)]),
+    );
+
+  return (
+    <aside className="dbg frame" data-testid="debug-panel">
+      <div className="dbg-head">
+        <strong>Debug</strong>
+        <small className="quiet">
+          F9 · {info.debugUsed ? 'this life is marked "debug used"' : 'changes mark this life'}
+        </small>
+        <button className="ghost" onClick={props.onClose}>
+          Close
+        </button>
+      </div>
+      <fieldset disabled={props.busy}>
+        <section>
+          <h4>Age</h4>
+          <div className="dbg-row">
+            <label className="dbg-field">
+              <span>Age</span>
+              <input
+                style={{ width: 70 }}
+                type="number"
+                data-testid="dbg-age"
+                value={age}
+                onChange={(e) => setAge(e.target.value)}
+              />
+            </label>
+            <button data-testid="dbg-set-age" onClick={() => void set({ age: Number(age) })}>
+              Set age
+            </button>
+            {[1, 5, 10].map((n) => (
+              <button key={n} className="ghost" onClick={() => void set({ age: info.age + n })}>
+                +{n}
+              </button>
+            ))}
+          </div>
+          <small className="quiet">
+            Skipped years pass quietly: no AI, no year cards, no scenes. You land on the new
+            year&apos;s card.
+          </small>
+        </section>
+
+        <section>
+          <h4>Body and purse</h4>
+          <div className="dbg-row">
+            {field('health', 'Health')}
+            {field('maxHealth', 'Max')}
+            {field('money', 'Gold', 90)}
+            {field('monthsLeft', 'Months')}
+          </div>
+          <div className="dbg-row">
+            <button
+              onClick={() =>
+                void set({
+                  maxHealth: num('maxHealth'),
+                  health: num('health'),
+                  money: num('money'),
+                  monthsLeft: num('monthsLeft'),
+                })
+              }
+            >
+              Apply
+            </button>
+            <button
+              className="ghost"
+              onClick={() => void set({ health: info.maxHealth, monthsLeft: info.monthsPerYear })}
+            >
+              Full health and months
+            </button>
+            <button
+              className="danger"
+              data-testid="dbg-kill"
+              disabled={!info.alive}
+              onClick={() => void set({ health: 0 })}
+            >
+              Kill character
+            </button>
+          </div>
+        </section>
+
+        <section>
+          <h4>Attributes</h4>
+          <div className="dbg-grid">{info.stats.map((s) => field(`stat:${s.key}`, s.name))}</div>
+          <button onClick={() => void set({ stats: changed('stat:') })}>Apply attributes</button>
+        </section>
+
+        <section>
+          <h4>Paths</h4>
+          <div className="dbg-grid">
+            {info.paths.map((p) => (
+              <div key={p.id} title={`Card weight now: ${p.weight}`}>
+                {field(`path:${p.id}`, `${p.name} (${p.weight})`, 56)}
+              </div>
+            ))}
+          </div>
+          <button onClick={() => void set({ paths: changed('path:') })}>Apply path ranks</button>
+          <small className="quiet">Rank, with the card weight in brackets.</small>
+        </section>
+
+        <section>
+          <h4>Standing{info.realmName ? ` in ${info.realmName}` : ''}</h4>
+          <div className="dbg-row">
+            <label className="dbg-field">
+              <span>Social rank</span>
+              <select
+                value={info.socialRank}
+                onChange={(e) => void set({ socialRank: e.target.value })}
+              >
+                {info.socialRanks.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {field('renown', 'Renown')}
+            {field('repute', 'Name (-100 to 100)')}
+            <button onClick={() => void set({ renown: num('renown'), repute: num('repute') })}>
+              Apply
+            </button>
+          </div>
+          <div className="dbg-grid">
+            {info.memberships.map((m) => field(`member:${m.id}`, m.name, 56))}
+          </div>
+          <button
+            onClick={() =>
+              void set({
+                memberships: Object.fromEntries(
+                  info.memberships.map((m) => {
+                    const v = nums[`member:${m.id}`] ?? '';
+                    return [m.id, v === '' || Number(v) < 1 ? null : Number(v)];
+                  }),
+                ),
+              })
+            }
+          >
+            Apply memberships
+          </button>
+          <small className="quiet">Membership rank; empty or 0 = not a member.</small>
+        </section>
+
+        <section>
+          <h4>Place</h4>
+          <select
+            value={info.locationId ?? ''}
+            data-testid="dbg-place"
+            onChange={(e) => void set({ locationId: e.target.value })}
+          >
+            {info.places.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.realm}: {p.name}
+              </option>
+            ))}
+          </select>
+        </section>
+
+        <section>
+          <h4>Flags</h4>
+          <div className="dbg-chips">
+            {info.flags.length === 0 && <small className="quiet">None.</small>}
+            {info.flags.map((f) => (
+              <button
+                key={f}
+                className="chip"
+                title="Remove"
+                onClick={() => void set({ removeFlags: [f] })}
+              >
+                {f} ✕
+              </button>
+            ))}
+          </div>
+          <div className="dbg-row">
+            <input value={flag} placeholder="flag name" onChange={(e) => setFlag(e.target.value)} />
+            <button
+              disabled={!flag.trim()}
+              onClick={() => void set({ addFlags: [flag.trim()] }).then(() => setFlag(''))}
+            >
+              Add flag
+            </button>
+          </div>
+        </section>
+
+        <section>
+          <h4>Conditions</h4>
+          <div className="dbg-chips">
+            {info.conditions.length === 0 && <small className="quiet">None.</small>}
+            {info.conditions.map((x) => (
+              <button
+                key={x.id}
+                className="chip"
+                title="Remove"
+                onClick={() => void set({ removeConditionIds: [x.id] })}
+              >
+                {x.name} ({x.kind}
+                {x.remainingYears ? `, ${x.remainingYears}y` : ''}) ✕
+              </button>
+            ))}
+          </div>
+          <div className="dbg-row">
+            <input
+              value={cond.name}
+              placeholder="name"
+              onChange={(e) => setCond({ ...cond, name: e.target.value })}
+            />
+            <select value={cond.kind} onChange={(e) => setCond({ ...cond, kind: e.target.value })}>
+              {['wound', 'illness', 'curse', 'blessing', 'mark', 'other'].map((k) => (
+                <option key={k}>{k}</option>
+              ))}
+            </select>
+            <input
+              style={{ width: 50 }}
+              type="number"
+              title="Severity 1-5"
+              value={cond.severity}
+              onChange={(e) => setCond({ ...cond, severity: e.target.value })}
+            />
+            <input
+              style={{ width: 60 }}
+              type="number"
+              placeholder="years"
+              title="Years it lasts; empty = until removed"
+              value={cond.years}
+              onChange={(e) => setCond({ ...cond, years: e.target.value })}
+            />
+            <button
+              disabled={!cond.name.trim()}
+              onClick={() => {
+                const slug = cond.name
+                  .trim()
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]+/g, '_')
+                  .replace(/^_|_$/g, '');
+                void set({
+                  addCondition: {
+                    id: `cond_${slug || 'test'}`,
+                    name: cond.name.trim(),
+                    kind: cond.kind,
+                    severity: Math.min(5, Math.max(1, Number(cond.severity) || 1)),
+                    remainingYears: cond.years ? Math.max(1, Number(cond.years)) : null,
+                    description: '',
+                  },
+                }).then((ok) => ok && setCond({ ...cond, name: '' }));
+              }}
+            >
+              Add
+            </button>
+          </div>
+          <small className="quiet">
+            There are no traits in the game yet, so traits come with the systems that add them.
+          </small>
+        </section>
+
+        <section>
+          <h4>Play an option now</h4>
+          <input
+            value={filter}
+            placeholder="search by name, id or path"
+            data-testid="dbg-option-filter"
+            onChange={(e) => setFilter(e.target.value)}
+          />
+          <ul className="dbg-options">
+            {options.map((o) => (
+              <li key={o.id}>
+                <button
+                  className="ghost"
+                  data-testid={`dbg-force-${o.id}`}
+                  onClick={() => void props.run({ kind: 'debug_force_option', optionId: o.id })}
+                >
+                  Play
+                </button>
+                <span>
+                  {o.name}{' '}
+                  <small className="quiet">
+                    ({o.ages}, {o.paths.join(', ')})
+                  </small>
+                  {o.blocked && <small className="dbg-blocked"> normally: {o.blocked}</small>}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <small className="quiet">
+            Starts that option&apos;s scene this year, ignoring its needs. Any open scene is
+            dropped.
+          </small>
+        </section>
+
+        <section>
+          <label className="row check">
+            <input
+              type="checkbox"
+              data-testid="dbg-reveal"
+              checked={props.reveal}
+              onChange={(e) => props.setReveal(e.target.checked)}
+            />
+            Reveal mode: show option ids and card scores on the year card
+          </label>
+        </section>
+      </fieldset>
+    </aside>
+  );
+}
