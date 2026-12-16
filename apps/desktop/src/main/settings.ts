@@ -3,13 +3,13 @@
  * with Electron safeStorage (Windows DPAPI: only this Windows user can decrypt
  * them) and are only ever decrypted in the main process.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { safeStorage } from 'electron';
 import {
   AI_JOBS,
   AI_PROVIDERS,
   isListedModel,
+  REAL_PROVIDERS,
   type AiJob,
   type AiProviderName,
   type ModelChoice,
@@ -26,6 +26,15 @@ interface SettingsFile {
   rollAtOnce: boolean;
 }
 
+/** The part of Electron's safeStorage that settings use (injected so tests can fake it). */
+export interface KeyCrypto {
+  isEncryptionAvailable(): boolean;
+  encryptString(plain: string): Buffer;
+  decryptString(encrypted: Buffer): string;
+}
+
+const DEFAULTS = (): SettingsFile => ({ aiMode: 'mock', keys: {}, models: {}, rollAtOnce: false });
+
 /** Development-only keys from a git-ignored .env; they win over stored keys. */
 const ENV_KEYS: Record<RealProviderName, string> = {
   anthropic: 'ANTHROPIC_API_KEY',
@@ -33,14 +42,28 @@ const ENV_KEYS: Record<RealProviderName, string> = {
   deepseek: 'DEEPSEEK_API_KEY',
 };
 
-function readFile(path: string): SettingsFile {
-  if (!existsSync(path)) return { aiMode: 'mock', keys: {}, models: {}, rollAtOnce: false };
-  const raw = JSON.parse(readFileSync(path, 'utf8')) as Partial<SettingsFile> & {
-    anthropicKey?: string;
-  };
-  const keys = { ...(raw.keys ?? {}) };
+function readFile(path: string, notices: string[]): SettingsFile {
+  if (!existsSync(path)) return DEFAULTS();
+  let raw: Partial<SettingsFile> & { anthropicKey?: string };
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
+      throw new Error('not an object');
+    raw = parsed as typeof raw;
+  } catch {
+    // A damaged settings file must never stop the game from starting: keep a copy and start fresh.
+    renameSync(path, `${path}.damaged`);
+    notices.push(
+      'Your settings file was damaged, so settings were reset. Add your API keys again in Settings.',
+    );
+    return DEFAULTS();
+  }
+  const keys: Partial<Record<RealProviderName, string>> = {};
+  for (const [p, k] of Object.entries(raw.keys ?? {}))
+    if (REAL_PROVIDERS.includes(p as RealProviderName) && typeof k === 'string')
+      keys[p as RealProviderName] = k;
   // Settings from version 0.1 kept a single Anthropic key.
-  if (raw.anthropicKey && !keys.anthropic) keys.anthropic = raw.anthropicKey;
+  if (typeof raw.anthropicKey === 'string' && !keys.anthropic) keys.anthropic = raw.anthropicKey;
   const aiMode = AI_PROVIDERS.includes(raw.aiMode as AiProviderName)
     ? (raw.aiMode as AiProviderName)
     : 'mock';
@@ -54,14 +77,22 @@ function readFile(path: string): SettingsFile {
 export class Settings {
   private data: SettingsFile;
   private readonly path: string;
+  /** Problems found while loading settings, shown once to the player. */
+  readonly notices: string[] = [];
 
-  constructor(dataDir: string) {
+  constructor(
+    dataDir: string,
+    private readonly crypto: KeyCrypto,
+  ) {
     this.path = join(dataDir, 'settings.json');
-    this.data = readFile(this.path);
+    this.data = readFile(this.path, this.notices);
   }
 
+  /** Writes to a temporary file first, so a crash mid-write never leaves a half-written file. */
   private save(): void {
-    writeFileSync(this.path, JSON.stringify(this.data, null, 2));
+    const tmp = `${this.path}.tmp`;
+    writeFileSync(tmp, JSON.stringify(this.data, null, 2));
+    renameSync(tmp, this.path);
   }
 
   get aiMode(): AiProviderName {
@@ -94,7 +125,7 @@ export class Settings {
   }
 
   get keyStorage(): string {
-    return safeStorage.isEncryptionAvailable()
+    return this.crypto.isEncryptionAvailable()
       ? 'encrypted (OS key store)'
       : 'unavailable on this system';
   }
@@ -108,8 +139,20 @@ export class Settings {
     const env = process.env[ENV_KEYS[provider]];
     if (env) return env;
     const stored = this.data.keys[provider];
-    if (!stored || !safeStorage.isEncryptionAvailable()) return null;
-    return safeStorage.decryptString(Buffer.from(stored, 'base64'));
+    if (!stored || !this.crypto.isEncryptionAvailable()) return null;
+    try {
+      return this.crypto.decryptString(Buffer.from(stored, 'base64'));
+    } catch {
+      // Keys can't be decrypted after a Windows profile change or a copied data folder.
+      // Drop the key and fall back to the mock AI instead of refusing to start.
+      delete this.data.keys[provider];
+      if (this.data.aiMode === provider) this.data.aiMode = 'mock';
+      this.save();
+      this.notices.push(
+        `Your ${provider} API key could not be read on this computer and was removed. Add it again in Settings.`,
+      );
+      return null;
+    }
   }
 
   setKey(provider: RealProviderName, key: string | null): void {
@@ -117,9 +160,9 @@ export class Settings {
       delete this.data.keys[provider];
       if (this.data.aiMode === provider) this.data.aiMode = 'mock';
     } else {
-      if (!safeStorage.isEncryptionAvailable())
+      if (!this.crypto.isEncryptionAvailable())
         throw new Error('Secure key storage is not available on this system.');
-      this.data.keys[provider] = safeStorage.encryptString(key.trim()).toString('base64');
+      this.data.keys[provider] = this.crypto.encryptString(key.trim()).toString('base64');
     }
     this.save();
   }

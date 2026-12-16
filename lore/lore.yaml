@@ -1,5 +1,5 @@
 # The lore bible manifest. Each save records the version it started with.
-version: 0.0.1-placeholder
+version: 0.0.2-placeholder
 title: PLACEHOLDER LORE (not canon)
 canon: false
 # Facts the player or NPCs can learn. Entries may only `require` facts listed here.

@@ -1,18 +1,29 @@
 name: CI
 
-# Runs on pushes to main and milestone branches (which is what pull requests use).
-# Pushes that only change docs or Markdown files skip CI, so no Windows build is made for them (D38).
+# Runs on every pull request (any branch name) and on pushes to main.
+# Other branches can be run by hand from the Actions tab.
+# Changes that only touch docs/ or the README skip CI, so no Windows build is made for them (D38).
+# Lore Markdown (lore/**/*.md) is game content and always runs CI.
 on:
   push:
-    branches: [main, 'm*-*']
+    branches: [main]
     paths-ignore:
       - 'docs/**'
-      - '**/*.md'
+      - 'README.md'
+  pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
   workflow_dispatch:
+
+# A newer push to the same branch or pull request cancels the older run.
+concurrency:
+  group: ci-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
-    name: Typecheck, lint, tests, lore
+    name: Typecheck, lint, format, tests, lore
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,6 +35,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
+      - run: pnpm format:check
       - run: pnpm test
       - run: pnpm lore:check
 
@@ -39,7 +51,6 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test
       - name: Build installer and portable exe
         run: pnpm dist:win
       - name: End-to-end test on the packaged Windows app

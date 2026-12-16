@@ -4,7 +4,7 @@
  */
 import { existsSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, safeStorage, shell } from 'electron';
 import { z } from 'zod';
 import {
   AI_JOBS,
@@ -93,7 +93,7 @@ function start(): Runtime {
   if (!existsSync(dir)) throw new Error(`Lore folder not found: ${dir}`);
   const lore = importLore(dir);
   const store = new SaveStore(join(dataDir, 'saves.sqlite'));
-  const settings = new Settings(dataDir);
+  const settings = new Settings(dataDir, safeStorage);
   return { dataDir, lore, loreDir: dir, store, settings, game: buildGame(store, lore, settings) };
 }
 
@@ -150,6 +150,7 @@ function status(rt: Runtime): AppStatus {
       models: modelStatus(rt),
     },
     rollAtOnce: rt.settings.rollAtOnce,
+    notices: [...rt.settings.notices],
   };
 }
 

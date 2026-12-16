@@ -28,6 +28,8 @@ export interface AppStatus {
   };
   /** Skip the odds card and roll at once (D44). */
   rollAtOnce: boolean;
+  /** Problems found at start-up (a damaged settings file, a key that can't be read). */
+  notices: string[];
 }
 
 export interface AiFunctionView {
