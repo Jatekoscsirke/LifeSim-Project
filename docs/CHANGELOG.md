@@ -170,6 +170,7 @@ Section types used in each release:
 -
 
 ### Fixed
+- Training no longer fails almost every time when repeated in the same year: gains were rounded down to 0. Training now works about 80% of the time (D49).
 - The arena no longer draws the same opponent twice in a row, so every bout is a new fighter (Dave's playtest).
 -
 

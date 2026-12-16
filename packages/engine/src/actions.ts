@@ -320,11 +320,14 @@ export function resolveAction(
       const roll = rng.roll('1d20');
       rolls.push({ label: `train ${action.stat}`, expression: roll.expression, total: roll.total });
       const learning = passiveModifier(next, 'learning_rate', 1) * diminishingFactor(repeats);
-      const gainBase = roll.total >= 18 ? 2 : roll.total >= 8 ? 1 : 0;
+      // D49 (Dave): training works 80% of the time. 1 hurts, 2-4 is no progress,
+      // 5+ gives +1, 15+ gives +2, a natural 20 gives +3.
+      const gainBase = roll.total === 20 ? 3 : roll.total >= 15 ? 2 : roll.total >= 5 ? 1 : 0;
       // Attributes grow into the thousands (D23): gains scale with the current value.
       const scale = Math.max(1, Math.floor((next.character.stats[action.stat] ?? 0) / 10));
-      const gain = Math.floor(gainBase * scale * learning + (roll.total === 20 ? scale : 0));
-      if (roll.total <= 2) {
+      // Repeats in a year slow growth but never round a success down to nothing.
+      const gain = gainBase > 0 ? Math.max(1, Math.round(gainBase * scale * learning)) : 0;
+      if (roll.total <= 1) {
         result = 'failure';
         apply([{ type: 'health_change', amount: -rng.int(2, 6) }]);
         summary = `Training ${action.stat} goes badly and you hurt yourself.`;
