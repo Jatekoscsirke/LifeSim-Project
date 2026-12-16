@@ -3,7 +3,7 @@
 Source: handover v0.2, "Milestones and acceptance checks". Build in order. A milestone does not start until the owner has played the previous one and approved it.
 
 **Last updated:** 2026-12-16
-**Current milestone:** 2 — Life loop (2a approved 2026-12-15; 2b in progress, PRs 3–8 merged, the youth and adult options (D60) in review; Milestone 1 approved 2026-12-14).
+**Current milestone:** 2 — Life loop (2a approved 2026-12-15; 2b in progress, PRs 3–10 merged; Milestone 1 approved 2026-12-14).
 
 ### Status key
 
@@ -32,7 +32,7 @@ Source: handover v0.2, "Milestones and acceptance checks". Build in order. A mil
 | # | Milestone | Status | Started | Built | Owner playtest | Approved | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Setup | ✅ Approved | 2026-12-14 | 2026-12-14 | 2026-12-14 | 2026-12-14 | 63 unit tests, 9 end-to-end checks |
-| 2 | Life loop (text only) | 🟦 In progress | 2026-12-14 | | | | 2a, 2b interface, year card, scenes, childhood and realm options, reward icons and the foundation audit merged; adult options in review |
+| 2 | Life loop (text only) | 🟦 In progress | 2026-12-14 | | | | 2a, 2b interface, year card, scenes, childhood and realm options, reward icons, the foundation audit and youth and adult options merged |
 | 2.5 | NPCs and relationships | ⬜ Design for review | | | | | NPCs, family, relationships, NPC memory, living world, People tab (D37) |
 | 3 | Skills | ⬜ Not started | | | | | Needs schools of magic from owner |
 | 4 | Items and combat | ⬜ Not started | | | | | Needs one boss's lore from owner |
@@ -105,7 +105,7 @@ Goal: a 15–20 minute life that feels alive.
 | 40 options (batch 1) + 20 childhood (batch 2) + 45 childhood (batch 3): 105 in all | 🟩 | lore check, unit, e2e | All approved by Dave; every path is the main path of exactly 6 childhood options (D50). Merged in PR 5 |
 | Realm childhoods (batch 4): `needs.realms` plus 3 options per realm, 120 in all | 🟩 | lore check, unit, e2e | Approved by Dave (D55); playtested and merged in PR 8 |
 | Reward icons on the year card (knowledge, lead, item) | 🟩 | unit, e2e | Approved by Dave (D56); rewards made reachable (D58), follow-ups fixed (D59); playtested and merged in PR 8 |
-| Youth and adult options (batch 5): 44 options for 14+, 164 in all | 🟦 | lore check, unit, e2e | Approved by Dave (D60); every path is the main path of 6 adult options. Card tuning with it, chosen by Dave (D61). In review |
+| Youth and adult options (batch 5): 44 options for 14+, 164 in all | 🟩 | lore check, unit, e2e | Approved by Dave (D60); every path is the main path of 6 adult options. Card tuning with it, chosen by Dave (D61). Playtested and merged in PR 10 |
 | Background head starts | 🟩 | unit | D40 |
 
 ### 2b: year scenes and the scene package (D34-D49, D51, D52)
