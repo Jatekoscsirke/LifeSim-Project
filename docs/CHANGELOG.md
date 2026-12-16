@@ -19,6 +19,16 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2b: follow-ups show up again (D59)
+
+Dave's playtest: leads found as a child never came back as follow-ups. A child could open a lead meant for age 14 or older; it stayed hidden on the card until that age and usually faded first.
+
+### Fixed
+- A lead only opens once the character is old enough to follow it, so every open lead shows as a Follow-up on the next card. The lead icon follows the same rule.
+
+### Tests
+- A 10-year-old cannot open a 14+ lead; a lead they can follow shows on the next card.
+
 ## [Unreleased] — Milestone 2b: icon rewards are reachable (D58)
 
 Dave's playtest: picking options with icons never gave anything. A simulation of 138 such scenes found a plain reply got a reward 5% of the time.

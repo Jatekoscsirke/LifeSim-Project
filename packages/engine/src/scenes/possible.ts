@@ -4,7 +4,7 @@
  * pools the scene draws from, checked for anything left.
  */
 import type { GameState, YearContent } from '@hollow/shared';
-import { fittingRewards, placeKind, sceneSize } from '../rewards';
+import { fittingRewards, leadCanOpen, placeKind, sceneSize } from '../rewards';
 import { sceneSetup } from './start';
 
 export interface PossibleRewards {
@@ -30,11 +30,7 @@ export function possibleRewards(
   const n = state.character;
   const rw = content.rewards;
   const ctx = { template: setup.template.id, source: optionId };
-  const canOpen = (id: string | null | undefined) =>
-    Boolean(id) &&
-    rw.leads.some((l) => l.id === id && l.minAge <= n.age + 4) &&
-    !n.leadsDone.includes(id!) &&
-    !n.leads.some((l) => l.id === id);
+  const canOpen = (id: string | null | undefined) => leadCanOpen(n, content, id);
 
   const knowledge = fittingRewards(
     content,

@@ -70,6 +70,25 @@ export function sceneSize(content: YearContent, optionId: string): SceneSize {
 }
 
 /** Opens a lead if there is room and it is new. Returns its name, or null. */
+/**
+ * Whether a lead can open now (D59): not open or done, and the character is old enough to
+ * follow it, so it shows on the very next card instead of waiting unseen (and fading) for years.
+ */
+export function leadCanOpen(
+  n: Character,
+  content: YearContent,
+  leadId: string | null | undefined,
+): boolean {
+  if (!leadId) return false;
+  const lead = content.rewards.leads.find((l) => l.id === leadId);
+  return (
+    Boolean(lead) &&
+    n.age >= lead!.minAge &&
+    !n.leadsDone.includes(leadId) &&
+    !n.leads.some((l) => l.id === leadId)
+  );
+}
+
 export function openLead(
   n: Character,
   content: YearContent,
@@ -80,7 +99,7 @@ export function openLead(
   if (!leadId) return null;
   const lead = content.rewards.leads.find((l) => l.id === leadId);
   if (!lead) return null;
-  if (n.leads.some((l) => l.id === leadId) || n.leadsDone.includes(leadId)) return null;
+  if (!leadCanOpen(n, content, leadId)) return null;
   // Full (Dave: only 2): the oldest lead fades to make room, so new ones are never blocked.
   let faded: string | null = null;
   if (n.leads.length >= content.rewards.leadRules.maxOpen) {
@@ -230,8 +249,7 @@ export function realizeReward(
             (l) =>
               l.id !== 'someone_met' &&
               l.template === ctx.template &&
-              l.minAge <= age + 4 &&
-              !n.leadsDone.includes(l.id) &&
+              leadCanOpen(n, content, l.id) &&
               !n.leads.some((o) => o.id === l.id),
           );
           const lead = openLead(n, content, pick(rng, free)?.id ?? null, year, changes);
@@ -243,7 +261,7 @@ export function realizeReward(
         (x) =>
           x.minAge <= age &&
           !n.items.some((i) => i.name === x.name) &&
-          (!x.lead || (!n.leadsDone.includes(x.lead) && !n.leads.some((l) => l.id === x.lead))),
+          (!x.lead || leadCanOpen(n, content, x.lead)),
       );
       const f = pick(rng, pool);
       if (!f) return null;

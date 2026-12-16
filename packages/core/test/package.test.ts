@@ -394,6 +394,19 @@ describe('scene package: leads and knowledge', () => {
     expect(st.character.leadsDone).toContain('humming_stone');
     expect(st.character.knowledge.length).toBeGreaterThan(0);
   });
+  it('never opens a lead a child is too young to follow, so every open lead shows next year (D59)', () => {
+    const t = at(10, 'drill_with_the_watch');
+    const c = t.lore.yearContent;
+    const n = structuredClone(t.s.character);
+    expect(c.rewards.leads.find((l) => l.id === 'sunken_tower')!.minAge).toBeGreaterThan(10);
+    const year = t.s.meta.currentYear;
+    expect(openLead(n, c, 'sunken_tower', year, [])).toBeNull();
+    expect(openLead(n, c, 'humming_stone', year, [])).toBe('The humming stone');
+    const st = structuredClone(t.s);
+    st.character.leads = n.leads;
+    const next = t.run(st, { id: uid(), kind: 'age_up' }).state;
+    expect(next.character.yearCard!.leadOptionId).toBe(leadOptionId('humming_stone', 0));
+  });
   it('lets an untouched lead fade after five years, and never reopens it', () => {
     const t = at(20, 'drill_with_the_watch');
     const n = structuredClone(t.s.character);
