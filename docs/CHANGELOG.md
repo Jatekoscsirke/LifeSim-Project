@@ -19,6 +19,16 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2b: realm childhoods (D55)
+
+### Added
+- Year options can require a realm (`needs.realms`): they appear only while the character lives there (current realm, not birth realm).
+- 15 realm childhood options, 3 per realm, approved by Dave (batch 4, `lore/year-options/batch-04-realms.yaml`). 120 options in all.
+- The lore check rejects unknown realm ids in options.
+
+### Tests
+- Every realm has exactly 3; a realm option follows the realm you live in; the Veyrath depths market needs commoner rank or lower; the shared pool still has exactly 6 childhood options per path.
+
 ## [Unreleased] — Foundation audit (D54)
 
 A full check of the code, docs and tests, cross-checked by two independent reviewers. Gameplay is unchanged except where Dave approved it (B1, B4).

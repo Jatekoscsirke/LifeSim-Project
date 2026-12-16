@@ -11,7 +11,7 @@ A single-player dark fantasy life simulation, built as a standalone Windows desk
 
 ## 1. Current state
 
-- **Current milestone:** 2 — Life loop (2a approved; 2b in progress: new interface, year card with 105 options, interactive scenes, earned knowledge, light novel narrator)
+- **Current milestone:** 2 — Life loop (2a approved; 2b in progress: new interface, year card with 120 options (including realm childhoods), interactive scenes, earned knowledge, light novel narrator)
 - **Progress:** see [`PROGRESS.md`](docs/PROGRESS.md)
 - **Recent changes:** see [`CHANGELOG.md`](docs/CHANGELOG.md)
 - **Decisions:** see [`DECISIONS.md`](docs/DECISIONS.md)

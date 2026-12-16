@@ -167,7 +167,14 @@ export function importLore(dir: string): LoreBible {
     else yearOptions.push(...parsed.data.options);
   }
   if (cardParsed.success) {
-    problems.push(...checkYearContent(cardParsed.data, yearOptions, rulesParsed.data?.stats));
+    problems.push(
+      ...checkYearContent(
+        cardParsed.data,
+        yearOptions,
+        rulesParsed.data?.stats,
+        realmsParsed.data?.realms.map((x) => x.id),
+      ),
+    );
   }
   const scenesParsed = SceneFileSchema.safeParse(
     readYaml(join(dir, 'year-scenes.yaml'), problems, dir),
@@ -299,8 +306,10 @@ function checkYearContent(
   file: YearContent['file'],
   options: YearOptionDef[],
   stats: { key: string }[] | undefined,
+  realmIds: string[] | undefined,
 ): string[] {
   const out: string[] = [];
+  const realms = new Set(realmIds ?? []);
   const paths = new Set(file.paths.map((p) => p.id));
   const ranks = new Set(file.socialRanks.map((r) => r.id));
   const members = new Set(file.memberships.map((m) => m.id));
@@ -329,6 +338,8 @@ function checkYearContent(
       if (statKeys.size && !statKeys.has(st)) out.push(`${at}: unknown attribute "${st}"`);
     for (const r of [o.needs.socialMin, o.needs.socialMax, ...o.suits.social])
       if (r && !ranks.has(r)) out.push(`${at}: unknown social rank "${r}"`);
+    for (const r of o.needs.realms)
+      if (realms.size && !realms.has(r)) out.push(`${at}: unknown realm "${r}"`);
     for (const m of [
       ...o.needs.memberships,
       ...Object.keys(o.needs.membershipRank),

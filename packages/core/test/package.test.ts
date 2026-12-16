@@ -94,8 +94,13 @@ describe('childhood options, batch 3 (approved by Dave 2026-12-16)', () => {
   it('gives every path exactly 6 childhood options (main path, ages 3 to 13)', () => {
     const { lore } = setup();
     const c: Record<string, number> = {};
+    // The shared pool: realm options (batch 4) sit on top of it.
     for (const o of lore.yearContent.options)
-      if (o.ages.min <= 13 && (o.ages.max === null || o.ages.max >= 3))
+      if (
+        o.needs.realms.length === 0 &&
+        o.ages.min <= 13 &&
+        (o.ages.max === null || o.ages.max >= 3)
+      )
         c[o.paths[0]!] = (c[o.paths[0]!] ?? 0) + 1;
     expect(Object.keys(c)).toHaveLength(13);
     for (const [path, n] of Object.entries(c)) expect(n, path).toBe(6);
@@ -112,6 +117,49 @@ describe('childhood options, batch 3 (approved by Dave 2026-12-16)', () => {
     expect(ineligibleReason(st, lore.yearContent, find('scavenge_rubbish'))).not.toBeNull();
     st.character.socialRank = 'outcast';
     expect(ineligibleReason(st, lore.yearContent, find('scavenge_rubbish'))).toBeNull();
+  });
+});
+
+describe('realm childhoods, batch 4 (approved by Dave 2026-12-16)', () => {
+  it('gives every realm exactly 3 childhood options', () => {
+    const { lore } = setup();
+    const c: Record<string, number> = {};
+    for (const o of lore.yearContent.options)
+      for (const r of o.needs.realms) c[r] = (c[r] ?? 0) + 1;
+    expect(Object.keys(c).sort()).toEqual(lore.realms.map((r) => r.id).sort());
+    for (const [realm, n] of Object.entries(c)) expect(n, realm).toBe(3);
+  });
+  it('offers a realm option only while living in that realm', () => {
+    const { lore } = setup();
+    const find = (id: string) => lore.yearContent.options.find((o) => o.id === id)!;
+    const t = at(9, 'squire_for_a_day');
+    const st = structuredClone(t.s);
+    // Lives in Valdren: Valdren's squire day yes, Aurelith's lecture no.
+    expect(ineligibleReason(st, lore.yearContent, find('squire_for_a_day'))).toBeNull();
+    expect(ineligibleReason(st, lore.yearContent, find('sneak_into_a_lecture'))).toBe(
+      'not in this realm',
+    );
+    // Moves to Aurelith: it follows the current realm, not the birth realm.
+    st.character.locationId = Object.values(st.places).find(
+      (p) => p.regionId === 'realm_aurelith' && p.kind === 'town',
+    )!.id;
+    expect(ineligibleReason(st, lore.yearContent, find('sneak_into_a_lecture'))).toBeNull();
+    expect(ineligibleReason(st, lore.yearContent, find('squire_for_a_day'))).toBe(
+      'not in this realm',
+    );
+  });
+  it('locks haggling in the depths to Veyrath children of commoner rank or lower', () => {
+    const { lore } = setup();
+    const o = lore.yearContent.options.find((x) => x.id === 'haggle_in_the_depths')!;
+    const t = at(9, 'haggle_in_the_depths');
+    const st = structuredClone(t.s);
+    st.character.locationId = Object.values(st.places).find(
+      (p) => p.regionId === 'realm_veyrath' && p.kind === 'town',
+    )!.id;
+    st.character.socialRank = 'gentry';
+    expect(ineligibleReason(st, lore.yearContent, o)).not.toBeNull();
+    st.character.socialRank = 'commoner';
+    expect(ineligibleReason(st, lore.yearContent, o)).toBeNull();
   });
 });
 

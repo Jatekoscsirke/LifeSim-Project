@@ -1,0 +1,148 @@
+# Year-card options, batch 4: realm childhoods (approved by Dave 2026-12-16).
+# From docs/content/year-options-batch-04-realms.md: 3 per realm, on top of the shared pool.
+# `needs.realms`: only while the character lives in that realm (current realm, not birth realm).
+options:
+  - {
+      id: sneak_into_a_lecture,
+      name: 'Sneak into a university lecture',
+      ages: { min: 7, max: 13 },
+      where: [anywhere],
+      paths: [scholar, arcane],
+      needs: { realms: [realm_aurelith] },
+      gains: { stats: [intellect, perception] },
+      risk: { label: 'Thrown out', chance: 15, fail: true },
+    }
+  - {
+      id: watch_the_catalyst_makers,
+      name: 'Watch the catalyst makers at work',
+      ages: { min: 6, max: 12 },
+      where: [anywhere],
+      paths: [arcane, craft],
+      needs: { realms: [realm_aurelith] },
+      gains: { stats: [perception, dexterity] },
+    }
+  - {
+      id: young_scholars_fair,
+      name: "Compete in the young scholars' fair",
+      ages: { min: 8, max: 13 },
+      where: [anywhere],
+      paths: [court, scholar],
+      needs: { realms: [realm_aurelith] },
+      gains: { stats: [charisma, intellect], name: 1 },
+      risk: { label: 'Embarrassed in public', chance: 20, name: -1 },
+    }
+  - {
+      id: squire_for_a_day,
+      name: 'Squire for a day at the tournament',
+      ages: { min: 7, max: 13 },
+      where: [anywhere],
+      paths: [warrior, court],
+      needs: { realms: [realm_valdren] },
+      gains: { stats: [strength, agility] },
+      risk: { label: 'Trampled in the lists', chance: 10, health: [2, 6] },
+    }
+  - {
+      id: pump_the_bellows,
+      name: "Pump the bellows at a master's forge",
+      ages: { min: 7, max: 13 },
+      where: [anywhere],
+      paths: [craft, warrior],
+      needs: { realms: [realm_valdren] },
+      gains: { stats: [endurance, strength] },
+      risk: { label: 'Burns', chance: 10, health: [1, 3] },
+    }
+  - {
+      id: cathedral_feeds_the_poor,
+      name: 'Help the cathedral feed the poor',
+      ages: { min: 6, max: 13 },
+      where: [anywhere],
+      paths: [faith, healer],
+      needs: { realms: [realm_valdren] },
+      gains: { stats: [willpower, charisma] },
+    }
+  - {
+      id: run_the_hanging_bridges,
+      name: 'Run the hanging bridges on a dare',
+      ages: { min: 6, max: 13 },
+      where: [anywhere],
+      paths: [wanderer, shadow],
+      needs: { realms: [realm_veyrath] },
+      gains: { stats: [agility, willpower] },
+      risk: { label: 'A slip', chance: 15, health: [2, 6] },
+    }
+  - {
+      id: notes_at_a_masquerade,
+      name: 'Carry notes at a masquerade',
+      ages: { min: 8, max: 13 },
+      where: [anywhere],
+      paths: [court, shadow],
+      needs: { realms: [realm_veyrath] },
+      gains: { stats: [intuition, charisma], gold: [0, 3] },
+    }
+  - {
+      id: haggle_in_the_depths,
+      name: 'Haggle in the markets of the depths',
+      ages: { min: 6, max: 13 },
+      where: [anywhere],
+      paths: [trade],
+      needs: { realms: [realm_veyrath], socialMax: commoner },
+      gains: { stats: [charisma, intuition], gold: [0, 3] },
+      risk: { label: 'Cheated', chance: 15, gold: [1, 3] },
+    }
+  - {
+      id: public_healing_house,
+      name: 'Help at the public healing house',
+      ages: { min: 6, max: 13 },
+      where: [anywhere],
+      paths: [healer, hearth],
+      needs: { realms: [realm_elaris] },
+      gains: { stats: [intuition, dexterity] },
+      risk: { label: 'Caught a fever', chance: 10, health: [1, 4] },
+    }
+  - {
+      id: befriend_a_refugee_child,
+      name: "Befriend a refugee family's child",
+      ages: { min: 5, max: 12 },
+      where: [anywhere],
+      paths: [hearth, wanderer],
+      needs: { realms: [realm_elaris] },
+      gains: { stats: [charisma, intuition] },
+    }
+  - {
+      id: poke_a_broken_construct,
+      name: 'Poke at a broken construct',
+      ages: { min: 7, max: 13 },
+      where: [anywhere],
+      paths: [craft, arcane],
+      needs: { realms: [realm_elaris] },
+      gains: { stats: [intellect, dexterity] },
+      risk: { label: 'Pinched by a gear', chance: 10, health: [1, 3] },
+    }
+  - {
+      id: watch_the_airships_dock,
+      name: 'Watch the airships dock',
+      ages: { min: 4, max: 11 },
+      where: [anywhere],
+      paths: [wanderer, trade],
+      needs: { realms: [realm_vaelora] },
+      gains: { stats: [perception, intuition] },
+    }
+  - {
+      id: clean_monster_trophies,
+      name: 'Clean monster trophies in the guild hall',
+      ages: { min: 7, max: 13 },
+      where: [anywhere],
+      paths: [mercenary, wilds],
+      needs: { realms: [realm_vaelora] },
+      gains: { stats: [perception, endurance], gold: [1, 3] },
+      risk: { label: 'A tooth still sharp', chance: 10, health: [1, 3] },
+    }
+  - {
+      id: leviathans_heartbeat,
+      name: "Lie down and listen to the Leviathan's heartbeat",
+      ages: { min: 4, max: 12 },
+      where: [anywhere],
+      paths: [faith, arcane],
+      needs: { realms: [realm_vaelora] },
+      gains: { stats: [intuition, willpower] },
+    }
