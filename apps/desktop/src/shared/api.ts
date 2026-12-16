@@ -83,6 +83,10 @@ export interface YearCardOptionView {
   wildcard: boolean;
   bonusPct: number;
   reasons: string[];
+  /** A follow-up of one of the character's leads (D46). */
+  lead: boolean;
+  /** How much the year will hold: instant, quiet, normal or big (D46). */
+  size: string;
 }
 
 export interface SceneEntryView {
@@ -140,6 +144,11 @@ export interface YearCardView {
     realmName: string | null;
     renown: number;
     name: 'honored' | 'infamous' | null;
+    /** Scene package (D46): what the character carries, knows, found and can follow up. */
+    items: { name: string; about: string; helps: string | null; rare: boolean }[];
+    knowledge: { text: string; kind: string }[];
+    discoveries: string[];
+    leads: { name: string; next: string; yearsLeft: number }[];
   };
 }
 

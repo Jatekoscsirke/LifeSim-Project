@@ -1,0 +1,336 @@
+/**
+ * The scene package (D46): sizes, instant years, momentum, rewards shaped by
+ * play, story events, finds that matter, leads and knowledge.
+ */
+import { describe, expect, it } from 'vitest';
+import {
+  beatModifiers,
+  fadeLeads,
+  leadOptionId,
+  openLead,
+  realizeReward,
+  resolveAction,
+  sceneSize,
+} from '@hollow/engine';
+import { Rng, type ActionRequest, type GameState, type SceneIntent } from '@hollow/shared';
+import { registerMockScene } from '../src';
+import { setup, uid } from './helpers';
+
+const STEADY: Omit<SceneIntent, 'attribute'> = {
+  boldness: 'steady',
+  possible: true,
+  shift: 0,
+  traits: [],
+  note: '',
+  certain: false,
+  aims: [],
+};
+
+/** A fresh life at an age and place, with one option on its card. */
+function at(age: number, optionId: string, where: 'home' | 'town' = 'town', seed = optionId) {
+  const t = setup();
+  const life = t.game.createLife({
+    name: 'x',
+    characterName: 'Ilse',
+    realmId: 'realm_valdren',
+    seed: `pkg-${seed}-${age}`,
+  });
+  const s = structuredClone(t.game.load(life.meta.saveId));
+  s.character.age = age;
+  s.character.locationId =
+    where === 'home'
+      ? s.character.birthplaceId
+      : (Object.values(s.places).find((p) => p.kind === 'town' && p.regionId === 'realm_valdren')
+          ?.id ?? s.character.birthplaceId);
+  s.character.yearCard = {
+    year: s.meta.currentYear,
+    optionIds: [optionId],
+    wildcardId: null,
+    pickedId: null,
+    leadOptionId: null,
+  };
+  const run = (st: GameState, a: ActionRequest) =>
+    resolveAction(st, a, t.lore.rules, { allowDebug: false, content: t.lore.yearContent });
+  return { ...t, s, run, saveId: life.meta.saveId };
+}
+
+function reply(run: ReturnType<typeof at>['run'], s: GameState, intent: Partial<SceneIntent> = {}) {
+  const beat = s.character.scene!.plan[s.character.scene!.results.length]!;
+  return run(s, {
+    id: uid(),
+    kind: 'scene_reply',
+    text: 'I do it.',
+    intent: { ...STEADY, attribute: beat.attributes[0]!, ...intent },
+  });
+}
+
+/** Makes every roll a triumph, so tests can count on good outcomes. */
+function mighty(s: GameState): GameState {
+  for (const k of Object.keys(s.character.stats)) s.character.stats[k] = 1_000_000;
+  return s;
+}
+
+describe('scene package: content', () => {
+  it('has no junk finds: every find is gold, gear that helps a roll, or a pointer to a lead', () => {
+    const { lore } = setup();
+    const rw = lore.yearContent.rewards;
+    for (const f of [...Object.values(rw.finds).flat(), ...rw.rareFinds])
+      expect(Boolean(f.gold || f.helps || f.lead), f.id).toBe(true);
+    for (const f of rw.rareFinds) expect(f.helps).toBeTruthy();
+  });
+  it('sizes options from their impact, with hand-set overrides', () => {
+    const { lore } = setup();
+    const c = lore.yearContent;
+    expect(sceneSize(c, 'help_at_home')).toBe('instant');
+    expect(sceneSize(c, 'make_a_friend')).toBe('quiet');
+    expect(sceneSize(c, 'hunt_a_bounty')).toBe('big');
+    expect(sceneSize(c, leadOptionId('ruined_shrine', 0))).toBe('big');
+  });
+});
+
+describe('scene package: sizes', () => {
+  it('plays an instant year by itself on the pick: no replies, gains at once', () => {
+    const { s, run } = at(8, 'help_at_home', 'home');
+    const before = s.character.stats.endurance ?? 0;
+    const r = run(s, { id: uid(), kind: 'year_pick', optionId: 'help_at_home' });
+    expect(r.outcome.result).not.toBe('rejected');
+    const scene = r.state.character.scene;
+    // A twist (1 in 10) turns it into a normal scene instead.
+    if (scene) {
+      expect(scene.twist).toBe(true);
+      expect(scene.size).toBe('normal');
+    } else {
+      expect(r.state.character.yearCard!.pickedId).toBe('help_at_home');
+      expect(r.state.character.stats.endurance ?? 0).toBeGreaterThanOrEqual(before);
+    }
+  });
+  it('gives a quiet year one beat and a big year three to five', () => {
+    for (let i = 0; i < 8; i++) {
+      const q = at(8, 'make_a_friend', 'town', `q${i}`);
+      const sq = q.run(q.s, { id: uid(), kind: 'year_pick', optionId: 'make_a_friend' }).state
+        .character.scene!;
+      if (!sq.twist) expect(sq.plan).toHaveLength(1);
+      else expect(sq.plan.length).toBeGreaterThanOrEqual(2);
+    }
+    const b = at(20, leadOptionId('ruined_shrine', 0));
+    b.s.character.leads = [{ id: 'ruined_shrine', step: 0, opened: 0, touched: 0 }];
+    const sb = b.run(b.s, {
+      id: uid(),
+      kind: 'year_pick',
+      optionId: leadOptionId('ruined_shrine', 0),
+    }).state.character.scene!;
+    expect(sb.size).toBe('big');
+    expect(sb.plan.length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('scene package: momentum and gear', () => {
+  it('carries a triumph into the next roll, and a disaster against it', () => {
+    const { s, run, lore } = at(20, leadOptionId('ruined_shrine', 0));
+    s.character.leads = [{ id: 'ruined_shrine', step: 0, opened: 0, touched: 0 }];
+    const st = run(s, {
+      id: uid(),
+      kind: 'year_pick',
+      optionId: leadOptionId('ruined_shrine', 0),
+    }).state;
+    const scene = st.character.scene!;
+    const intent = { ...STEADY, attribute: scene.plan[0]!.attributes[0]! };
+    const base = scene.results.length === 0;
+    expect(base).toBe(true);
+    const fake = (step: number) => ({
+      ...scene,
+      results: [
+        {
+          reply: 'x',
+          attribute: intent.attribute,
+          boldness: 'steady' as const,
+          roll: 10,
+          bonus: 0,
+          target: 10,
+          shift: 0,
+          step,
+          note: '',
+          possible: true,
+          mods: [],
+        },
+      ],
+    });
+    const mods = (step: number) =>
+      beatModifiers(st, lore.yearContent, lore.rules, fake(step) as typeof scene, intent).mods;
+    expect(mods(4).find((m) => m.key === 'momentum')!.value).toBe(2);
+    expect(mods(0).find((m) => m.key === 'momentum')!.value).toBe(-2);
+    expect(mods(2).find((m) => m.key === 'momentum')).toBeUndefined();
+  });
+  it('gives gear +1 to rolls with the attribute it helps, rare gear +2', () => {
+    const { s, run, lore } = at(16, 'drill_with_the_watch');
+    const st = run(s, { id: uid(), kind: 'year_pick', optionId: 'drill_with_the_watch' }).state;
+    const scene = st.character.scene!;
+    const attribute = scene.plan[0]!.attributes[0]!;
+    st.character.items = [
+      {
+        id: 'tool',
+        name: 'a tool',
+        about: '',
+        year: 0,
+        source: 'x',
+        rare: false,
+        helps: attribute,
+      },
+    ];
+    const intent = { ...STEADY, attribute };
+    const m1 = beatModifiers(st, lore.yearContent, lore.rules, scene, intent).mods;
+    expect(m1.find((m) => m.key === 'item:tool')!.value).toBe(1);
+    st.character.items[0]!.rare = true;
+    const m2 = beatModifiers(st, lore.yearContent, lore.rules, scene, intent).mods;
+    expect(m2.find((m) => m.key === 'item:tool')!.value).toBe(2);
+  });
+});
+
+describe('scene package: rewards shaped by play', () => {
+  it('turns what a reply aims at into something real, within the cap per scene', () => {
+    const { s, run } = at(16, 'drill_with_the_watch');
+    let st = run(mighty(s), {
+      id: uid(),
+      kind: 'year_pick',
+      optionId: 'drill_with_the_watch',
+    }).state;
+    const before = st.character.items.length + st.character.money;
+    st = reply(run, st, { aims: ['find'] }).state;
+    const after = st.character.items.length + st.character.money;
+    const events = st.character.scene?.events ?? [];
+    // The scene may already have closed on its last beat; the summary then lists the find.
+    expect(after).toBeGreaterThan(before);
+    expect(events.length).toBeLessThanOrEqual(3);
+  });
+  it('gives a normal scene that goes well one real thing even when nothing was aimed at', () => {
+    const { s, run } = at(16, 'drill_with_the_watch');
+    let st = run(mighty(s), {
+      id: uid(),
+      kind: 'year_pick',
+      optionId: 'drill_with_the_watch',
+    }).state;
+    const c0 = structuredClone(st.character);
+    while (st.character.scene) st = reply(run, st).state;
+    const c = st.character;
+    const gotSomething =
+      c.items.length > c0.items.length ||
+      c.knowledge.length > c0.knowledge.length ||
+      c.discoveries.length > c0.discoveries.length ||
+      c.leads.length > c0.leads.length ||
+      c.money > c0.money ||
+      c.hooks.length > c0.hooks.length;
+    expect(gotSomething).toBe(true);
+  });
+  it('sends most stat gains to the attribute you actually used', () => {
+    const { s, run } = at(16, 'drill_with_the_watch');
+    let st = run(mighty(s), {
+      id: uid(),
+      kind: 'year_pick',
+      optionId: 'drill_with_the_watch',
+    }).state;
+    const used = 'charisma';
+    const before = st.character.stats[used]!;
+    while (st.character.scene) st = reply(run, st, { attribute: used }).state;
+    expect(st.character.stats[used]!).toBeGreaterThan(before);
+  });
+});
+
+describe('scene package: leads and knowledge', () => {
+  it('opens a lead from a discovery and offers it on the next card', () => {
+    const t = at(20, 'drill_with_the_watch');
+    const st = structuredClone(t.s);
+    const line = realizeReward(
+      st,
+      t.lore.yearContent,
+      'discover',
+      { template: 'journey', source: 'x', big: false },
+      new Rng('lead-1'),
+      [],
+    );
+    expect(line).toBeTruthy();
+    expect(st.character.discoveries).toHaveLength(1);
+    expect(st.character.leads.length).toBeGreaterThanOrEqual(1);
+    const next = t.run(st, { id: uid(), kind: 'age_up' }).state;
+    const card = next.character.yearCard!;
+    expect(card.leadOptionId).toMatch(/^lead_/);
+    expect(card.optionIds).toContain(card.leadOptionId);
+  });
+  it('advances a lead step by step and closes it with its payoff', () => {
+    const t = at(20, leadOptionId('humming_stone', 0));
+    let st = mighty(t.s);
+    st.character.leads = [{ id: 'humming_stone', step: 0, opened: 0, touched: 0 }];
+    st = t.run(st, {
+      id: uid(),
+      kind: 'year_pick',
+      optionId: leadOptionId('humming_stone', 0),
+    }).state;
+    while (st.character.scene) st = reply(t.run, st).state;
+    // One-step lead: done, and it paid off.
+    expect(st.character.leads.find((l) => l.id === 'humming_stone')).toBeUndefined();
+    expect(st.character.leadsDone).toContain('humming_stone');
+    expect(st.character.knowledge.length).toBeGreaterThan(0);
+  });
+  it('lets an untouched lead fade after five years, and never reopens it', () => {
+    const t = at(20, 'drill_with_the_watch');
+    const n = structuredClone(t.s.character);
+    expect(openLead(n, t.lore.yearContent, 'ruined_shrine', 100, [])).toBeTruthy();
+    expect(fadeLeads(n, t.lore.yearContent, 104, [])).toEqual([]);
+    expect(fadeLeads(n, t.lore.yearContent, 105, [])).toEqual(['The ruined shrine']);
+    expect(openLead(n, t.lore.yearContent, 'ruined_shrine', 106, [])).toBeNull();
+  });
+  it('keeps at most three leads open', () => {
+    const t = at(20, 'drill_with_the_watch');
+    const n = structuredClone(t.s.character);
+    for (const id of ['ruined_shrine', 'falls_path', 'humming_stone', 'sealed_door'])
+      openLead(n, t.lore.yearContent, id, 1, []);
+    expect(n.leads).toHaveLength(3);
+  });
+});
+
+describe('scene package: the service', () => {
+  it('narrates an instant year in a few lines after the pick', async () => {
+    const t = setup();
+    registerMockScene(t.mock);
+    const life = t.game.createLife({
+      name: 'x',
+      characterName: 'Ilse',
+      realmId: 'realm_valdren',
+      seed: 'pkg-svc',
+    });
+    const id = life.meta.saveId;
+    let picked: string | undefined;
+    for (let i = 0; i < 14 && !picked; i++) {
+      t.game.perform(id, { id: uid(), kind: 'age_up' });
+      const card = t.game.load(id).character.yearCard;
+      picked = card?.optionIds.find((o) => sceneSize(t.lore.yearContent, o) === 'instant');
+    }
+    expect(picked).toBeTruthy();
+    t.game.perform(id, { id: uid(), kind: 'year_pick', optionId: picked! });
+    const st = t.game.load(id);
+    if (st.character.scene) return; // the year turned into a twist; covered above
+    const v = await t.game.sceneOpen(id);
+    expect(v!.open).toBe(false);
+    expect(v!.entries).toHaveLength(1);
+    expect(v!.entries[0]!.text).toMatch(/Mock narration/);
+    // Asking again narrates nothing new.
+    expect((await t.game.sceneOpen(id))!.entries).toHaveLength(1);
+  });
+  it('shows the lead on the card and what the character carries and knows', () => {
+    const t = setup();
+    const life = t.game.createLife({
+      name: 'x',
+      characterName: 'Ilse',
+      realmId: 'realm_valdren',
+      seed: 'pkg-view',
+    });
+    const id = life.meta.saveId;
+    for (let i = 0; i < 3; i++) t.game.perform(id, { id: uid(), kind: 'age_up' });
+    const view = t.game.yearCard(id);
+    expect(view.profile.items).toEqual([]);
+    expect(view.profile.leads).toEqual([]);
+    for (const o of view.options) {
+      expect(o.lead).toBe(false);
+      expect(['instant', 'quiet', 'normal', 'big']).toContain(o.size);
+    }
+  });
+});

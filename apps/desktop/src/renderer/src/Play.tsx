@@ -20,17 +20,17 @@ import castle from './assets/castle.png';
 import { Icon } from './icons';
 import { PathsPanel, YearCard } from './YearCard';
 
-type View = 'chronicle' | 'character' | 'log';
+type View = 'chronicle' | 'character' | 'inventory' | 'log';
 type Tab = 'actions' | 'travel';
 
 /** Menu items from the mockup. Those without a view yet say when they arrive. */
 const MENU: { id: View | null; icon: string; label: string; later?: string }[] = [
   { id: 'chronicle', icon: 'book', label: 'Chronicle' },
   { id: 'character', icon: 'person', label: 'Character' },
-  { id: null, icon: 'bag', label: 'Inventory', later: 'Milestone 4' },
+  { id: 'inventory', icon: 'bag', label: 'Inventory' },
   { id: null, icon: 'compass', label: 'Skills & Magic', later: 'Milestone 3' },
   { id: null, icon: 'people', label: 'Relationships', later: 'Milestone 2.5' },
-  { id: null, icon: 'star', label: 'Discoveries', later: 'Milestone 5' },
+  { id: 'inventory', icon: 'star', label: 'Discoveries' },
   { id: null, icon: 'banner', label: 'Factions', later: 'Milestone 7' },
   { id: 'log', icon: 'scroll', label: 'Life Log' },
 ];
@@ -553,6 +553,8 @@ export function Play(props: {
           </div>
         )}
 
+        {view === 'inventory' && card && <Belongings profile={card.profile} />}
+
         {view === 'log' && (
           <div className="scroll-area">
             <Ribbon>Life Log</Ribbon>
@@ -646,7 +648,12 @@ export function Play(props: {
             setTab(tab === 'actions' ? null : 'actions');
           }}
         />
-        <BottomTab icon="bag" label="Inventory" later="Milestone 4" />
+        <BottomTab
+          icon="bag"
+          label="Inventory"
+          active={view === 'inventory'}
+          onClick={() => setView(view === 'inventory' ? 'chronicle' : 'inventory')}
+        />
         <BottomTab icon="compass" label="Skills" later="Milestone 3" />
       </footer>
 
@@ -902,6 +909,73 @@ function OddsCard(props: {
           Rethink
         </button>
       </div>
+    </div>
+  );
+}
+
+/** What the character carries, knows, has found and can follow up (D46). */
+function Belongings(props: { profile: YearCardView['profile'] }) {
+  const p = props.profile;
+  return (
+    <div className="scroll-area" data-testid="belongings">
+      <Ribbon>Inventory &amp; Discoveries</Ribbon>
+      <SectionTitle icon="bag">Carried</SectionTitle>
+      {p.items.length === 0 ? (
+        <p className="quiet small">Nothing worth carrying yet.</p>
+      ) : (
+        <ul className="belongings">
+          {p.items.map((i) => (
+            <li key={i.name}>
+              <b>{i.name}</b>
+              {i.rare && <span className="chip">rare</span>}
+              {i.helps && (
+                <small className="quiet">
+                  {' '}
+                  +{i.rare ? 2 : 1} to {i.helps} rolls
+                </small>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <SectionTitle icon="compass">Leads</SectionTitle>
+      {p.leads.length === 0 ? (
+        <p className="quiet small">No leads to follow. Scenes can open them.</p>
+      ) : (
+        <ul className="belongings">
+          {p.leads.map((l) => (
+            <li key={l.name}>
+              <b>{l.name}</b>: {l.next}
+              <small className="quiet">
+                {' '}
+                ({l.yearsLeft} year{l.yearsLeft === 1 ? '' : 's'} before it fades)
+              </small>
+            </li>
+          ))}
+        </ul>
+      )}
+      <SectionTitle icon="pin">Places found</SectionTitle>
+      {p.discoveries.length === 0 ? (
+        <p className="quiet small">None yet.</p>
+      ) : (
+        <ul className="belongings">
+          {p.discoveries.map((d) => (
+            <li key={d}>{d}</li>
+          ))}
+        </ul>
+      )}
+      <SectionTitle icon="book">Knowledge</SectionTitle>
+      {p.knowledge.length === 0 ? (
+        <p className="quiet small">Nothing learned yet.</p>
+      ) : (
+        <ul className="belongings">
+          {p.knowledge.map((k) => (
+            <li key={k.text}>
+              <span className="chip">{k.kind}</span> {k.text}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

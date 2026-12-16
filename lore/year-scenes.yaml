@@ -106,16 +106,16 @@ templates:
 options:
   # Childhood
   play_in_the_fields: { template: quiet, impact: trivial }
-  follow_a_parent: { template: work, impact: light }
+  follow_a_parent: { template: work, impact: light, size: instant }
   bedtime_stories: { template: quiet, impact: trivial }
   chase_animals: { template: quiet, impact: trivial }
   shrine_candles: { template: quiet, impact: trivial }
-  make_a_friend: { template: social, impact: trivial }
-  climb_everything: { template: quiet, impact: trivial }
-  watch_the_grownups: { template: shadow, impact: trivial }
-  help_at_home: { template: work, impact: light }
+  make_a_friend: { template: social, impact: trivial, size: quiet }
+  climb_everything: { template: quiet, impact: trivial, size: quiet }
+  watch_the_grownups: { template: shadow, impact: trivial, size: quiet }
+  help_at_home: { template: work, impact: light, size: instant }
   wander_past_the_edge: { template: journey, impact: light }
-  stick_swords: { template: contest, impact: trivial }
+  stick_swords: { template: contest, impact: trivial, size: quiet }
   help_in_the_kitchen: { template: work, impact: trivial }
   learn_your_letters: { template: study, impact: light }
   follow_the_priest: { template: service, impact: light }
@@ -126,10 +126,10 @@ options:
   trade_trinkets: { template: social, impact: trivial }
   temple_choir: { template: service, impact: light }
   stare_at_the_stars: { template: quiet, impact: trivial }
-  steal_sweets: { template: shadow, impact: trivial }
-  tend_the_animals: { template: work, impact: light }
+  steal_sweets: { template: shadow, impact: trivial, size: quiet }
+  tend_the_animals: { template: work, impact: light, size: instant }
   spar_with_older_children: { template: contest, impact: light }
-  run_errands: { template: work, impact: light }
+  run_errands: { template: work, impact: light, size: instant }
   hedge_witch_charm: { template: study, impact: light }
   # Youth and adult
   hunt_and_forage: { template: hunt, impact: normal }
@@ -144,18 +144,18 @@ options:
   copy_texts: { template: study, impact: normal }
   tend_the_sick: { template: service, impact: normal }
   seek_rumors: { template: shadow, impact: light }
-  tavern_brawl: { template: contest, impact: light }
+  tavern_brawl: { template: contest, impact: light, size: normal }
   hedge_witch: { template: study, impact: normal }
   travel_the_realm: { template: journey, impact: normal }
   sell_charms: { template: work, impact: light }
   mercenary_contract: { template: service, impact: serious }
-  enter_the_arena: { template: contest, impact: normal }
+  enter_the_arena: { template: contest, impact: normal, size: big }
   pilgrimage: { template: journey, impact: serious }
   guard_the_temple: { template: service, impact: normal }
   noble_feast: { template: social, impact: light }
   court_someone: { template: social, impact: normal }
   enlist: { template: service, impact: serious }
-  hunt_a_bounty: { template: hunt, impact: normal }
+  hunt_a_bounty: { template: hunt, impact: normal, size: big }
   take_holy_orders: { template: service, impact: defining }
   battle_mage: { template: service, impact: serious }
   ward_the_camp: { template: service, impact: normal }

@@ -6,6 +6,14 @@ import { useEffect } from 'react';
 import type { YearCardView } from '../../shared/api';
 import { Icon } from './icons';
 
+/** How much the year will hold (D46), in words. */
+const SIZE_TEXT: Record<string, string> = {
+  instant: 'A quick year: plays itself',
+  quiet: 'A quiet year: one moment',
+  normal: 'A full year: a few moments',
+  big: 'A big year: a whole story',
+};
+
 export function YearCard(props: {
   card: YearCardView;
   busy: boolean;
@@ -37,12 +45,14 @@ export function YearCard(props: {
           {card.options.map((o) => (
             <button
               key={o.id}
-              className={`yc-option ${o.wildcard ? 'wild' : ''}`}
+              className={`yc-option ${o.wildcard ? 'wild' : ''} ${o.lead ? 'lead' : ''}`}
               data-testid={`yc-${o.id}`}
+              data-size={o.size}
               disabled={props.busy}
               onClick={() => props.onPick(o.id)}
             >
               {o.wildcard && <span className="yc-wild">A different road</span>}
+              {o.lead && <span className="yc-wild yc-lead">Follow-up</span>}
               <span className="yc-name">{o.name}</span>
               <span className="yc-paths">
                 {o.paths.map((p) => (
@@ -60,6 +70,7 @@ export function YearCard(props: {
               <span className={`yc-line ${o.risky ? 'risk' : 'quiet'}`}>
                 <Icon name={o.risky ? 'swords' : 'heart'} size={14} /> {o.risk ?? 'No real danger'}
               </span>
+              <span className="yc-size quiet">{SIZE_TEXT[o.size] ?? ''}</span>
               {o.reasons.length > 0 && !o.wildcard && (
                 <span className="yc-why">Suits you: {o.reasons.join(' · ')}</span>
               )}

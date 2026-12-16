@@ -6,9 +6,12 @@
 import { z } from 'zod';
 import {
   OUTCOME_STEPS,
+  STORY_AIMS,
+  type RewardFile,
   type GameState,
   type Realm,
   type SceneIntent,
+  type StoryAim,
   type SceneState,
   type SceneTemplate,
 } from '@hollow/shared';
@@ -27,6 +30,18 @@ export const SceneNarrationSchema = z.object({
 export type SceneNarration = z.infer<typeof SceneNarrationSchema>;
 
 /** Keyword reading of a reply: the offline fallback and the mock's answer. Deterministic. */
+/** Offline reading of what a reply aims at (D46). The AI does this properly online. */
+function guessAims(t: string): StoryAim[] {
+  const out: StoryAim[] = [];
+  if (/\b(befriend|make friends?|talk to|get to know|help (him|her|them))\b/.test(t))
+    out.push('befriend');
+  if (/\b(search|look for|loot|dig|rummage|find)\b/.test(t)) out.push('find');
+  if (/\b(explore|wander|scout|map|follow the path|go further)\b/.test(t)) out.push('discover');
+  if (/\b(ask|listen|study|read|learn|eavesdrop|question)\b/.test(t)) out.push('learn');
+  if (/\b(show off|impress|perform|win them over|make a name)\b/.test(t)) out.push('impress');
+  return out.slice(0, 2);
+}
+
 export function guessIntent(text: string, allowed: string[], fallback: string): SceneIntent {
   const t = text.toLowerCase();
   const words: [RegExp, string][] = [
@@ -70,6 +85,7 @@ export function guessIntent(text: string, allowed: string[], fallback: string): 
     shift: 0,
     note: possible ? '' : 'That is not possible here.',
     traits: [],
+    aims: guessAims(t),
     certain:
       possible &&
       /\b(let go|i (fall|drop|jump down|give up|sit down|lie down|surrender|yield|walk away)|on purpose)\b/.test(
@@ -126,6 +142,10 @@ export function modifierLabel(m: RollModifier, state: GameState, lore: LoreBible
       return c.wounds === 1 ? 'Old wound' : `Old wounds (${c.wounds})`;
     case 'low_health':
       return 'Health below half';
+    case 'momentum':
+      return m.value >= 0 ? 'Momentum from the last moment' : 'Shaken by the last moment';
+    case 'item':
+      return c.items.find((i) => i.id === id)?.name ?? 'Gear';
     default:
       return traitLabel(m.key, lore);
   }
@@ -176,6 +196,7 @@ export function buildIntentPrompt(
       ? `traits: the keys from this list that this reply genuinely draws on (usually none or one; never all): ${traits.map((t) => `${t.key} = ${traitLabel(t.key, lore)}`).join('; ')}.`
       : 'traits: return an empty list.',
     'certain: true only for a deliberate act fully in the character\'s control that nothing resists (letting go of a branch, jumping down, sitting down, giving up, surrendering). It then happens as written with no roll. Players declare actions, not outcomes: when a reply states an outcome ("I win", "I climb it easily", "I fall and hurt myself"), read it as an attempt at that aim with certain false, unless the act itself is the deliberate, certain kind. Never certain when someone or something resists.',
+    `aims: what the reply is reaching for in the story, from this list only, at most two and usually none: ${STORY_AIMS.join(', ')} (befriend = wins someone over; find = looks for or takes something useful; discover = explores for a hidden place; learn = asks, reads or listens for knowledge; impress = shows off to be noticed). The game decides what they actually get.`,
     'note: one short line explaining the judgement, in plain words for the player.',
     ...characterSheet(state, lore),
     `Scene: ${optionName}. Beat ${scene.results.length + 1} of ${scene.plan.length}: ${beat.label}${beat.foe ? `, against ${beat.foe}` : ''}.`,
@@ -193,8 +214,16 @@ export function buildBeatPrompt(
   done: boolean,
   earlier: string[] = [],
   impossible: string | null = null,
+  extra: { sizes?: RewardFile['sizes']; knowledge?: string[] } = {},
 ): string {
   const c = state.character;
+  // Length follows how much is happening (D46): a triumph or disaster, or a twist, earns more.
+  const order = ['instant', 'quiet', 'normal', 'big'] as const;
+  const last = scene.results.at(-1);
+  let at = order.indexOf(scene.size ?? 'normal');
+  if (last && (last.step === 0 || last.step === 4)) at = Math.min(order.length - 1, at + 1);
+  const [lo, hi] = extra.sizes?.[order[at]!].words ?? [150, 300];
+  const shape = hi <= 80 ? '1 short paragraph' : hi <= 140 ? '1-2 paragraphs' : '2-4 paragraphs';
   const history = scene.results
     .map(
       (r, i) =>
@@ -203,7 +232,10 @@ export function buildBeatPrompt(
     .join('\n');
   const nextBeat = done ? null : scene.plan[scene.results.length];
   return [
-    'Job: narrate one moment of a roleplayed scene in a dark fantasy life, like a page of an interactive book: 2-4 paragraphs, about 150-300 words, separated by blank lines.',
+    `Job: narrate one moment of a roleplayed scene in a dark fantasy life, like a page of an interactive book: ${shape}, about ${lo}-${hi} words, separated by blank lines. Keep small, everyday moments short; save long, vivid writing for exciting moments, high stakes and twists.`,
+    scene.twist && scene.results.length === 0
+      ? 'This was meant to be an ordinary year, but something unexpected happens: open with a surprise that turns it into a real scene.'
+      : '',
     done
       ? 'The scene is over: narrate how it ended, following the outcome facts exactly. Return no suggestions.'
       : `First play out the result of the player's last reply, reacting to their exact words, with what the people there say and do. Then set up the next beat in the place and end on the scene itself, never with a question like "What do you do?". Return 2-3 short suggested replies (under 12 words each, different approaches).`,
@@ -226,6 +258,9 @@ export function buildBeatPrompt(
       : '',
     impossible
       ? `The player tried something impossible here: "${impossible.slice(0, 200)}". No roll was made and nothing changes. In-world, show briefly why it cannot happen (such a thing does not exist here or is beyond them), then return to the same moment and stop on that same moment.`
+      : '',
+    extra.knowledge?.length
+      ? `The character knows: ${extra.knowledge.map((k) => k.slice(0, 160)).join(' | ')}. Use it only when it fits.`
       : '',
     facts ? `Outcome facts: ${facts}` : '',
   ]

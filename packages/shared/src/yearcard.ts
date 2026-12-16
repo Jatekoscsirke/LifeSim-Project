@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 import type { SceneFile } from './scenes';
+import type { RewardFile } from './rewards';
 
 const Key = z
   .string()
@@ -183,6 +184,8 @@ export interface YearContent {
   options: YearOptionDef[];
   /** Year scenes (D34): templates, rule sheets, arena, quarry. */
   scenes: SceneFile;
+  /** Scene sizes, finds, discoveries, knowledge and leads (D46). */
+  rewards: RewardFile;
 }
 
 // --- Character-side records (stored on the character, D31) -----------------
@@ -200,6 +203,8 @@ export const YearCardStateSchema = z.object({
   optionIds: z.array(z.string()),
   wildcardId: z.string().nullable(),
   pickedId: z.string().nullable(),
+  /** The follow-up option for an open lead, when there is one (D46). */
+  leadOptionId: z.string().nullable().default(null),
 });
 export type YearCardState = z.infer<typeof YearCardStateSchema>;
 

@@ -195,9 +195,8 @@ try {
     'Decide later closes the card and leaves a button to reopen it',
   );
   await win.click('[data-testid=open-year-card]');
-  await cardOptions[0]!.click().catch(async () => {
-    await win.click('[data-testid=year-card] .yc-option >> nth=0');
-  });
+  // An instant year plays itself (D46); pick one that opens a scene to test replies.
+  await win.click('[data-testid=year-card] .yc-option:not([data-size=instant]) >> nth=0');
   await win.waitForSelector('[data-testid=year-card]', { state: 'detached' });
   check(await win.isVisible('text=This year:'), 'the pick is written into the story');
   await win.waitForSelector('[data-testid=scene-bar]');
@@ -220,6 +219,16 @@ try {
   await win.click('[data-testid=age-warning-back]');
   await playScene();
   check(!(await win.isVisible('[data-testid=scene-bar]')), 'the scene ends after its last beat');
+  await win.click('.g-bottom button:has-text("Inventory")');
+  await win.waitForSelector('[data-testid=belongings]');
+  check(
+    /Carried[\s\S]*Leads[\s\S]*Places found[\s\S]*Knowledge/.test(
+      (await win.textContent('[data-testid=belongings]')) ?? '',
+    ),
+    'the Inventory tab shows what you carry, your leads, places found and knowledge',
+  );
+  if (shots) await win.screenshot({ path: join(shots, 'm2-inventory.png') });
+  await win.click('.g-bottom button:has-text("Inventory")');
   check(
     /disaster|failure|mixed|success|triumph/.test(
       (await win.textContent('[data-testid=scene-reply] >> nth=0')) ?? '',
@@ -271,7 +280,7 @@ try {
     await ageUp();
     await win.waitForSelector(`[data-testid=age] >> text=${age}`);
     await win.waitForSelector('[data-testid=year-card]');
-    await win.click('[data-testid=year-card] .yc-option >> nth=0');
+    await win.click('[data-testid=year-card] .yc-option:not([data-size=instant]) >> nth=0');
     await win.waitForSelector('[data-testid=year-card]', { state: 'detached' });
     await win.waitForSelector('[data-testid=scene-bar]');
     if (age === 9) await playScene();

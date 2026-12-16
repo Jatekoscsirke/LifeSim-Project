@@ -2,6 +2,7 @@ import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  findOption,
   buildYearCard,
   fadePaths,
   scoreOptions,
@@ -58,6 +59,7 @@ const STEADY = {
   note: '',
   traits: [] as string[],
   certain: false,
+  aims: [] as never[],
 };
 let idn = 0;
 function fixedId(): string {
@@ -217,6 +219,7 @@ describe('year card: the pick', () => {
         optionIds: ['serve_at_the_temple'],
         wildcardId: null,
         pickedId: null,
+        leadOptionId: null,
       };
       const started = resolveAction(
         s,
@@ -303,11 +306,12 @@ describe('year card: changing direction (mercenary to priest)', () => {
       optionIds: ['temples_counsel'],
       wildcardId: 'temples_counsel',
       pickedId: null,
+      leadOptionId: null,
     };
     s = pickAndPlay(s, 'temples_counsel', lore.rules, content);
     expect(s.character.paths.faith!.rank).toBeGreaterThan(0);
     const faithOptions = (card: string[]) =>
-      card.filter((id) => content.options.find((o) => o.id === id)!.paths.includes('faith'));
+      card.filter((id) => findOption(content, id)!.paths.includes('faith'));
     let shown = 0;
     let years = 0;
     const orders = content.options.find((o) => o.id === 'take_holy_orders')!;

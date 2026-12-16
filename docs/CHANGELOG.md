@@ -22,6 +22,11 @@ Section types used in each release:
 ## [Unreleased] — Milestone 2b: The year (finishing pass for the year card)
 
 ### Added
+- Scene sizes (D46): instant years play themselves in a few lines with no reply; quiet years are one moment; normal years 2-3; big years 3-5. The year card says which. A quiet year can turn into a real scene with a twist.
+- Rewards that follow what you did (D46): most stat gains go to the attributes you actually used, a good normal or big scene always gives one real thing, and what your replies reach for (making a friend, looking for something, exploring, asking, showing off) can turn into a person, a find, a discovery, knowledge or renown.
+- Leads (D46): light quests opened by finds, discoveries and knowledge, offered as a Follow-up on later year cards. Each step is a big scene; the last one pays off. Untouched leads fade after 5 years.
+- Momentum (D46): a triumph gives +2 to the next roll in the scene, a disaster -2.
+- Inventory & Discoveries view (bottom Inventory tab): what you carry, your leads, places found and knowledge. Gear adds +1 to fitting rolls (rare +2) and shows on the odds card (D47).
 - Odds before you roll (D44): the AI reads your reply against your whole character sheet and picks which of your traits (background, bloodline, memberships, standing) honestly apply, but only from a list the engine offers. The engine sets every number from a modifier table in `lore/year-scenes.yaml` and shows a Your odds card with each modifier, the target and the five chances. Roll rolls; Rethink puts your words back with nothing spent. Suggested replies show free offline odds on hover. Settings has "Always roll at once". Each reply lists the modifiers it was rolled with.
 - The narrator's voice (`lore/narrator.txt`, v2, approved): dark fantasy anime feel.
 
@@ -164,6 +169,7 @@ Section types used in each release:
 -
 
 ### Fixed
+- The arena no longer draws the same opponent twice in a row, so every bout is a new fighter (Dave's playtest).
 -
 
 ### Removed

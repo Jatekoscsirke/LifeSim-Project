@@ -21,6 +21,7 @@ const BASE: SceneIntent = {
   note: '',
   traits: [],
   certain: false,
+  aims: [],
 };
 
 /** A 17-year-old in a town, mid-scene, with a background and a bloodline. */
@@ -44,6 +45,7 @@ function inScene(optionId = 'drill_with_the_watch') {
     optionIds: [optionId],
     wildcardId: null,
     pickedId: null,
+    leadOptionId: null,
   };
   const run = (st: GameState, a: ActionRequest) =>
     resolveAction(st, a, t.lore.rules, { allowDebug: false, content: t.lore.yearContent });

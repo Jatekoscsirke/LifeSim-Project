@@ -13,7 +13,8 @@ import {
   type YearContent,
 } from '@hollow/shared';
 import { applyEffects, passiveModifier } from './effects';
-import { finishScene, resolveBeat, startScene } from './scenes';
+import { beatEvents, finishScene, resolveBeat, startScene } from './scenes';
+import { fadeLeads, findOption, leadForCard } from './rewards';
 import { buildYearCard, fadePaths, ineligibleReason } from './yearcard';
 
 export interface Resolution {
@@ -166,8 +167,18 @@ export function resolveAction(
       if (opts.content) {
         for (const f of fadePaths(n.paths, n.age, opts.content))
           changes.push({ path: `character.paths.${f.id}.rank`, before: f.before, after: f.after });
+        const faded = fadeLeads(n, opts.content, next.meta.currentYear, changes);
+        if (faded.length) summary += ` Faded: ${faded.join(', ')}.`;
         const cardRng = Rng.stream(state.meta.seed, 'yearcard', action.id);
         n.yearCard = buildYearCard(next, opts.content, cardRng);
+        // An open lead always gets its own slot (D46).
+        const leadId = n.yearCard ? leadForCard(next, opts.content) : null;
+        if (n.yearCard && leadId)
+          n.yearCard = {
+            ...n.yearCard,
+            optionIds: [...n.yearCard.optionIds, leadId],
+            leadOptionId: leadId,
+          };
         changes.push({
           path: 'character.yearCard',
           before: null,
@@ -184,7 +195,7 @@ export function resolveAction(
       if (card.pickedId) return reject(state, action, 'You have already chosen this year.');
       if (!card.optionIds.includes(action.optionId))
         return reject(state, action, "That option is not on this year's card.");
-      const o = content.options.find((x) => x.id === action.optionId);
+      const o = findOption(content, action.optionId);
       if (!o) return reject(state, action, 'That option no longer exists.');
       const why = ineligibleReason(state, content, o);
       if (why) return reject(state, action, `You can't do that now (${why}).`);
@@ -199,6 +210,41 @@ export function resolveAction(
       changes.push({ path: 'character.scene', before: null, after: o.id });
       const foe = scene.plan.find((p) => p.foe)?.foe;
       summary = `This year: ${o.name}. ${scene.plan[0]!.label}${foe ? ` (${foe})` : ''}.`;
+      // An instant year plays itself (D46): one steady try with the best-suited attribute.
+      if (scene.size === 'instant') {
+        const beat = scene.plan[0]!;
+        const best = [...beat.attributes].sort(
+          (a, b) => (n.stats[b] ?? 0) - (n.stats[a] ?? 0) || a.localeCompare(b),
+        )[0]!;
+        const r = resolveBeat(
+          next,
+          content,
+          rules,
+          scene,
+          '',
+          {
+            attribute: best,
+            boldness: 'steady',
+            possible: true,
+            shift: 0,
+            note: '',
+            traits: [],
+            certain: false,
+            aims: [],
+          },
+          rng,
+        );
+        rolls.push({
+          label: `${beat.label} (${r.attribute})`,
+          expression: `1d20+${r.bonus} vs ${r.target}`,
+          total: (r.roll ?? 0) + r.bonus,
+        });
+        n.scene!.results.push(r);
+        const end = finishScene(next, content, rules, rng, changes, false);
+        if (end.healthLoss > 0) apply([{ type: 'health_change', amount: -end.healthLoss }]);
+        summary = end.summary;
+        result = end.step >= 3 ? 'success' : end.step === 2 ? 'partial' : 'failure';
+      }
       break;
     }
     case 'scene_reply': {
@@ -219,6 +265,10 @@ export function resolveAction(
         total: r.roll === null ? 0 : r.roll + r.bonus,
       });
       n.scene!.results.push(r);
+      // What the reply aimed at becomes real as the beat happens (D46).
+      const found = r.possible
+        ? beatEvents(next, content, action.intent.aims, r.step, rng, changes)
+        : [];
       changes.push({
         path: 'character.scene.results',
         before: scene.results.length,
@@ -227,7 +277,10 @@ export function resolveAction(
       result = r.step >= 3 ? 'success' : r.step === 2 ? 'partial' : 'failure';
       const beatWord = OUTCOME_STEPS[r.step]!;
       summary = `${scene.plan[scene.results.length]!.label}: ${beatWord}.`;
-      if (n.scene!.results.length >= n.scene!.plan.length) {
+      const ending = n.scene!.results.length >= n.scene!.plan.length;
+      // The scene's closing summary lists everything gained, so mid-scene finds are told here.
+      if (!ending && found.length) summary += ` ${found.join(' ')}`;
+      if (ending) {
         const end = finishScene(next, content, rules, rng, changes, false);
         if (end.healthLoss > 0) apply([{ type: 'health_change', amount: -end.healthLoss }]);
         summary += ` ${end.summary}`;

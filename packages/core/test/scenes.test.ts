@@ -1,7 +1,7 @@
 import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { arenaTier, resolveAction, sceneStep } from '@hollow/engine';
+import { arenaTier, resolveAction, sceneSize, sceneStep } from '@hollow/engine';
 import { type ActionRequest, type GameState, type SceneIntent } from '@hollow/shared';
 import {
   buildBeatPrompt,
@@ -21,6 +21,7 @@ const STEADY: Omit<SceneIntent, 'attribute'> = {
   traits: [],
   note: '',
   certain: false,
+  aims: [],
 };
 
 /** A fresh life shaped to an age and place, with one option on its card. */
@@ -42,6 +43,7 @@ function at(age: number, optionId: string, kind: 'town' | 'capital' | 'village' 
     optionIds: [optionId],
     wildcardId: null,
     pickedId: null,
+    leadOptionId: null,
   };
   const run = (st: GameState, a: ActionRequest) =>
     resolveAction(st, a, t.lore.rules, { allowDebug: false, content: t.lore.yearContent });
@@ -98,7 +100,8 @@ describe('year scenes: beats and rolls', () => {
     const { s, run } = at(16, 'drill_with_the_watch');
     let st = run(s, { id: uid(), kind: 'year_pick', optionId: 'drill_with_the_watch' }).state;
     const beats = st.character.scene!.plan.length;
-    expect(beats).toBe(4); // service: duty, loyalty, crisis, recognition
+    expect(beats).toBeGreaterThanOrEqual(2); // a normal scene: 2 to 3 of the 4 service beats
+    expect(beats).toBeLessThanOrEqual(3);
     for (let i = 0; i < beats; i++) {
       expect(st.character.scene!.results).toHaveLength(i);
       st = reply(run, st).state;
@@ -298,7 +301,9 @@ describe('year scenes: the AI side', () => {
     const id = life.meta.saveId;
     for (let i = 0; i < 16; i++) t.game.perform(id, { id: uid(), kind: 'age_up' });
     const card = t.game.load(id).character.yearCard!;
-    t.game.perform(id, { id: uid(), kind: 'year_pick', optionId: card.optionIds[0]! });
+    // An instant year plays itself, so pick one that opens a scene.
+    const pick = card.optionIds.find((o) => sceneSize(t.lore.yearContent, o) !== 'instant')!;
+    t.game.perform(id, { id: uid(), kind: 'year_pick', optionId: pick });
     let v = await t.game.sceneOpen(id);
     expect(v!.open).toBe(true);
     expect(v!.entries).toHaveLength(1);
@@ -311,7 +316,7 @@ describe('year scenes: the AI side', () => {
       v = await t.game.sceneReply(id, uid(), 'I watch closely, then act.');
     expect(v!.open).toBe(false);
     const replies = v!.entries.filter((e) => e.kind === 'reply');
-    expect(replies.length).toBeGreaterThanOrEqual(2);
+    expect(replies.length).toBeGreaterThanOrEqual(1);
     expect(replies[0]!.outcome).toMatch(/disaster|failure|mixed|success|triumph/);
     expect(replies[0]!.roll).toMatch(/1d20/);
     // The player sees what their words were read as (playtest, Dave).

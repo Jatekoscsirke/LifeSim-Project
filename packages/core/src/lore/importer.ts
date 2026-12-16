@@ -17,6 +17,8 @@ import {
   type Ruleset,
   type SettlementTables,
   SceneFileSchema,
+  RewardFileSchema,
+  type RewardFile,
   type SceneFile,
   YearCardFileSchema,
   YearOptionFileSchema,
@@ -176,6 +178,21 @@ export function importLore(dir: string): LoreBible {
       ...checkScenes(scenesParsed.data, cardParsed.data, yearOptions, rulesParsed.data?.stats),
     );
 
+  const rewardsParsed = RewardFileSchema.safeParse(
+    readYaml(join(dir, 'scene-rewards.yaml'), problems, dir),
+  );
+  if (!rewardsParsed.success)
+    problems.push(...zodProblems('scene-rewards.yaml', rewardsParsed.error));
+  else if (scenesParsed.success && cardParsed.success)
+    problems.push(
+      ...checkRewards(
+        rewardsParsed.data,
+        scenesParsed.data,
+        cardParsed.data,
+        rulesParsed.data?.stats,
+      ),
+    );
+
   const entries = new Map<string, LoreEntry>();
   for (const path of listMarkdown(dir)) {
     const file = relative(dir, path).replace(/\\/g, '/');
@@ -252,7 +269,8 @@ export function importLore(dir: string): LoreBible {
     !bloodParsed.success ||
     !bgParsed.success ||
     !cardParsed.success ||
-    !scenesParsed.success
+    !scenesParsed.success ||
+    !rewardsParsed.success
   ) {
     throw new LoreImportError(problems);
   }
@@ -263,7 +281,12 @@ export function importLore(dir: string): LoreBible {
     settlements: tablesParsed.data,
     bloodlines: bloodParsed.data,
     backgrounds: bgParsed.data,
-    yearContent: { file: cardParsed.data, options: yearOptions, scenes: scenesParsed.data },
+    yearContent: {
+      file: cardParsed.data,
+      options: yearOptions,
+      scenes: scenesParsed.data,
+      rewards: rewardsParsed.data,
+    },
     entries,
     narrator: existsSync(join(dir, 'narrator.txt'))
       ? readFileSync(join(dir, 'narrator.txt'), 'utf8').replace(/\r\n/g, '\n').trim()
@@ -315,6 +338,52 @@ function checkYearContent(
       if (m && !members.has(m)) out.push(`${at}: unknown membership "${m}"`);
     if (o.ages.max !== null && o.ages.max < o.ages.min) out.push(`${at}: ages max is below min`);
   }
+  return out;
+}
+
+/** Cross-checks the scene package (D46): every template, path, attribute and lead must exist. */
+function checkRewards(
+  rw: RewardFile,
+  scenes: SceneFile,
+  file: YearContent['file'],
+  stats: { key: string }[] | undefined,
+): string[] {
+  const out: string[] = [];
+  const f = 'scene-rewards.yaml';
+  const templates = new Set(scenes.templates.map((t) => t.id));
+  const paths = new Set(file.paths.map((x) => x.id));
+  const statKeys = new Set((stats ?? []).map((s) => s.key));
+  const leads = new Set<string>();
+  for (const l of rw.leads) {
+    if (leads.has(l.id)) out.push(`${f}: duplicate lead "${l.id}"`);
+    leads.add(l.id);
+    if (!templates.has(l.template))
+      out.push(`${f}: lead ${l.id} uses unknown template "${l.template}"`);
+    for (const p of l.paths)
+      if (!paths.has(p)) out.push(`${f}: lead ${l.id} uses unknown path "${p}"`);
+    for (const s of l.stats)
+      if (statKeys.size && !statKeys.has(s))
+        out.push(`${f}: lead ${l.id} uses unknown attribute "${s}"`);
+  }
+  for (const d of rw.discoveries)
+    if (d.lead && !leads.has(d.lead))
+      out.push(`${f}: discovery ${d.id} opens unknown lead "${d.lead}"`);
+  for (const k of rw.knowledge)
+    if (k.lead && !leads.has(k.lead))
+      out.push(`${f}: knowledge ${k.id} opens unknown lead "${k.lead}"`);
+  for (const t of Object.keys(rw.finds))
+    if (!templates.has(t)) out.push(`${f}: finds for unknown template "${t}"`);
+  for (const x of [...Object.values(rw.finds).flat(), ...rw.rareFinds]) {
+    if (x.lead && !leads.has(x.lead)) out.push(`${f}: find ${x.id} opens unknown lead "${x.lead}"`);
+    if (x.helps && statKeys.size && !statKeys.has(x.helps))
+      out.push(`${f}: find ${x.id} helps unknown attribute "${x.helps}"`);
+  }
+  for (const t of templates) {
+    if (!rw.finds[t]?.length) out.push(`${f}: no finds for template "${t}"`);
+    if (!rw.defaultReward[t]) out.push(`${f}: no default reward for template "${t}"`);
+  }
+  for (const i of ['trivial', 'light', 'normal', 'serious', 'defining'])
+    if (!rw.sizeByImpact[i]) out.push(`${f}: no size for impact "${i}"`);
   return out;
 }
 

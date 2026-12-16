@@ -22,6 +22,10 @@ import {
   beatTarget,
   scoreOptions,
   resolveStats,
+  findOption,
+  sceneSetup,
+  sceneSize,
+  parseLeadOption,
   type StatChoice,
   type YearOption,
 } from '@hollow/engine';
@@ -94,6 +98,10 @@ export interface YearCardOptionView {
   /** Extra gain from the main path's rank, in percent. */
   bonusPct: number;
   reasons: string[];
+  /** A follow-up of one of the character's leads (D46). */
+  lead: boolean;
+  /** How much the year will hold: instant, quiet, normal or big (D46). */
+  size: string;
 }
 
 export interface SceneEntryView {
@@ -159,6 +167,11 @@ export interface YearCardView {
     realmName: string | null;
     renown: number;
     name: 'honored' | 'infamous' | null;
+    /** Scene package (D46): what the character carries, knows, found and can follow up. */
+    items: { name: string; about: string; helps: string | null; rare: boolean }[];
+    knowledge: { text: string; kind: string }[];
+    discoveries: string[];
+    leads: { name: string; next: string; yearsLeft: number }[];
   };
 }
 
@@ -321,9 +334,8 @@ export class GameService {
     const optionId = c.scene?.optionId ?? (log[0]?.data.optionId as string | undefined);
     if (!optionId) return null;
     const content = this.lore.yearContent;
-    const o = content.options.find((x) => x.id === optionId);
-    const m = content.scenes.options[optionId];
-    const tpl = content.scenes.templates.find((t) => t.id === m?.template);
+    const o = findOption(content, optionId);
+    const tpl = sceneSetup(content, optionId)?.template;
     const scene = c.scene;
     const beat = scene ? scene.plan[scene.results.length] : undefined;
     const last = [...log].reverse().find((e) => e.data.job === 'scene');
@@ -369,7 +381,6 @@ export class GameService {
   async sceneOpen(saveId: string): Promise<SceneView | null> {
     const state = this.store.loadState(saveId);
     const scene = state.character.scene;
-    if (!scene) return this.scene(saveId);
     const year = state.meta.currentYear;
     const has = this.store
       .eventLog(saveId)
@@ -379,6 +390,33 @@ export class GameService {
     const facts =
       this.store.eventLog(saveId).find((e) => e.actionId === pick?.id && e.kind === 'action')
         ?.summary ?? '';
+    if (!scene) {
+      // An instant year played itself on the pick (D46): narrate it in a few lines, once.
+      const card = state.character.yearCard;
+      const picked = card && card.year === year ? card.pickedId : null;
+      if (!picked || sceneSize(this.lore.yearContent, picked) !== 'instant') return null;
+      const setup = sceneSetup(this.lore.yearContent, picked);
+      if (!setup) return null;
+      const closed: SceneState = {
+        optionId: picked,
+        templateId: setup.template.id,
+        year,
+        plan: [],
+        results: [],
+        setting: null,
+        size: 'instant',
+        twist: false,
+        events: [],
+      };
+      const note = await this.narrateBeat(
+        saveId,
+        state,
+        pick?.id ?? randomUUID(),
+        facts,
+        closed,
+      );
+      return this.scene(saveId, note);
+    }
     const note = await this.narrateBeat(saveId, state, pick?.id ?? randomUUID(), facts);
     return this.scene(saveId, note);
   }
@@ -399,7 +437,7 @@ export class GameService {
     const kept = this.intents.get(saveId);
     if (kept && kept.key === key) return kept.read;
     const content = this.lore.yearContent;
-    const o = content.options.find((x) => x.id === scene.optionId);
+    const o = findOption(content, scene.optionId);
     const beat = scene.plan[scene.results.length]!;
     const r = await this.ai.run(
       'intent',
@@ -605,9 +643,8 @@ export class GameService {
     const content = this.lore.yearContent;
     const scene = state.character.scene;
     const optionId = scene?.optionId ?? ended!.optionId;
-    const o = content.options.find((x) => x.id === optionId);
-    const m = content.scenes.options[optionId]!;
-    const tpl = content.scenes.templates.find((t) => t.id === m.template)!;
+    const o = findOption(content, optionId);
+    const tpl = sceneSetup(content, optionId)!.template;
     const done = !scene;
     // For the end, narrate against the scene as it stood before the last action.
     const view = scene ?? ended!;
@@ -636,6 +673,13 @@ export class GameService {
           done,
           earlier,
           impossible,
+          {
+            sizes: content.rewards.sizes,
+            knowledge: state.character.knowledge.flatMap((id) => {
+              const k = content.rewards.knowledge.find((x) => x.id === id);
+              return k ? [k.text] : [];
+            }),
+          },
         ),
         schemaName: SCENE_BEAT_SCHEMA_NAME,
         schema: SceneNarrationSchema,
@@ -693,8 +737,9 @@ export class GameService {
       return bits.join(', ');
     };
     const options: YearCardOptionView[] = (card?.optionIds ?? []).flatMap((id) => {
-      const o = content.options.find((x) => x.id === id);
+      const o = findOption(content, id);
       if (!o) return [];
+      const lead = parseLeadOption(content, id);
       const rank = pathRank(state, o.paths[0]!);
       return [
         {
@@ -707,7 +752,11 @@ export class GameService {
           risky: Boolean(o.risk),
           wildcard: card?.wildcardId === o.id,
           bonusPct: Math.round(rank * file.tuning.bonus.gainPerRank * 100),
-          reasons: scored.find((x) => x.option.id === o.id)?.reasons ?? [],
+          reasons: lead
+            ? [`Follow-up: ${lead.lead.name}`]
+            : (scored.find((x) => x.option.id === o.id)?.reasons ?? []),
+          lead: Boolean(lead),
+          size: sceneSize(content, o.id),
         },
       ];
     });
@@ -738,6 +787,31 @@ export class GameService {
         realmName: this.lore.realms.find((r) => r.id === realm)?.name ?? null,
         renown: renownHere(state),
         name: nameHere(state, content),
+        items: c.items.map((i) => ({
+          name: i.name,
+          about: i.about,
+          helps: i.helps
+            ? (this.lore.rules.stats.find((x) => x.key === i.helps)?.name ?? i.helps)
+            : null,
+          rare: i.rare,
+        })),
+        knowledge: c.knowledge.flatMap((id) => {
+          const k = content.rewards.knowledge.find((x) => x.id === id);
+          return k ? [{ text: k.text, kind: k.kind }] : [];
+        }),
+        discoveries: c.discoveries.flatMap((id) => {
+          const d = content.rewards.discoveries.find((x) => x.id === id);
+          return d ? [d.name] : [];
+        }),
+        leads: c.leads.flatMap((l) => {
+          const d = content.rewards.leads.find((x) => x.id === l.id);
+          if (!d) return [];
+          const yearsLeft = Math.max(
+            0,
+            content.rewards.leadRules.fadeYears - (state.meta.currentYear - l.touched),
+          );
+          return [{ name: d.name, next: d.steps[l.step] ?? d.steps.at(-1)!, yearsLeft }];
+        }),
       },
     };
   }

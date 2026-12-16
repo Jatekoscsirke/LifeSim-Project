@@ -15,7 +15,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { resolveAction } from '@hollow/engine';
+import { findOption, resolveAction, sceneSetup } from '@hollow/engine';
 import { OUTCOME_STEPS, Rng, type GameState } from '@hollow/shared';
 import { AiAdapter, GameService, importLore, MockProvider, mockConfig, SaveStore } from '../index';
 
@@ -108,7 +108,7 @@ for (let life = 0; life < LIVES; life++) {
     }
     const card = s.character.yearCard;
     if (card) {
-      const topPath = content.options.find((o) => o.id === card.optionIds[0])!.paths[0]!;
+      const topPath = findOption(content, card.optionIds[0]!)!.paths[0]!;
       topSlot[topPath] = (topSlot[topPath] ?? 0) + 1;
       const r = choose.next();
       const optionId =
@@ -123,7 +123,7 @@ for (let life = 0; life < LIVES; life++) {
                 : card.optionIds[choose.int(0, card.optionIds.length - 1)]!;
       picked[optionId] = (picked[optionId] ?? 0) + 1;
       s = resolveAction(s, { id: id(), kind: 'year_pick', optionId }, lore.rules, opts).state;
-      const tpl = content.scenes.options[optionId]!.template;
+      const tpl = sceneSetup(content, optionId)!.template.id;
       while (s.character.scene && s.character.alive) {
         const sc = s.character.scene;
         const beat = sc.plan[sc.results.length]!;
@@ -140,6 +140,7 @@ for (let life = 0; life < LIVES; life++) {
               possible: true,
               traits: [],
               certain: false,
+              aims: [],
               shift: choose.int(-1, 1),
               note: '',
             },

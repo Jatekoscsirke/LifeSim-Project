@@ -17,9 +17,15 @@ import {
   type YearContent,
   type YearOptionDef,
 } from '@hollow/shared';
+import { findOption, parseLeadOption, realizeReward, sceneSize, type RewardKind } from './rewards';
 import { growPath, pathRank, realmHere, renownHere, socialIndex } from './yearcard';
 
 export function sceneSetup(content: YearContent, optionId: string) {
+  const lead = parseLeadOption(content, optionId);
+  if (lead) {
+    const template = content.scenes.templates.find((t) => t.id === lead.lead.template);
+    return template ? { template, impact: PATH_IMPACT.serious } : null;
+  }
   const m = content.scenes.options[optionId];
   const template = m ? content.scenes.templates.find((t) => t.id === m.template) : undefined;
   if (!m || !template) return null;
@@ -94,6 +100,20 @@ export function startScene(
       foe: b.fight || b.label.toLowerCase().includes('track') ? q.name : null,
     }));
   }
+  // Size (D46): how much is happening decides the number of beats. A quiet year
+  // can turn into something more. Arena bouts keep their count.
+  let size = sceneSize(content, option.id);
+  let twist = false;
+  if ((size === 'instant' || size === 'quiet') && rng.next() < content.rewards.twistChance) {
+    size = 'normal';
+    twist = true;
+  }
+  if (!sc.arena.optionIds.includes(option.id)) {
+    const [lo, hi] = content.rewards.sizes[size].beats;
+    const count = Math.max(1, Math.min(plan.length, rng.int(lo, hi)));
+    // Keep the last beats: they hold the moment that matters (the bout, the encounter).
+    plan = plan.slice(plan.length - count);
+  }
   return {
     optionId: option.id,
     templateId: template.id,
@@ -101,6 +121,9 @@ export function startScene(
     plan,
     results: [],
     setting,
+    size,
+    twist,
+    events: [],
   };
 }
 
@@ -185,7 +208,7 @@ export function beatModifiers(
   const mods: RollModifier[] = [
     { key: `attribute:${attribute}`, value: attributeBonus(c.stats[attribute] ?? 0) },
   ];
-  const option = content.options.find((o) => o.id === scene.optionId);
+  const option = findOption(content, scene.optionId);
   if (option) {
     const rank = Math.floor(pathRank(state, option.paths[0]!) * t.rankRollShare);
     if (rank) mods.push({ key: `path:${option.paths[0]!}`, value: rank });
@@ -194,6 +217,17 @@ export function beatModifiers(
   const picked = new Set(intent.traits ?? []);
   for (const tr of offered)
     if (picked.has(tr.key) && tr.value) mods.push({ key: tr.key, value: tr.value });
+  // Gear that fits (the odds table's item line): the best item that helps this attribute.
+  const gear = c.items
+    .filter((i) => i.helps === attribute)
+    .sort((a, b) => Number(b.rare) - Number(a.rare) || a.id.localeCompare(b.id))[0];
+  if (gear) mods.push({ key: `item:${gear.id}`, value: gear.rare ? 2 : 1 });
+  // Momentum (D46): the last beat's result carries into this roll.
+  const last = scene.results.at(-1);
+  if (last && last.possible && last.roll !== null) {
+    const mo = content.rewards.momentum[last.step] ?? 0;
+    if (mo) mods.push({ key: 'momentum', value: mo });
+  }
   const judgement = Math.max(-1, Math.min(1, intent.shift)) * m.judgement;
   if (judgement) mods.push({ key: 'judgement', value: judgement });
   if (m.physicalAttributes.includes(attribute)) {
@@ -344,8 +378,11 @@ export function finishScene(
 ): SceneEnd {
   const n = next.character;
   const scene = n.scene!;
-  const o = content.options.find((x) => x.id === scene.optionId)!;
+  const o = findOption(content, scene.optionId)!;
   const setup = sceneSetup(content, o.id)!;
+  const rw = content.rewards;
+  const size = scene.size ?? 'normal';
+  const mult = rw.sizes[size].reward;
   const tpl: SceneTemplate = setup.template;
   const t = content.scenes.tuning;
   const caps = tpl.caps;
@@ -376,24 +413,50 @@ export function finishScene(
   const legendary = step === 4 && !left && rng.next() < t.legendaryChance;
 
   // Attributes, capped by the rule sheet, which grows with the attribute (D36).
-  if (share > 0)
+  // Bigger scenes give more (D46), and most of it goes to what you actually used.
+  if (share > 0) {
+    const raw: Record<string, number> = {};
     for (const stat of o.gains.stats) {
       if (n.stats[stat] === undefined) continue;
-      const cur = n.stats[stat];
-      const scale = Math.max(1, Math.floor(cur / 10));
-      const raw = Math.floor(rng.int(1, 3) * scale * boost * share);
-      let cap = caps.stats + Math.floor(t.capShareOfAttribute * cur);
+      const scale = Math.max(1, Math.floor(n.stats[stat] / 10));
+      raw[stat] = Math.floor(rng.int(1, 3) * scale * boost * share * mult);
+    }
+    const used = [
+      ...new Set(
+        scene.results
+          .filter((r) => r.possible && n.stats[r.attribute] !== undefined)
+          .map((r) => r.attribute),
+      ),
+    ];
+    const total = Object.values(raw).reduce((a, b) => a + b, 0);
+    const usedShare = used.length ? rw.usedShare : 0;
+    const alloc: Record<string, number> = {};
+    for (const [stat, v] of Object.entries(raw)) alloc[stat] = Math.round(v * (1 - usedShare));
+    if (used.length) {
+      const each = Math.floor((total * usedShare) / used.length);
+      used.forEach((a, i) => {
+        const extra = i === 0 ? Math.round(total * usedShare) - each * used.length : 0;
+        alloc[a] = (alloc[a] ?? 0) + each + extra;
+      });
+    }
+    const usual = new Set(Object.keys(raw));
+    for (const stat of [...Object.keys(raw), ...used.filter((a) => !usual.has(a))]) {
+      const cur = n.stats[stat]!;
+      let cap = Math.floor((caps.stats + Math.floor(t.capShareOfAttribute * cur)) * mult);
       if (legendary) cap = Math.ceil(cap * 1.5);
-      const gain = Math.min(cap, Math.max(step >= 2 ? 1 : 0, raw));
+      const floor = step >= 2 && usual.has(stat) ? 1 : 0;
+      const gain = Math.min(cap, Math.max(floor, alloc[stat] ?? 0));
       if (gain <= 0) continue;
       n.stats[stat] = cur + gain;
       changes.push({ path: `character.stats.${stat}`, before: cur, after: n.stats[stat] });
-      parts.push(`${statName(stat)} +${gain}`);
+      parts.push(`${statName(stat)} +${gain}${usual.has(stat) ? '' : ' (you used it)'}`);
     }
+  }
 
   // Gold: costs always apply; earnings scale with the outcome and the cap grows with standing.
   const goldCap = Math.floor(
     caps.gold *
+      mult *
       (1 + Math.max(0, socialIndex(content, n.socialRank)) * t.goldPerSocialStep) *
       (1 + rank * t.goldPerRank),
   );
@@ -401,7 +464,7 @@ export function finishScene(
   if (o.gains.gold) {
     const g = Math.floor(rng.int(o.gains.gold[0], o.gains.gold[1]) * boost);
     // Costs always apply; pay only comes with at least a mixed result (a failed contract pays nothing).
-    gold += g < 0 ? g : step >= 2 ? Math.floor(g * share) : 0;
+    gold += g < 0 ? g : step >= 2 ? Math.floor(g * share * mult) : 0;
   }
   const won = scene.results.filter((r, i) => scene.plan[i]!.fight && r.step >= 3).length;
   const sc = content.scenes;
@@ -563,6 +626,58 @@ export function finishScene(
     changes.push({ path: 'character.hooks', before: null, after: role });
   }
 
+  // One real thing (D46): a normal or big scene that went at least mixed always gives
+  // something besides numbers, if nothing the player aimed at already did.
+  const ctx = { template: tpl.id, source: o.id, big: size === 'big' };
+  const got: string[] = [...scene.events];
+  if (!left && step >= 2 && (size === 'normal' || size === 'big') && scene.events.length === 0) {
+    const kind = rw.defaultReward[tpl.id] ?? 'find';
+    const line =
+      realizeReward(next, content, kind, ctx, rng, changes) ??
+      realizeReward(next, content, 'find', ctx, rng, changes);
+    if (line) got.push(line);
+  }
+  // A lead step: success moves it on, the last step pays off and closes it.
+  const lead = parseLeadOption(content, o.id);
+  if (lead) {
+    const open = n.leads.find((l) => l.id === lead.lead.id);
+    if (open) {
+      open.touched = next.meta.currentYear;
+      if (step >= 2 && !left) {
+        if (lead.step + 1 >= lead.lead.steps.length) {
+          n.leads = n.leads.filter((l) => l !== open);
+          n.leadsDone.push(lead.lead.id);
+          changes.push({
+            path: `character.leads.${lead.lead.id}`,
+            before: open.step,
+            after: 'done',
+          });
+          for (const p of lead.lead.payoff) {
+            const line = realizeReward(
+              next,
+              content,
+              p as RewardKind,
+              { ...ctx, big: true },
+              rng,
+              changes,
+            );
+            if (line) got.push(line);
+          }
+          got.push(`${lead.lead.name}: done`);
+        } else {
+          open.step = lead.step + 1;
+          changes.push({
+            path: `character.leads.${lead.lead.id}`,
+            before: lead.step,
+            after: open.step,
+          });
+          got.push(`${lead.lead.name}: next, ${lead.lead.steps[open.step]}`);
+        }
+      }
+    }
+  }
+  if (got.length) parts.push(...got);
+
   const word = OUTCOME_STEPS[step]!;
   const summary =
     `This year: ${o.name}, ${left ? 'left early, ' : ''}${word}.` +
@@ -570,4 +685,38 @@ export function finishScene(
     (parts.length ? ` ${parts.join(', ')}.` : '') +
     (bad.length ? ` ${bad.join(', ')}.` : '');
   return { step, legendary, healthLoss, wounded, summary };
+}
+
+/**
+ * Turns what a reply aimed at into rewards as the beat happens (D46). Mixed or
+ * better realizes the aim; a disaster while trying to befriend makes an enemy.
+ * At most eventsPerScene per scene. Lines go on the scene for the narrator.
+ */
+export function beatEvents(
+  next: GameState,
+  content: YearContent,
+  aims: SceneIntent['aims'],
+  step: number,
+  rng: Rng,
+  changes: AppliedChange[],
+): string[] {
+  const n = next.character;
+  const scene = n.scene;
+  if (!scene) return [];
+  const setup = sceneSetup(content, scene.optionId);
+  if (!setup) return [];
+  const ctx = { template: setup.template.id, source: scene.optionId, big: scene.size === 'big' };
+  const out: string[] = [];
+  for (const aim of [...new Set(aims ?? [])].slice(0, 2)) {
+    if (scene.events.length >= content.rewards.eventsPerScene) break;
+    const kind: RewardKind | null =
+      step >= 2 ? aim : aim === 'befriend' && step === 0 ? 'rival' : null;
+    if (!kind) continue;
+    const line = realizeReward(next, content, kind, ctx, rng, changes);
+    if (line) {
+      scene.events.push(line);
+      out.push(line);
+    }
+  }
+  return out;
 }

@@ -1229,3 +1229,27 @@ label.check {
 .suggestions[hidden] {
   display: none;
 }
+
+/* Scene package (D46): lead badge, year size, belongings. */
+.yc-lead {
+  background: #6b5a2a;
+}
+.yc-option.lead {
+  border-color: var(--gold);
+}
+.yc-size {
+  font-size: 12px;
+  font-style: italic;
+}
+.belongings {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+}
+.belongings li {
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(201, 162, 39, 0.15);
+}
+.belongings .chip {
+  margin: 0 6px;
+}

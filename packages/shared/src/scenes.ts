@@ -8,6 +8,7 @@
  * (attribute, boldness, possible) and may shift a beat's result by one step.
  */
 import { z } from 'zod';
+import { SceneSizeSchema, StoryAimSchema } from './rewards';
 
 const Key = z
   .string()
@@ -158,7 +159,10 @@ export const PathImpactSchema = z.enum(['trivial', 'light', 'normal', 'serious',
 export const SceneFileSchema = z.object({
   templates: z.array(SceneTemplateSchema).min(1),
   /** Option id -> its template and path impact (D34, D36). */
-  options: z.record(z.string(), z.object({ template: Key, impact: PathImpactSchema })),
+  options: z.record(
+    z.string(),
+    z.object({ template: Key, impact: PathImpactSchema, size: SceneSizeSchema.optional() }),
+  ),
   arena: z.object({
     optionIds: z.array(z.string()).default([]),
     tiers: z.array(ArenaTierSchema).min(1),
@@ -207,6 +211,12 @@ export const SceneStateSchema = z.object({
   results: z.array(SceneBeatResultSchema),
   /** Arena tier id or hunt quarry id, for the story. */
   setting: z.string().nullable(),
+  /** How big the scene is (D46). Older saves are normal. */
+  size: SceneSizeSchema.default('normal'),
+  /** A quiet year that turned into something more. */
+  twist: z.boolean().default(false),
+  /** Story events already turned into rewards this scene, for the narrator and the cap. */
+  events: z.array(z.string()).default([]),
 });
 export type SceneState = z.infer<typeof SceneStateSchema>;
 
@@ -235,5 +245,7 @@ export const SceneIntentSchema = z.object({
    * it happens as written, with no roll. Outcomes the player states are read as attempts.
    */
   certain: z.boolean().default(false),
+  /** What the reply aims at, from a fixed list (D46). The engine decides what it becomes. */
+  aims: z.array(StoryAimSchema).max(2).default([]),
 });
 export type SceneIntent = z.infer<typeof SceneIntentSchema>;

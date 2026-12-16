@@ -1,3 +1,4 @@
+import { findOption } from './rewards';
 /**
  * The year card (D31, D32). Pure and deterministic: the same state, content
  * and seed always build the same card and resolve the same pick.
@@ -115,7 +116,7 @@ export function pathWeights(state: GameState, content: YearContent): Record<stri
   const recentPaths = new Set<string>();
   for (const p of c.yearPicks) {
     if (p.age <= recentFrom) continue;
-    const def = content.options.find((o) => o.id === p.optionId);
+    const def = findOption(content, p.optionId);
     def?.paths.forEach((x) => recentPaths.add(x));
   }
   const memberPaths = new Set<string>();
@@ -159,9 +160,7 @@ export function scoreOptions(
   const name = nameHere(state, content);
   const pathName = (id: string) => content.file.paths.find((p) => p.id === id)?.name ?? id;
   const lastPick = c.yearPicks.at(-1);
-  const recentMain = c.yearPicks
-    .slice(-2)
-    .map((p) => content.options.find((o) => o.id === p.optionId)?.paths[0]);
+  const recentMain = c.yearPicks.slice(-2).map((p) => findOption(content, p.optionId)?.paths[0]);
   const repeats = (path: string) => recentMain.filter((x) => x === path).length;
   const scored: ScoredOption[] = [];
   // Stable order so the random draws line up the same way every time.
@@ -228,6 +227,7 @@ export function buildYearCard(
     optionIds: wild ? [...best, wild.option.id] : best,
     wildcardId: wild?.option.id ?? null,
     pickedId: null,
+    leadOptionId: null,
   };
 }
 

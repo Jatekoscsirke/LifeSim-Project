@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { SceneStateSchema, StoryHookSchema } from './scenes';
+import { CarriedItemSchema, OpenLeadSchema } from './rewards';
 import { ConditionInstanceSchema, ConditionSchema, EffectSchema } from './effects';
 import { ActionIdSchema, IdSchema } from './ids';
 import { PathProgressSchema, YearCardStateSchema, YearPickSchema } from './yearcard';
@@ -86,6 +87,16 @@ export const CharacterSchema = BeingCoreSchema.extend({
   arenaWins: z.number().int().min(0).default(0),
   /** People met and legendary turns, kept for Milestone 2.5. */
   hooks: z.array(StoryHookSchema).default([]),
+  // --- Scene package (D46). Defaults keep older saves loading. ---
+  /** What the character carries. Equipping and item effects arrive in Milestone 3. */
+  items: z.array(CarriedItemSchema).default([]),
+  /** Knowledge and discovery ids the character has. */
+  knowledge: z.array(z.string()).default([]),
+  discoveries: z.array(z.string()).default([]),
+  /** Light quests to follow up on later years' cards. */
+  leads: z.array(OpenLeadSchema).default([]),
+  /** Lead ids finished or faded, so they don't come back. */
+  leadsDone: z.array(z.string()).default([]),
 });
 export type Character = z.infer<typeof CharacterSchema>;
 
