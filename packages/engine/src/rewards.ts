@@ -293,7 +293,8 @@ export function realizeReward(
       return `learned: ${k.text}${lead ? ` Lead: ${lead}` : ''}`;
     }
     case 'gold': {
-      const g = rng.int(5, 15) * (ctx.big ? 2 : 1);
+      const gr = content.rewards.goldReward;
+      const g = rng.int(gr.min, gr.max) * (ctx.big ? gr.bigMultiplier : 1);
       const before = n.money;
       n.money = before + g;
       changes.push({ path: 'character.money', before, after: n.money });
@@ -307,7 +308,7 @@ export function realizeReward(
       changes.push({ path: 'character.hooks', before: null, after: role });
       // Someone worth seeing again becomes a lead, now and then.
       const lead =
-        kind === 'befriend' && rng.next() < 0.5
+        kind === 'befriend' && rng.next() < content.rewards.befriendLeadChance
           ? openLead(n, content, 'someone_met', year, changes)
           : null;
       return `${kind === 'rival' ? 'made an enemy' : `met a ${role}`}${lead ? `; lead: ${lead}` : ''}`;
@@ -317,9 +318,11 @@ export function realizeReward(
       const realm = realmHere(next);
       if (!realm) return null;
       const before = n.renown[realm] ?? 0;
-      n.renown[realm] = Math.min(100, before + (kind === 'renown' ? 2 : 1));
+      const rr = content.rewards.renownReward;
+      const gain = kind === 'renown' ? rr.renown : rr.impress;
+      n.renown[realm] = Math.min(rr.max, before + gain);
       changes.push({ path: `character.renown.${realm}`, before, after: n.renown[realm] });
-      return kind === 'renown' ? 'renown +2' : 'impressed people (renown +1)';
+      return kind === 'renown' ? `renown +${gain}` : `impressed people (renown +${gain})`;
     }
   }
 }

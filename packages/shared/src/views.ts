@@ -1,0 +1,107 @@
+/**
+ * What the game service hands the game window: ready-to-show views of the year,
+ * the year card, scenes and odds. One definition, used by both sides of the bridge.
+ */
+
+export interface YearStoryView {
+  year: number;
+  age: number;
+  story: string;
+  mood: 'grim' | 'uneasy' | 'quiet' | 'hopeful' | null;
+  /**
+   * provider, recorded, stored (already in the log), plain (AI unavailable), or
+   * none: after birth there is no recap of last year (playtest, Dave, D41).
+   */
+  source: 'provider' | 'recorded' | 'stored' | 'plain' | 'none';
+  note: string | null;
+}
+
+export interface YearCardOptionView {
+  id: string;
+  name: string;
+  description: string;
+  paths: string[];
+  gains: string;
+  risk: string | null;
+  risky: boolean;
+  wildcard: boolean;
+  /** Extra gain from the main path's rank, in percent. */
+  bonusPct: number;
+  reasons: string[];
+  /** A follow-up of one of the character's leads (D46). */
+  lead: boolean;
+  /** How much the year will hold: instant, quiet, normal or big (D46). */
+  size: string;
+}
+
+export interface SceneEntryView {
+  kind: 'narration' | 'reply';
+  text: string;
+  /** For replies: the beat's result word and the roll, e.g. "success" and "1d20+7 vs 12: 19". */
+  outcome: string | null;
+  roll: string | null;
+  /** For replies: what the reply was read as, e.g. "Strength, bold". */
+  check: string | null;
+  /** For replies: every modifier on the roll (D44). */
+  mods: { label: string; value: number }[];
+}
+
+export interface SceneView {
+  year: number;
+  optionId: string;
+  optionName: string;
+  templateName: string;
+  open: boolean;
+  /** Beat being played (1-based) and the number of beats. */
+  beat: number;
+  beats: number;
+  beatLabel: string | null;
+  foe: string | null;
+  entries: SceneEntryView[];
+  suggestions: string[];
+  /** Set when the AI was unavailable and plain text was used. */
+  note: string | null;
+}
+
+/** The odds card shown before a reply is rolled (D44). */
+export interface SceneOddsView {
+  text: string;
+  possible: boolean;
+  /** The narrator's one-line reading of the reply. */
+  note: string;
+  attribute: string;
+  boldness: 'cautious' | 'steady' | 'bold';
+  mods: { label: string; value: number }[];
+  bonus: number;
+  target: number;
+  /** Why the target is what it is, in words. */
+  targetWhy: string;
+  /** Percent chance of disaster, failure, mixed, success, triumph. */
+  odds: number[];
+  /** True for suggestion odds read offline, without the AI. */
+  estimate: boolean;
+  /** A deliberate, certain act: it happens with no roll. */
+  certain: boolean;
+}
+
+export interface YearCardView {
+  year: number;
+  age: number;
+  hasCard: boolean;
+  pickedId: string | null;
+  options: YearCardOptionView[];
+  profile: {
+    paths: { id: string; name: string; rank: number; weight: number }[];
+    socialRank: string;
+    memberships: { name: string; rank: string }[];
+    realmName: string | null;
+    renown: number;
+    name: 'honored' | 'infamous' | null;
+    /** Scene package (D46): what the character carries, knows, found and can follow up. */
+    /** `bonus` is what the item adds to rolls with the attribute it helps (D47). */
+    items: { name: string; about: string; helps: string | null; rare: boolean; bonus: number }[];
+    knowledge: { text: string; kind: string }[];
+    discoveries: string[];
+    leads: { name: string; next: string; yearsLeft: number }[];
+  };
+}

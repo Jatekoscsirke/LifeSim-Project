@@ -166,8 +166,8 @@ describe('year scenes: beats and rolls', () => {
       note: '',
       mods: [],
     });
-    expect(sceneStep([r(1), r(1), r(4)])).toBe(3);
-    expect(sceneStep([r(4), r(4), r(0)])).toBe(2);
+    expect(sceneStep([r(1), r(1), r(4)], 2)).toBe(3);
+    expect(sceneStep([r(4), r(4), r(0)], 2)).toBe(2);
   });
 });
 

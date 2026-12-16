@@ -30,7 +30,7 @@ export function createInitialState(input: NewLifeInput, rules: Ruleset): GameSta
       schemaVersion: SAVE_SCHEMA_VERSION,
       loreVersion: input.loreVersion,
       currentYear: input.startYear,
-      monthsLeft: 12,
+      monthsLeft: rules.monthsPerYear,
       costLimitUsd: input.costLimitUsd,
       createdAt: input.createdAt,
       endedAt: null,

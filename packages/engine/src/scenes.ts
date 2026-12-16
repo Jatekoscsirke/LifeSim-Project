@@ -236,7 +236,7 @@ export function beatModifiers(
   const gear = c.items
     .filter((i) => i.helps === attribute)
     .sort((a, b) => Number(b.rare) - Number(a.rare) || a.id.localeCompare(b.id))[0];
-  if (gear) mods.push({ key: `item:${gear.id}`, value: gear.rare ? 2 : 1 });
+  if (gear) mods.push({ key: `item:${gear.id}`, value: gearBonus(content, gear) });
   // Momentum (D46): the last beat's result carries into this roll.
   const last = scene.results.at(-1);
   if (last && last.possible && last.roll !== null) {
@@ -248,7 +248,7 @@ export function beatModifiers(
   if (m.physicalAttributes.includes(attribute)) {
     if (c.wounds && m.woundPhysical)
       mods.push({ key: 'wounds', value: c.wounds * m.woundPhysical });
-    if (c.health * 2 < c.maxHealth && m.lowHealthPhysical)
+    if (c.health < c.maxHealth * m.lowHealthBelow && m.lowHealthPhysical)
       mods.push({ key: 'low_health', value: m.lowHealthPhysical });
   }
   return { attribute, mods, bonus: mods.reduce((a, x) => a + x.value, 0) };
@@ -290,6 +290,11 @@ export function beatOdds(
   const out = [0, 0, 0, 0, 0];
   for (let r = 1; r <= 20; r++) out[stepForRoll(r, bonus, target, boldness, margins)]! += 5;
   return out;
+}
+
+/** The roll bonus an item gives when it fits the attribute (D47), from scene-rewards.yaml. */
+export function gearBonus(content: YearContent, item: { rare: boolean }): number {
+  return item.rare ? content.rewards.gearBonus.rare : content.rewards.gearBonus.normal;
 }
 
 /**
@@ -348,7 +353,7 @@ export function resolveBeat(
       bonus,
       target,
       shift,
-      step: 2,
+      step: t.certainStep,
       note: intent.note,
       mods,
     };
@@ -371,12 +376,12 @@ export function resolveBeat(
 }
 
 /** The whole scene's outcome step: the last beat counts double. */
-export function sceneStep(results: SceneBeatResult[]): number {
+export function sceneStep(results: SceneBeatResult[], lastBeatWeight: number): number {
   if (!results.length) return 1;
   let sum = 0;
   let w = 0;
   results.forEach((r, i) => {
-    const weight = i === results.length - 1 ? 2 : 1;
+    const weight = i === results.length - 1 ? lastBeatWeight : 1;
     sum += r.step * weight;
     w += weight;
   });
@@ -436,8 +441,8 @@ export function finishScene(
       summary: `This year: ${o.name}. I walk away before it begins.`,
     };
   }
-  let step = sceneStep(scene.results);
-  if (left) step = Math.min(step, 2);
+  let step = sceneStep(scene.results, t.lastBeatWeight);
+  if (left) step = Math.min(step, t.leaveCapStep);
   const share = t.gainShare[step]!;
   const legendary = step === 4 && !left && rng.next() < t.legendaryChance;
 
@@ -472,7 +477,7 @@ export function finishScene(
     for (const stat of [...Object.keys(raw), ...used.filter((a) => !usual.has(a))]) {
       const cur = n.stats[stat]!;
       let cap = Math.floor((caps.stats + Math.floor(t.capShareOfAttribute * cur)) * mult);
-      if (legendary) cap = Math.ceil(cap * 1.5);
+      if (legendary) cap = Math.ceil(cap * t.legendaryCapBoost);
       const floor = step >= 2 && usual.has(stat) ? 1 : 0;
       const gain = Math.min(cap, Math.max(floor, alloc[stat] ?? 0));
       if (gain <= 0) continue;
@@ -554,7 +559,7 @@ export function finishScene(
   if (realm) {
     const renownGain = Math.min(
       repCap(caps.renown),
-      Math.floor((o.gains.renown ?? 0) * (step >= 3 ? 1 : step === 2 ? 0.5 : 0)) + quarryRenown,
+      Math.floor((o.gains.renown ?? 0) * t.renownShare[step]!) + quarryRenown,
     );
     if (renownGain > 0) {
       const before = n.renown[realm] ?? 0;
@@ -580,8 +585,8 @@ export function finishScene(
   let healthLoss = 0;
   scene.results.forEach((r, i) => {
     if (!scene.plan[i]!.fight) return;
-    if (r.step === 0) healthLoss += Math.ceil(maxH * 0.1);
-    else if (r.step === 1) healthLoss += Math.ceil(maxH * 0.04);
+    if (r.step === 0) healthLoss += Math.ceil((maxH * t.fightHealthLossPct.disaster) / 100);
+    else if (r.step === 1) healthLoss += Math.ceil((maxH * t.fightHealthLossPct.failure) / 100);
   });
   if (o.risk && step <= 1) {
     const cut = Math.min(
@@ -641,10 +646,10 @@ export function finishScene(
   // Paths grow by the option's impact, scaled by the outcome (D34).
   o.paths.forEach((p, i) => {
     const cur = pathRank(next, p);
-    const fresh = cur < t.freshStartBelow ? 2 : 1;
-    const amount =
-      Math.round(setup.impact * t.impactShare[step]! * fresh * (i === 0 ? 1 : 0.5) * 100) / 100;
-    const r = growPath(n.paths, p, amount, n.age, content, true);
+    const fresh = cur < t.freshStartBelow ? t.freshStartGrowth : 1;
+    const share = i === 0 ? 1 : t.secondPathShare;
+    const amount = Math.round(setup.impact * t.impactShare[step]! * fresh * share * 100) / 100;
+    const r = growPath(n.paths, p, amount, n.age, content);
     changes.push({ path: `character.paths.${p}.rank`, before: r.before, after: r.after });
   });
 

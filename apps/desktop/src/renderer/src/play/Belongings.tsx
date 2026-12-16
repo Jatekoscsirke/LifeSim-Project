@@ -19,7 +19,7 @@ export function Belongings(props: { profile: YearCardView['profile'] }) {
               {i.helps && (
                 <small className="quiet">
                   {' '}
-                  +{i.rare ? 2 : 1} to {i.helps} rolls
+                  +{i.bonus} to {i.helps} rolls
                 </small>
               )}
             </li>

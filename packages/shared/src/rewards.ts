@@ -102,6 +102,22 @@ export const RewardFileSchema = z.object({
   eventsPerScene: z.number().int().min(0),
   /** Chance of a rare find instead of a normal one, in big scenes. */
   rareChance: z.number().min(0).max(1),
+  /** Roll bonus from gear that fits the attribute (D47): normal and rare. */
+  gearBonus: z.object({ normal: z.number().int(), rare: z.number().int() }),
+  /** A gold reward: between min and max, times bigMultiplier in a big scene. */
+  goldReward: z.object({
+    min: z.number().int().min(0),
+    max: z.number().int().min(0),
+    bigMultiplier: z.number().min(0),
+  }),
+  /** Chance that a friend you made becomes a lead to see them again. */
+  befriendLeadChance: z.number().min(0).max(1),
+  /** Renown from a renown reward and from impressing people, and the most renown there is. */
+  renownReward: z.object({
+    renown: z.number().int(),
+    impress: z.number().int(),
+    max: z.number().int().min(1),
+  }),
   leadRules: z.object({ maxOpen: z.number().int().min(0), fadeYears: z.number().int().min(1) }),
   /** The kind of reward a scene gives by default, by template. */
   defaultReward: z.record(z.string(), z.enum(['find', 'discover', 'learn', 'gold', 'person'])),
