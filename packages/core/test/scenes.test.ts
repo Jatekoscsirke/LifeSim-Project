@@ -169,8 +169,9 @@ describe('year scenes: the arena (D36)', () => {
     expect(pit.opponents).toContain(plan[0]!.foe);
   });
   it('gives every bout a new opponent, never the same one twice in a row (playtest, Dave)', () => {
+    // One life; each pick has its own action id, so its own random draws.
+    const { s, run } = at(18, 'enter_the_arena', 'capital');
     for (let n = 0; n < 40; n++) {
-      const { s, run } = at(18, 'enter_the_arena', 'capital');
       for (const wins of [0, 3, 10]) {
         const st = structuredClone(s);
         st.character.arenaWins = wins;
