@@ -160,5 +160,7 @@ describe('foundation: one narration at a time', () => {
     const life = t.game.createLife({ name: 'x', characterName: 'Ilse', realmId: 'realm_valdren' });
     const log = t.game.eventLog(life.meta.saveId);
     expect(log[0]!.summary).toMatch(/is born in/);
+    // Newborns start at full health (Dave, 2026-12-16).
+    expect(life.character.health).toBe(life.character.maxHealth);
   });
 });

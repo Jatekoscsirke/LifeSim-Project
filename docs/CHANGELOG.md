@@ -29,6 +29,7 @@ A full check of the code, docs and tests, cross-checked by two independent revie
 - About 20 rule numbers moved from code into the lore files with the same values: training bands (D49), rest and work rolls, repeat decay, months per year and start year (`rules.yaml`); path growth, last-beat weight, leave cap, certain step, legendary cap, renown share, fight health loss, low-health line (`year-scenes.yaml`); gear bonus, gold reward, friend lead chance, renown rewards (`scene-rewards.yaml`); recent picks (`year-card.yaml`). A 300-life balance run gives identical output.
 - Code split into smaller files: the play screen (`play/`), the title, new life and settings screens (`screens/`), the stylesheet (`styles/`), the scene rules (`engine/scenes/`), and the game service (scene flow and the year card view now have their own files). The screen's data types are defined once, in `@hollow/shared`.
 - CI runs on every pull request, checks lore Markdown and formatting, and fails a pull request that changes the game without updating `docs/CHANGELOG.md` (Dave's docs rule, D53). A pull request template lists the docs to update.
+- New lives start at full health: `startingHealth` is 100 instead of the old Milestone 1 placeholder of 80 (Dave).
 - The months shown in the top bar come from `rules.yaml`. The chosen training attribute and travel destination stay chosen when you switch views.
 
 ### Fixed

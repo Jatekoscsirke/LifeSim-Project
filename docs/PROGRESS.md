@@ -144,11 +144,11 @@ Goal: a 15–20 minute life that feels alive.
 | A certain act could learn the hint with no roll | ✅ Done | Audit B1 |
 | "You die." and some action lines are still second person | ⬜ Open | Small wording pass, with Dave's OK on the text |
 
-### Known issues (reported by Dave, not changed yet)
+### Known issues (reported by Dave)
 
 | Issue | Cause | Status |
 |---|---|---|
-| A new life starts at 80% health (Dave, 2026-12-16) | `startingHealth: 80` in `lore/rules.yaml`, a Milestone 1 placeholder never revisited; max health is 100. `createInitialState` (`packages/engine/src/state.ts`) copies it as the newborn's health. | ⬜ Waiting on Dave: set it to 100, or keep a lower start on purpose |
+| A new life starts at 80% health (Dave, 2026-12-16) | `startingHealth: 80` in `lore/rules.yaml`, a Milestone 1 placeholder never revisited; max health is 100. `createInitialState` (`packages/engine/src/state.ts`) copies it as the newborn's health. | ✅ Fixed: Dave chose 100, so newborns start at full health |
 
 ### Roadmap notes from Dave (not in the current step)
 
