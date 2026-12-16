@@ -61,7 +61,7 @@ function reply(run: ReturnType<typeof at>['run'], s: GameState, intent: Partial<
 }
 
 describe('year scenes: lore', () => {
-  it('gives every one of the 60 options a template and a path impact', () => {
+  it('gives every option a template and a path impact', () => {
     const lore = importLore(LORE_DIR);
     const sc = lore.yearContent.scenes;
     expect(sc.templates.map((t) => t.id)).toEqual([

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   beatModifiers,
   fadeLeads,
+  ineligibleReason,
   leadOptionId,
   openLead,
   realizeReward,
@@ -85,6 +86,31 @@ describe('scene package: content', () => {
     expect(sceneSize(c, 'make_a_friend')).toBe('quiet');
     expect(sceneSize(c, 'hunt_a_bounty')).toBe('big');
     expect(sceneSize(c, leadOptionId('ruined_shrine', 0))).toBe('big');
+  });
+});
+
+describe('childhood options, batch 3 (approved by Dave 2026-12-16)', () => {
+  it('gives every path exactly 6 childhood options (main path, ages 3 to 13)', () => {
+    const { lore } = setup();
+    const c: Record<string, number> = {};
+    for (const o of lore.yearContent.options)
+      if (o.ages.min <= 13 && (o.ages.max === null || o.ages.max >= 3))
+        c[o.paths[0]!] = (c[o.paths[0]!] ?? 0) + 1;
+    expect(Object.keys(c)).toHaveLength(13);
+    for (const [path, n] of Object.entries(c)) expect(n, path).toBe(6);
+  });
+  it('locks tutors to gentry and begging to commoners and below', () => {
+    const { lore } = setup();
+    const find = (id: string) => lore.yearContent.options.find((o) => o.id === id)!;
+    const t = at(8, 'private_tutor', 'home');
+    const st = structuredClone(t.s);
+    st.character.socialRank = 'commoner';
+    expect(ineligibleReason(st, lore.yearContent, find('private_tutor'))).not.toBeNull();
+    st.character.socialRank = 'gentry';
+    expect(ineligibleReason(st, lore.yearContent, find('private_tutor'))).toBeNull();
+    expect(ineligibleReason(st, lore.yearContent, find('scavenge_rubbish'))).not.toBeNull();
+    st.character.socialRank = 'outcast';
+    expect(ineligibleReason(st, lore.yearContent, find('scavenge_rubbish'))).toBeNull();
   });
 });
 
