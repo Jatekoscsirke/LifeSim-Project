@@ -81,10 +81,21 @@ export function openLead(
   const lead = content.rewards.leads.find((l) => l.id === leadId);
   if (!lead) return null;
   if (n.leads.some((l) => l.id === leadId) || n.leadsDone.includes(leadId)) return null;
-  if (n.leads.length >= content.rewards.leadRules.maxOpen) return null;
+  // Full (Dave: only 2): the oldest lead fades to make room, so new ones are never blocked.
+  let faded: string | null = null;
+  if (n.leads.length >= content.rewards.leadRules.maxOpen) {
+    const oldest = [...n.leads].sort(
+      (a, b) => a.touched - b.touched || a.id.localeCompare(b.id),
+    )[0];
+    if (!oldest) return null;
+    n.leads = n.leads.filter((l) => l !== oldest);
+    n.leadsDone.push(oldest.id);
+    changes.push({ path: `character.leads.${oldest.id}`, before: oldest.step, after: null });
+    faded = content.rewards.leads.find((x) => x.id === oldest.id)?.name ?? oldest.id;
+  }
   n.leads.push({ id: leadId, step: 0, opened: year, touched: year });
   changes.push({ path: `character.leads.${leadId}`, before: null, after: 0 });
-  return lead.name;
+  return faded ? `${lead.name} (${faded} faded)` : lead.name;
 }
 
 /** Leads left untouched for fadeYears fade away. Returns the names that faded. */

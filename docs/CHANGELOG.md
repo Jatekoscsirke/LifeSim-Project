@@ -22,6 +22,7 @@ Section types used in each release:
 ## [Unreleased] — Milestone 2b: The year (finishing pass for the year card)
 
 ### Added
+- Rewards fit the scene (D48): knowledge and discoveries come only from scenes they belong to, and a lead's scenes teach about that lead. At most 2 leads are open; a new one makes the oldest fade.
 - Scene sizes (D46): instant years play themselves in a few lines with no reply; quiet years are one moment; normal years 2-3; big years 3-5. The year card says which. A quiet year can turn into a real scene with a twist.
 - Rewards that follow what you did (D46): most stat gains go to the attributes you actually used, a good normal or big scene always gives one real thing, and what your replies reach for (making a friend, looking for something, exploring, asking, showing off) can turn into a person, a find, a discovery, knowledge or renown.
 - Leads (D46): light quests opened by finds, discoveries and knowledge, offered as a Follow-up on later year cards. Each step is a big scene; the last one pays off. Untouched leads fade after 5 years.

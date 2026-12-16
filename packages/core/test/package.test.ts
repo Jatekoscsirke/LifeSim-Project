@@ -278,12 +278,16 @@ describe('scene package: leads and knowledge', () => {
     expect(fadeLeads(n, t.lore.yearContent, 105, [])).toEqual(['The ruined shrine']);
     expect(openLead(n, t.lore.yearContent, 'ruined_shrine', 106, [])).toBeNull();
   });
-  it('keeps at most three leads open', () => {
+  it('keeps only 2 leads open: a new one makes the oldest fade (Dave)', () => {
     const t = at(20, 'drill_with_the_watch');
     const n = structuredClone(t.s.character);
-    for (const id of ['ruined_shrine', 'falls_path', 'humming_stone', 'sealed_door'])
-      openLead(n, t.lore.yearContent, id, 1, []);
-    expect(n.leads).toHaveLength(3);
+    openLead(n, t.lore.yearContent, 'ruined_shrine', 1, []);
+    openLead(n, t.lore.yearContent, 'falls_path', 2, []);
+    expect(openLead(n, t.lore.yearContent, 'humming_stone', 3, [])).toBe(
+      'The humming stone (The ruined shrine faded)',
+    );
+    expect(n.leads.map((l) => l.id)).toEqual(['falls_path', 'humming_stone']);
+    expect(n.leadsDone).toContain('ruined_shrine');
   });
 });
 
