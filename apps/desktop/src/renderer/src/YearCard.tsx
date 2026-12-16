@@ -141,10 +141,10 @@ const REWARD_ICONS = [
   {
     key: 'knowledge',
     icon: 'scroll',
-    text: 'Knowledge: something may come up worth asking about.',
+    text: 'Knowledge: when a name or rumour comes up in the scene, ask about it.',
   },
-  { key: 'lead', icon: 'compass', text: 'A lead: you might find something worth following.' },
-  { key: 'item', icon: 'bag', text: 'An item: there may be something useful to find.' },
+  { key: 'lead', icon: 'compass', text: 'A lead: explore, or slip off to look somewhere hidden.' },
+  { key: 'item', icon: 'bag', text: 'An item: search or look around for something useful.' },
 ] as const;
 
 function RewardIcons(props: { rewards: { knowledge: boolean; lead: boolean; item: boolean } }) {

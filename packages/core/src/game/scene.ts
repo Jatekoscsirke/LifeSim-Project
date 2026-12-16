@@ -206,7 +206,7 @@ export function buildIntentPrompt(
       ? `traits: the keys from this list that this reply genuinely draws on (usually none or one; never all): ${traits.map((t) => `${t.key} = ${traitLabel(t.key, lore)}`).join('; ')}.`
       : 'traits: return an empty list.',
     'certain: true only for a deliberate act fully in the character\'s control that nothing resists (letting go of a branch, jumping down, sitting down, giving up, surrendering). It then happens as written with no roll. Players declare actions, not outcomes: when a reply states an outcome ("I win", "I climb it easily", "I fall and hurt myself"), read it as an attempt at that aim with certain false, unless the act itself is the deliberate, certain kind. Never certain when someone or something resists.',
-    `aims: what the reply is reaching for in the story, from this list only, at most two and usually none: ${STORY_AIMS.join(', ')} (befriend = wins someone over; find = looks for or takes something useful; discover = explores for a hidden place; learn = asks, reads or listens for knowledge; impress = shows off to be noticed). The game decides what they actually get.`,
+    `aims: what the reply is reaching for in the story, from this list only, at most two: ${STORY_AIMS.join(', ')} (befriend = wins someone over; find = looks for, picks up or takes something useful; discover = explores or goes somewhere to find a hidden place; learn = asks, reads or listens for knowledge; impress = shows off to be noticed). Set an aim whenever the reply plausibly reaches for it, even indirectly: looking around a room or checking a body is find, following a path or slipping off to look is discover, asking anyone a question is learn. Leave it empty only when the reply reaches for none of these. The game decides what they actually get.`,
     hintText(state, scene, lore)
       ? `pursuesHint: true only when this reply asks about, looks into or follows up this topic that came up in the scene: "${hintText(state, scene, lore)}". Otherwise false. Do not count a question about something else.`
       : 'pursuesHint: false.',
@@ -233,6 +233,8 @@ export function buildBeatPrompt(
     hint?: string | null;
     /** What the scene is for: the option or lead step, so every beat works toward it. */
     goal?: string | null;
+    /** Rewards still possible here (D56): one suggestion goes after one of them (D58). */
+    rewards?: { knowledge: boolean; lead: boolean; item: boolean } | null;
   } = {},
 ): string {
   const c = state.character;
@@ -288,7 +290,18 @@ export function buildBeatPrompt(
       ? `The player tried something impossible here: "${impossible.slice(0, 200)}". No roll was made and nothing changes. In-world, show briefly why it cannot happen (such a thing does not exist here or is beyond them), then return to the same moment and stop on that same moment.`
       : '',
     extra.hint && !done
-      ? `A topic you may let come up naturally in this scene, as a remark, a rumour or a name dropped in passing, without explaining it or giving more than a hint: "${extra.hint}". The character learns more only if they go after it.`
+      ? `A topic for this scene: "${extra.hint}". Unless it has already come up in the story so far, bring it up in this moment, naturally, as a remark, a rumour or a name dropped in passing, clearly enough that the player could ask about it, without explaining it or giving more than a hint. The character learns more only if they go after it.`
+      : '',
+    !done &&
+    extra.rewards &&
+    (extra.rewards.item || extra.rewards.lead || (extra.rewards.knowledge && extra.hint))
+      ? `One of the suggested replies, still a concrete action in this moment, goes after one of these: ${[
+          extra.rewards.item ? 'searching or looking around for something useful' : '',
+          extra.rewards.lead ? 'exploring or slipping off to look somewhere hidden' : '',
+          extra.rewards.knowledge && extra.hint ? 'asking about the topic that came up' : '',
+        ]
+          .filter(Boolean)
+          .join('; ')}.`
       : '',
     extra.knowledge?.length
       ? `The character knows: ${extra.knowledge.map((k) => k.slice(0, 160)).join(' | ')}. Use it only when it fits.`

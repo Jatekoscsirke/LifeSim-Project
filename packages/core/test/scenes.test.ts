@@ -536,6 +536,50 @@ describe('scene replies move the story forward (playtest, Dave)', () => {
   });
 });
 
+describe('icon rewards are reachable (D58, playtest, Dave)', () => {
+  function setupScene() {
+    const { s, run, lore } = at(20, 'drill_with_the_watch');
+    const st = run(s, { id: uid(), kind: 'year_pick', optionId: 'drill_with_the_watch' }).state;
+    const scene = st.character.scene!;
+    const tpl = lore.yearContent.scenes.templates.find((x) => x.id === scene.templateId)!;
+    return { st, scene, tpl, lore };
+  }
+  it('no longer tells the reply reader that aims are usually none', () => {
+    const { st, scene, lore } = setupScene();
+    const p = buildIntentPrompt(st, scene, 'Drill', lore, 'I look around the yard.');
+    expect(p).not.toMatch(/at most two and usually none/);
+    expect(p).toMatch(/Set an aim whenever the reply plausibly reaches for it/);
+  });
+  it('has one suggested reply go after a reward the card showed', () => {
+    const { st, scene, tpl } = setupScene();
+    const rewards = { knowledge: true, lead: true, item: true };
+    const p = buildBeatPrompt(st, scene, 'Drill', tpl, [], '', false, [], null, {
+      rewards,
+      hint: 'The old smith takes one apprentice a year.',
+    });
+    expect(p).toMatch(/One of the suggested replies.*goes after one of these/);
+    expect(p).toMatch(/searching or looking around/);
+    expect(p).toMatch(/exploring or slipping off/);
+    expect(p).toMatch(/asking about the topic that came up/);
+    const none = buildBeatPrompt(st, scene, 'Drill', tpl, [], '', false, [], null, {
+      rewards: { knowledge: false, lead: false, item: false },
+    });
+    expect(none).not.toMatch(/One of the suggested replies/);
+    const over = buildBeatPrompt(st, scene, 'Drill', tpl, [], '', true, [], null, { rewards });
+    expect(over).not.toMatch(/One of the suggested replies/);
+  });
+  it('brings the knowledge topic up early instead of maybe', () => {
+    const { st, scene, tpl } = setupScene();
+    const p = buildBeatPrompt(st, scene, 'Drill', tpl, [], '', false, [], null, {
+      hint: 'The old smith takes one apprentice a year.',
+    });
+    expect(p).toMatch(
+      /Unless it has already come up in the story so far, bring it up in this moment/,
+    );
+    expect(p).not.toMatch(/A topic you may let come up/);
+  });
+});
+
 describe("the narrator's voice (playtest, Dave)", () => {
   it('is read from lore/narrator.txt and sent with every call', async () => {
     const { buildFixedPrefix } = await import('../src');

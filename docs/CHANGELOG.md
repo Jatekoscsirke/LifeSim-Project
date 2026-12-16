@@ -19,6 +19,20 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2b: icon rewards are reachable (D58)
+
+Dave's playtest: picking options with icons never gave anything. A simulation of 138 such scenes found a plain reply got a reward 5% of the time.
+
+### Changed
+- The reply reader no longer treats story aims as "usually none": a reply counts as searching, exploring or asking whenever it plausibly does.
+- When a scene can still give a reward, one of the three suggested replies goes after it (search, explore, or ask about the topic that came up).
+- The knowledge topic always comes up early in the scene instead of "maybe".
+- Icon hover text says how to get each reward.
+- Prompt version m2.5.
+
+### Tests
+- Prompt tests for the aims rule, the reward-reaching suggestion, and the early topic.
+
 ## [Unreleased] — Milestone 2b: realm childhoods and reward icons (D55, D56)
 
 ### Added
