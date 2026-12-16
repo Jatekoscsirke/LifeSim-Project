@@ -34,6 +34,8 @@ export interface YearCardOptionView {
   size: string;
   /** Rewards the scene can still give if played well (D56): never a promise. */
   rewards: { knowledge: boolean; lead: boolean; item: boolean };
+  /** The option's card score (debug reveal mode, D63). The random part varies, so it is a guide. */
+  score: number | null;
 }
 
 export interface SceneEntryView {
@@ -106,4 +108,31 @@ export interface YearCardView {
     discoveries: string[];
     leads: { name: string; next: string; yearsLeft: number }[];
   };
+}
+
+/** Everything the debug panel shows and can pick from (D63). Playtest builds only. */
+export interface DebugInfoView {
+  age: number;
+  health: number;
+  maxHealth: number;
+  money: number;
+  monthsLeft: number;
+  monthsPerYear: number;
+  alive: boolean;
+  stats: { key: string; name: string; value: number }[];
+  /** Every path with the character's rank and the card weight now. */
+  paths: { id: string; name: string; rank: number; weight: number }[];
+  socialRank: string;
+  socialRanks: { id: string; name: string }[];
+  memberships: { id: string; name: string; rank: number | null }[];
+  realmName: string | null;
+  renown: number;
+  repute: number;
+  locationId: string | null;
+  places: { id: string; name: string; realm: string }[];
+  flags: string[];
+  conditions: { id: string; name: string; kind: string; remainingYears: number | null }[];
+  /** Every year option, with why it couldn't be on the card now (null = it could). */
+  options: { id: string; name: string; ages: string; paths: string[]; blocked: string | null }[];
+  debugUsed: boolean;
 }

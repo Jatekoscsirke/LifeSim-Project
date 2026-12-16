@@ -215,6 +215,8 @@ export const SaveMetaSchema = z.object({
   costLimitUsd: z.number().min(0),
   createdAt: z.string(),
   endedAt: z.string().nullable(),
+  /** True once the debug panel changed this life (D63). */
+  debugUsed: z.boolean().default(false),
 });
 export type SaveMeta = z.infer<typeof SaveMetaSchema>;
 

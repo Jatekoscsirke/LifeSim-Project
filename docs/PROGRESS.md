@@ -3,7 +3,7 @@
 The one planning document (D62): status of every milestone, the full plan (merged from the roadmap doc), roadmap notes and what waits on the owner. Source: handover v0.2, "Milestones and acceptance checks". Build in order. A milestone does not start until the owner has played the previous one and approved it.
 
 **Last updated:** 2026-12-16
-**Current milestone:** 2 — Life loop (2a approved 2026-12-15; 2b in progress, PRs 3–10 merged; Milestone 1 approved 2026-12-14).
+**Current milestone:** 2 — Life loop (2a approved 2026-12-15; 2b in progress, PRs 3–11 merged, debug panel in review; Milestone 1 approved 2026-12-14).
 
 ### Status key
 
@@ -95,8 +95,8 @@ The biggest risks are the AI quietly becoming the database, M2 latency, and buil
 | Secrets leak into narration | Locked lore reaching player-facing prompts can't be undone in a save | Knowledge layers as separate tables from M2; the context builder filters by layer; leak tests in CI from M2 onward, not M5 | M2 |
 | Player text acts as instructions | Custom actions could try to steer the AI or extract secrets | Free text goes through intent parsing into a structured action; it is quoted as in-world speech, never placed in instruction position; secrets are never in the prompt to begin with | M2 |
 | Mock provider too dull to playtest with | If the mock produces flat content, M2 can be built but not judged | A seeded, template-based mock that returns varied, schema-valid years. The M2 playtest itself uses a real model with a small budget | M1 |
-| Provider refuses or softens dark content | Blood magic, violence and death are core to the tone | A short model bake-off at the end of M2 using the pig-blood scenario, across 3–4 models, before locking model choices | M2 |
-| Save and lore schemas change over 9 milestones | Old saves stop loading | Versioned schemas, SQL migrations from day one, lore version stamped on each save, a test that loads a save from every previous milestone | M1 |
+| Provider refuses or softens dark content | Blood magic, violence and death are core to the tone | A short model bake-off at the end of M2 using the pig-blood scenario, across 3–4 models, before locking model choices. **Now (2026-12-16):** Dave has played on the ChatGPT API and the tone held up; speed and cost per life are still to be measured at the end of M2 | M2 |
+| Save and lore schemas change over 9 milestones | Old saves stop loading | Versioned schemas, SQL migrations from day one, lore version stamped on each save, a test that loads a save from every previous milestone. **Now (2026-12-16):** parked by Dave while we only test; see "Save fix (parked)" in Dave's roadmap notes | M1 |
 | M2 scope is very large | Too much to test at once; hard to find what broke | Six internal steps, each with its own tests, behind one playtest gate | M2 |
 | Lore isn't written yet | Retrieval, pacing and tone can't be tuned against placeholder text | Clearly marked placeholder lore pack so building isn't blocked; real starting-region lore needed before the M2 playtest | M2 |
 | API keys exposed in a desktop app | With no separate server, keys live on the player's own machine; a careless setup puts them in the UI process or a plain file | Keys only in the main process, encrypted with Windows DPAPI via safeStorage, never sent over IPC to the window; window sandboxed with context isolation | M1 |
@@ -302,7 +302,8 @@ Goal: a 15–20 minute life that feels alive.
 | Minimal world scheduler and yearly chronicle | ⬜ | | |
 | Personal ambitions (steps ticked only by saved facts) | ⬜ | | |
 | Save and load | 🟩 | store.test, e2e | Every action saves at once; the title screen lists saved lives to continue |
-| Death and epitaph | 🟨 | actions.test | A character dies at 0 health and can't act; the epitaph is not built |
+| Death and epitaph | 🟨 | actions.test, debug.test | A character dies at 0 health and can't act; the epitaph is not built. The debug panel's Kill button tests it (D63) |
+| Debug panel for playtesting (F9) | 🟩 | debug.test, e2e | D63: set age (quiet years), health, gold, months, attributes, path ranks, standing, place, flags, conditions; kill; play any option now; reveal mode. Playtest builds only; marks the life "debug used" |
 | One starting region from the lore | ⬜ | | Owner lore needed |
 | Chat-style story feed UI with top bar, category buttons, Age up, option buttons | 🟩 | e2e | Dave's mockup layout (2b step 1, merged in PR 3) |
 
@@ -388,6 +389,8 @@ Dave, playtest 2026-12-16: suggested replies circled the problem instead of movi
 | Academy or school system | Later milestone (not built) | Dave, 2026-12-16: idea only, no design yet. |
 | Military system | Later milestone (not built) | Dave, 2026-12-16: idea only, no design yet. |
 | Kingdom management with buildings | Later milestone (not built) | Dave, 2026-12-16: a system for managing a kingdom and its buildings. Idea only, no design yet. |
+| Save fix (parked) | Before outside players or long test lives | Dave, 2026-12-16: saves may break after updates while we only test. The plan for later: stamp each action with a fingerprint of the rules it was played under, checkpoint the state when the rules change so "Check save integrity" replays only from the last checkpoint (today it reports FAILED for any life older than a rule change, though the life itself is fine), a chain of save-format upgrades run on load, and a library of saves from older builds that CI opens every run. |
+| Debug panel: traits | When traits exist in the game | The debug panel (D63) has no trait section because no traits exist yet. Add one with the system that adds traits. |
 
 ### Roadmap notes from the audit (D54)
 
@@ -539,3 +542,6 @@ From the handover. Each check gets a test once the milestone that introduces it 
 | Generated NPC tables: trait kind, NPCs per region, promotion to key NPC (O11) | Milestone 2 | Decided (D17); table contents from owner |
 | Real stats and schools of magic (O12) | Milestone 2 | Stats decided (D22–D24) |
 | Final title, world map, regions | Before release | Open |
+| Reminder (Dave, 2026-12-16): lore for the big institutions and buildings (universities, academies, fighting schools, guild halls, temples and the like) | When the academy, military and kingdom-management systems are planned | Open. Remind Dave before that planning starts |
+| Reminder (Dave, 2026-12-16): key locations and key NPCs (capitals, starting region, 5–10 key NPCs per region) | Milestone 2 (locations), Milestone 2.5a (key NPCs) | Open. Remind Dave before those steps start |
+| Reminder (Dave, 2026-12-16): magic lore pass. Schools of magic, approve the Weapon Skills draft, what transcended techniques look like, rank names, and the open magic and weapon items in lore/game-rules.md | Milestone 3 (Skills); ranks and transcendence in Milestone 7 | Open. Remind Dave at the start of Milestone 3 planning |

@@ -3,6 +3,7 @@
  * The same state, action and seed always produce the same outcome.
  */
 import {
+  DEBUG_KINDS,
   OUTCOME_STEPS,
   Rng,
   type ActionOutcome,
@@ -11,7 +12,9 @@ import {
   type GameState,
   type Ruleset,
   type YearContent,
+  type YearOptionDef,
 } from '@hollow/shared';
+import { applyDebugSet } from './debug';
 import { applyEffects, passiveModifier } from './effects';
 import { beatEvents, finishScene, fitIntent, resolveBeat, startScene } from './scenes';
 import { fadeLeads, findOption, leadForCard } from './rewards';
@@ -83,6 +86,133 @@ export function diminishingFactor(repeats: number, rules: Ruleset): number {
   return Math.pow(rules.activities.repeatFactor, repeats);
 }
 
+/**
+ * Turns the calendar one year: age and year up, months refilled, timed conditions
+ * count down, paths and leads fade, and the new year card is built. Used by Age Up
+ * and by the debug panel's quiet years (D63). Returns the summary.
+ */
+export function startNewYear(
+  next: GameState,
+  content: YearContent | undefined,
+  rules: Ruleset,
+  rngId: string,
+  changes: AppliedChange[],
+): string {
+  let summary: string;
+  const n = next.character;
+  const beforeAge = n.age;
+  const beforeYear = next.meta.currentYear;
+  n.age += 1;
+  next.meta.currentYear += 1;
+  next.meta.monthsLeft = rules.monthsPerYear;
+  next.activityCounts = {};
+  changes.push({ path: 'character.age', before: beforeAge, after: n.age });
+  changes.push({ path: 'meta.currentYear', before: beforeYear, after: next.meta.currentYear });
+  // Timed conditions count down.
+  const expired = n.conditions.filter((x) => x.remainingYears === 1).map((x) => x.id);
+  n.conditions = n.conditions
+    .filter((x) => x.remainingYears !== 1)
+    .map((x) => (x.remainingYears === null ? x : { ...x, remainingYears: x.remainingYears - 1 }));
+  for (const id of expired)
+    changes.push({ path: `character.conditions.${id}`, before: 'active', after: null });
+  summary = `Age ${n.age}. A new year begins.`;
+  if (content) {
+    for (const f of fadePaths(n.paths, n.age, content))
+      changes.push({ path: `character.paths.${f.id}.rank`, before: f.before, after: f.after });
+    const faded = fadeLeads(n, content, next.meta.currentYear, changes);
+    if (faded.length) summary += ` Faded: ${faded.join(', ')}.`;
+    const cardRng = Rng.stream(next.meta.seed, 'yearcard', rngId);
+    n.yearCard = buildYearCard(next, content, cardRng);
+    // An open lead always gets its own slot (D46).
+    const leadId = n.yearCard ? leadForCard(next, content) : null;
+    if (n.yearCard && leadId)
+      n.yearCard = {
+        ...n.yearCard,
+        optionIds: [...n.yearCard.optionIds, leadId],
+        leadOptionId: leadId,
+      };
+    changes.push({
+      path: 'character.yearCard',
+      before: null,
+      after: n.yearCard?.optionIds ?? null,
+    });
+  }
+  return summary;
+}
+
+/**
+ * Starts the scene for a picked option and marks the pick on the card. An instant
+ * year plays itself. Null when the option has no scene. Shared by the year pick
+ * and the debug panel's forced option.
+ */
+function beginPick(
+  state: GameState,
+  content: YearContent,
+  rules: Ruleset,
+  o: YearOptionDef,
+  rng: Rng,
+  changes: AppliedChange[],
+  rolls: ActionOutcome['rolls'],
+): { state: GameState; summary: string; result: ActionOutcome['result'] } | null {
+  const card = state.character.yearCard!;
+  let next: GameState;
+  let summary: string;
+  let result: ActionOutcome['result'] = 'success';
+  const apply = (effects: Parameters<typeof applyEffects>[1]) => {
+    const r = applyEffects(next, effects, rules);
+    next = r.state;
+    changes.push(...r.changes);
+  };
+  const scene = startScene(state, content, o, rng);
+  if (!scene) return null;
+  next = structuredClone(state);
+  const n = next.character;
+  n.yearCard = { ...card, pickedId: o.id };
+  n.yearPicks.push({ age: n.age, optionId: o.id });
+  n.scene = scene;
+  changes.push({ path: 'character.yearCard.pickedId', before: null, after: o.id });
+  changes.push({ path: 'character.scene', before: null, after: o.id });
+  const foe = scene.plan.find((p) => p.foe)?.foe;
+  summary = `This year: ${o.name}. ${scene.plan[0]!.label}${foe ? ` (${foe})` : ''}.`;
+  // An instant year plays itself (D46): one steady try with the best-suited attribute.
+  if (scene.size === 'instant') {
+    const beat = scene.plan[0]!;
+    const best = [...beat.attributes].sort(
+      (a, b) => (n.stats[b] ?? 0) - (n.stats[a] ?? 0) || a.localeCompare(b),
+    )[0]!;
+    const r = resolveBeat(
+      next,
+      content,
+      rules,
+      scene,
+      '',
+      {
+        attribute: best,
+        boldness: 'steady',
+        possible: true,
+        shift: 0,
+        note: '',
+        traits: [],
+        certain: false,
+        aims: [],
+        pursuesHint: false,
+      },
+      rng,
+    );
+    rolls.push({
+      label: `${beat.label} (${r.attribute})`,
+      expression: `1d20+${r.bonus} vs ${r.target}`,
+      total: (r.roll ?? 0) + r.bonus,
+    });
+    n.scene!.results.push(r);
+    const end = finishScene(next, content, rules, rng, changes, false);
+    if (end.healthLoss > 0) apply([{ type: 'health_change', amount: -end.healthLoss }]);
+    summary = end.summary;
+    result = end.step >= 3 ? 'success' : end.step === 2 ? 'partial' : 'failure';
+  }
+  return { state: next, summary, result };
+}
+
 export function resolveAction(
   state: GameState,
   action: ActionRequest,
@@ -147,46 +277,7 @@ export function resolveAction(
         closed = `${end.summary} `;
         if (!next.character.alive) break;
       }
-      const n = next.character;
-      const beforeAge = n.age;
-      const beforeYear = next.meta.currentYear;
-      n.age += 1;
-      next.meta.currentYear += 1;
-      next.meta.monthsLeft = rules.monthsPerYear;
-      next.activityCounts = {};
-      changes.push({ path: 'character.age', before: beforeAge, after: n.age });
-      changes.push({ path: 'meta.currentYear', before: beforeYear, after: next.meta.currentYear });
-      // Timed conditions count down.
-      const expired = n.conditions.filter((x) => x.remainingYears === 1).map((x) => x.id);
-      n.conditions = n.conditions
-        .filter((x) => x.remainingYears !== 1)
-        .map((x) =>
-          x.remainingYears === null ? x : { ...x, remainingYears: x.remainingYears - 1 },
-        );
-      for (const id of expired)
-        changes.push({ path: `character.conditions.${id}`, before: 'active', after: null });
-      summary = `${closed}Age ${n.age}. A new year begins.`;
-      if (opts.content) {
-        for (const f of fadePaths(n.paths, n.age, opts.content))
-          changes.push({ path: `character.paths.${f.id}.rank`, before: f.before, after: f.after });
-        const faded = fadeLeads(n, opts.content, next.meta.currentYear, changes);
-        if (faded.length) summary += ` Faded: ${faded.join(', ')}.`;
-        const cardRng = Rng.stream(state.meta.seed, 'yearcard', action.id);
-        n.yearCard = buildYearCard(next, opts.content, cardRng);
-        // An open lead always gets its own slot (D46).
-        const leadId = n.yearCard ? leadForCard(next, opts.content) : null;
-        if (n.yearCard && leadId)
-          n.yearCard = {
-            ...n.yearCard,
-            optionIds: [...n.yearCard.optionIds, leadId],
-            leadOptionId: leadId,
-          };
-        changes.push({
-          path: 'character.yearCard',
-          before: null,
-          after: n.yearCard?.optionIds ?? null,
-        });
-      }
+      summary = closed + startNewYear(next, opts.content, rules, action.id, changes);
       break;
     }
     case 'year_pick': {
@@ -201,53 +292,9 @@ export function resolveAction(
       if (!o) return reject(state, action, 'That option no longer exists.');
       const why = ineligibleReason(state, content, o);
       if (why) return reject(state, action, `You can't do that now (${why}).`);
-      const scene = startScene(state, content, o, rng);
-      if (!scene) return reject(state, action, 'That option has no scene yet.');
-      next = structuredClone(state);
-      const n = next.character;
-      n.yearCard = { ...card, pickedId: o.id };
-      n.yearPicks.push({ age: n.age, optionId: o.id });
-      n.scene = scene;
-      changes.push({ path: 'character.yearCard.pickedId', before: null, after: o.id });
-      changes.push({ path: 'character.scene', before: null, after: o.id });
-      const foe = scene.plan.find((p) => p.foe)?.foe;
-      summary = `This year: ${o.name}. ${scene.plan[0]!.label}${foe ? ` (${foe})` : ''}.`;
-      // An instant year plays itself (D46): one steady try with the best-suited attribute.
-      if (scene.size === 'instant') {
-        const beat = scene.plan[0]!;
-        const best = [...beat.attributes].sort(
-          (a, b) => (n.stats[b] ?? 0) - (n.stats[a] ?? 0) || a.localeCompare(b),
-        )[0]!;
-        const r = resolveBeat(
-          next,
-          content,
-          rules,
-          scene,
-          '',
-          {
-            attribute: best,
-            boldness: 'steady',
-            possible: true,
-            shift: 0,
-            note: '',
-            traits: [],
-            certain: false,
-            aims: [],
-            pursuesHint: false,
-          },
-          rng,
-        );
-        rolls.push({
-          label: `${beat.label} (${r.attribute})`,
-          expression: `1d20+${r.bonus} vs ${r.target}`,
-          total: (r.roll ?? 0) + r.bonus,
-        });
-        n.scene!.results.push(r);
-        const end = finishScene(next, content, rules, rng, changes, false);
-        if (end.healthLoss > 0) apply([{ type: 'health_change', amount: -end.healthLoss }]);
-        summary = end.summary;
-        result = end.step >= 3 ? 'success' : end.step === 2 ? 'partial' : 'failure';
-      }
+      const begun = beginPick(state, content, rules, o, rng, changes, rolls);
+      if (!begun) return reject(state, action, 'That option has no scene yet.');
+      ({ state: next, summary, result } = begun);
       break;
     }
     case 'scene_reply': {
@@ -383,6 +430,51 @@ export function resolveAction(
       summary = `Applied ${action.effects.length} debug effect(s).`;
       break;
     }
+    case 'debug_set': {
+      if (!opts.allowDebug)
+        return reject(state, action, 'Debug actions are disabled in this build.');
+      const r = applyDebugSet(next, action.set, rules, opts.content, action.id, changes);
+      if (typeof r === 'string') return reject(state, action, r);
+      next = r.state;
+      summary = r.summary;
+      break;
+    }
+    case 'debug_force_option': {
+      if (!opts.allowDebug)
+        return reject(state, action, 'Debug actions are disabled in this build.');
+      const content = opts.content;
+      if (!content) return reject(state, action, 'There is no year content.');
+      const o = findOption(content, action.optionId);
+      if (!o) return reject(state, action, `There is no option "${action.optionId}".`);
+      // Any open scene is dropped unplayed, and the option goes on this year's card.
+      const base = structuredClone(state);
+      const old = base.character.yearCard;
+      base.character.scene = null;
+      base.character.yearCard = {
+        year: base.meta.currentYear,
+        optionIds: [
+          ...(old && old.year === base.meta.currentYear ? old.optionIds : []).filter(
+            (x) => x !== o.id,
+          ),
+          o.id,
+        ],
+        wildcardId: old && old.year === base.meta.currentYear ? old.wildcardId : null,
+        pickedId: null,
+        leadOptionId: old && old.year === base.meta.currentYear ? old.leadOptionId : null,
+      };
+      const begun = beginPick(base, content, rules, o, rng, changes, rolls);
+      if (!begun) return reject(state, action, 'That option has no scene yet.');
+      ({ state: next, summary, result } = begun);
+      summary = `Debug: ${summary}`;
+      break;
+    }
+  }
+
+  // Every debug change marks the life (D63).
+  if (DEBUG_KINDS.includes(action.kind) && !next.meta.debugUsed) {
+    if (next === state) next = structuredClone(next);
+    next.meta.debugUsed = true;
+    changes.push({ path: 'meta.debugUsed', before: false, after: true });
   }
 
   if (state.character.alive && !next.character.alive) summary += ' You die.';

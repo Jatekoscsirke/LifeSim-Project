@@ -135,6 +135,34 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
     };
   }, [saveId, suggestionKey]);
 
+  /** Bumped after every debug change, so the debug panel re-reads its values. */
+  const [debugVersion, setDebugVersion] = useState(0);
+
+  /** A debug panel change (D63). Lands on the new year's card or the forced scene. */
+  const debugRun = async (action: Record<string, unknown> & { kind: string }) => {
+    let ok = false;
+    await busyWhile(async () => {
+      const r = await api.perform(saveId, { id: crypto.randomUUID(), ...action });
+      if (r.outcome.result === 'rejected') return onError(`Not possible: ${r.outcome.reason}`);
+      ok = true;
+      if (action.kind === 'debug_force_option') {
+        setCardOpen(false);
+        setReply('');
+        await api.sceneOpen(saveId);
+      }
+      await refresh();
+      const set = action.set as { age?: number } | undefined;
+      if (
+        set?.age !== undefined &&
+        r.state.character.yearCard &&
+        !r.state.character.yearCard.pickedId
+      )
+        setCardOpen(true);
+    });
+    setDebugVersion((v) => v + 1);
+    return ok;
+  };
+
   const leaveScene = () =>
     busyWhile(async () => {
       await api.sceneLeave(saveId, crypto.randomUUID());
@@ -166,6 +194,8 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
     say,
     rethink,
     leaveScene,
+    debugRun,
+    debugVersion,
   };
 }
 

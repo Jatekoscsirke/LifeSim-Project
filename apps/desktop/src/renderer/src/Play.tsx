@@ -3,7 +3,7 @@
  * top bar, the chronicle with choice cards in the centre, the character panel on
  * the right, and the bottom bar with the Age Up button. The pieces live in play/.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { AppStatus, CreationInfo } from '../../shared/api';
 import { Icon } from './icons';
 import { AgeWarning } from './play/AgeWarning';
@@ -12,6 +12,7 @@ import { BottomBar, type Tab } from './play/BottomBar';
 import { CharacterPanel } from './play/CharacterPanel';
 import { CharacterView } from './play/CharacterView';
 import { Chronicle } from './play/Chronicle';
+import { DebugPanel } from './play/DebugPanel';
 import { LifeLog } from './play/LifeLog';
 import { SideNav, type View } from './play/SideNav';
 import { TopBar } from './play/TopBar';
@@ -36,6 +37,21 @@ export function Play(props: {
   const [trainKey, setTrainKey] = useState('');
   const [travelKey, setTravelKey] = useState('');
   const { state, card, busy, act } = g;
+  /** The debug panel (F9) and its reveal mode: playtest builds only (D63). */
+  const debugOn = Boolean(props.status?.debug);
+  const [debugOpen, setDebugOpen] = useState(false);
+  const [reveal, setReveal] = useState(false);
+  useEffect(() => {
+    if (!debugOn) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'F9') {
+        e.preventDefault();
+        setDebugOpen((o) => !o);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [debugOn]);
 
   if (!state) return <main className="loading quiet">Loading…</main>;
   const c = state.character;
@@ -109,8 +125,20 @@ export function Play(props: {
         <YearCard
           card={card}
           busy={busy}
+          reveal={debugOn && reveal}
           onPick={(optionId) => void act({ kind: 'year_pick', optionId })}
           onLater={() => g.setCardOpen(false)}
+        />
+      )}
+      {debugOn && debugOpen && (
+        <DebugPanel
+          saveId={saveId}
+          busy={busy}
+          reveal={reveal}
+          setReveal={setReveal}
+          run={g.debugRun}
+          version={g.debugVersion}
+          onClose={() => setDebugOpen(false)}
         />
       )}
     </div>

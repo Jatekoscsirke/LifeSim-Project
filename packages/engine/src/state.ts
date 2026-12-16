@@ -34,6 +34,7 @@ export function createInitialState(input: NewLifeInput, rules: Ruleset): GameSta
       costLimitUsd: input.costLimitUsd,
       createdAt: input.createdAt,
       endedAt: null,
+      debugUsed: false,
     },
     character: {
       id: 'char_player',

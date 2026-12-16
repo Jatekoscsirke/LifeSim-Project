@@ -140,6 +140,7 @@ export class SaveStore {
     const initial = JSON.parse(row.initial) as GameState;
     // Fill fields added after the save was made (their schema defaults), so replay matches.
     initial.character = CharacterSchema.parse(initial.character);
+    initial.meta = SaveMetaSchema.parse(initial.meta);
     return initial;
   }
 

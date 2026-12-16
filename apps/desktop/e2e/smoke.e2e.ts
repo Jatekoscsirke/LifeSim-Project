@@ -398,6 +398,25 @@ try {
   await win.click('[data-testid=yc-later]');
   if (shots) await win.screenshot({ path: join(shots, 'm2-play-16.png') });
 
+  // Debug panel (D63): F9 opens it in playtest builds; a new age skips quiet years.
+  await win.keyboard.press('F9');
+  await win.waitForSelector('[data-testid=debug-panel]');
+  check(true, 'F9 opens the debug panel');
+  await win.fill('[data-testid=dbg-age]', '18');
+  await win.click('[data-testid=dbg-set-age]');
+  await win.waitForSelector('[data-testid=age] >> text=18');
+  await win.waitForSelector('[data-testid=year-card]');
+  check(true, 'setting the age skips to 18 and opens that year card');
+  await win.click('[data-testid=dbg-reveal]');
+  await win.waitForSelector('[data-testid=yc-debug]');
+  check(true, 'reveal mode shows option ids and scores on the card');
+  await win.waitForTimeout(300);
+  if (shots) await win.screenshot({ path: join(shots, 'debug-panel.png') });
+  await win.click('[data-testid=yc-later]');
+  await win.keyboard.press('F9');
+  await win.waitForSelector('[data-testid=debug-panel]', { state: 'detached' });
+  check(true, 'F9 closes the debug panel');
+
   await win.click('text=Check save integrity');
   await win.waitForSelector('text=Replay OK');
   check(true, 'the save replays exactly from its actions');
@@ -411,7 +430,7 @@ try {
   const w2 = await again.firstWindow();
   await w2.waitForSelector('text=Life of Ilse');
   await w2.click('text=Life of Ilse');
-  await w2.waitForSelector('[data-testid=age] >> text=16');
+  await w2.waitForSelector('[data-testid=age] >> text=18');
   check(true, 'the save survives a restart');
   await again.close();
 
