@@ -14,6 +14,7 @@ import {
   listOptions,
   resolveAction,
   resolveStats,
+  scoreImportance,
   type StatChoice,
   type YearOption,
 } from '@hollow/engine';
@@ -256,7 +257,7 @@ export class GameService {
   /** The debug panel's values and lists (D63). Refused when debug is off. */
   debugInfo(saveId: string): DebugInfoView {
     if (!this.opts.allowDebugActions) throw new Error('Debug is disabled in this build.');
-    return buildDebugInfo(this.store.loadState(saveId), this.lore);
+    return buildDebugInfo(this.store.loadState(saveId), this.lore, this.store.eventLog(saveId));
   }
 
   listSaves(): SaveMeta[] {
@@ -301,6 +302,8 @@ export class GameService {
       // Rejected actions change nothing and are not stored, so the player can try again.
       return { outcome, duplicate: false, state: before };
     }
+    // How much this line matters to the life's story, from the lore's rules (never the AI).
+    const importance = scoreImportance(outcome, this.lore.rules);
     const committed = this.store.commitAction(action, state, outcome, [
       {
         // A new year is logged under the year it starts; other actions under the current year.
@@ -309,8 +312,12 @@ export class GameService {
         actionId: action.id,
         kind: action.kind === 'age_up' ? 'year' : 'action',
         summary: outcome.plainSummary,
-        importance: state.character.alive ? 2 : 10,
-        data: { kind: action.kind, result: outcome.result },
+        importance: importance.score,
+        data: {
+          kind: action.kind,
+          result: outcome.result,
+          ...(importance.why.length ? { why: importance.why } : {}),
+        },
       },
       ...(extraEvents?.(outcome) ?? []),
     ]);

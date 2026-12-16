@@ -157,7 +157,7 @@ The true answer. Never sent until the player has unlocked it.
   - lore: importer errors, and leak tests that a locked secret (a canary string) never leaves the lore store
   - year card: path weights, the 6-options-per-path balance for childhood and adulthood, social-rank and realm locks, changing direction (a mercenary turning priest)
   - scenes: odds, certain acts, rewards, hints and leads; crash and retry safety (a reply saved just before a crash is narrated on retry, never applied twice); the window cannot send scene actions straight to the engine
-- Debug panel: press **F9** while playing (playtest builds) to set the age, attributes, paths, standing, place and more, kill the character, or play any year option at once (D63). A release build (`HOLLOW_RELEASE=1 pnpm dist:win`) has no debug panel.
+- Debug panel: press **F9** while playing (playtest builds) to set the age, attributes, paths, standing, place and more, kill the character, play any year option at once (D63), or read the event log with each line's importance score (D66). A release build (`HOLLOW_RELEASE=1 pnpm dist:win`) has no debug panel.
 - `pnpm e2e`: launches the built Electron app, creates a life, plays years and scenes with the mock AI, checks replay and restarts the app. CI runs it against the packaged Windows build.
 - `apps/desktop/test`: settings recovery (a key that can't be decrypted, a damaged settings file, old setting names)
 - `pnpm balance`: 300 simulated lives; refactors must leave its output identical

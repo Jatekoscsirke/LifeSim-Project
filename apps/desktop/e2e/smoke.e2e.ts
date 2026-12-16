@@ -410,6 +410,15 @@ try {
   await win.click('[data-testid=dbg-reveal]');
   await win.waitForSelector('[data-testid=yc-debug]');
   check(true, 'reveal mode shows option ids and scores on the card');
+  // The event log section (death and epitaph step 1): every line with its importance.
+  await win.waitForSelector('[data-testid=dbg-log] li');
+  await win.selectOption('[data-testid=dbg-log-min]', '5');
+  const strong = await win.locator('[data-testid=dbg-log] li').allTextContents();
+  check(
+    strong.length > 0 && strong.every((l) => Number(l.match(/^\d+/)?.[0]) >= 5),
+    'the debug event log filters lines by importance',
+  );
+  await win.selectOption('[data-testid=dbg-log-min]', '1');
   await win.waitForTimeout(300);
   if (shots) await win.screenshot({ path: join(shots, 'debug-panel.png') });
   await win.click('[data-testid=yc-later]');

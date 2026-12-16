@@ -25,6 +25,7 @@ export function DebugPanel(props: {
   const [nums, setNums] = useState<Record<string, string>>({});
   const [flag, setFlag] = useState('');
   const [filter, setFilter] = useState('');
+  const [minImportance, setMinImportance] = useState(1);
   const [cond, setCond] = useState({ name: '', kind: 'illness', severity: '2', years: '' });
 
   const load = useCallback(async () => {
@@ -362,6 +363,45 @@ export function DebugPanel(props: {
           <small className="quiet">
             Starts that option&apos;s scene this year, ignoring its needs. Any open scene is
             dropped.
+          </small>
+        </section>
+
+        <section>
+          <h4>Event log</h4>
+          <label className="dbg-field">
+            <span>Show lines scoring at least</span>
+            <select
+              data-testid="dbg-log-min"
+              value={minImportance}
+              onChange={(e) => setMinImportance(Number(e.target.value))}
+            >
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+          <ul className="dbg-log" data-testid="dbg-log">
+            {info.events
+              .filter((e) => e.importance >= minImportance)
+              .map((e) => (
+                <li key={e.seq} data-testid={`dbg-log-${e.seq}`}>
+                  <b className="dbg-score">{e.importance}</b>
+                  <span>
+                    <small className="quiet">
+                      {e.year}, age {e.age}, {e.kind}
+                      {e.why.length > 0 && <> · {e.why.join(', ')}</>}
+                    </small>
+                    <br />
+                    {e.summary}
+                  </span>
+                </li>
+              ))}
+          </ul>
+          <small className="quiet">
+            Newest first. Scores come from the importance rules in rules.yaml; the epitaph will pick
+            a life&apos;s key moments from the highest.
           </small>
         </section>
 

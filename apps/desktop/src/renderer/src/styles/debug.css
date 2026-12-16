@@ -97,3 +97,22 @@
 .debug-mark {
   color: var(--crimson-bright);
 }
+.dbg-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.dbg-log li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--gold-faint);
+}
+.dbg-score {
+  min-width: 22px;
+  text-align: right;
+  color: var(--gold);
+}

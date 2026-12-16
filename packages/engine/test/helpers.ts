@@ -15,6 +15,25 @@ export const RULES: Ruleset = {
   ageGates: {},
   startYear: 1000,
   monthsPerYear: 12,
+  importance: {
+    default: 1,
+    base: { year_pick: 2 },
+    sceneOutcomes: { disaster: 4, triumph: 4 },
+    rules: [
+      { path: 'character.alive', score: 10, why: 'Died', when: 'any', atLeast: 0 },
+      { path: 'character.wounds', score: 6, why: 'Lasting wound', when: 'up', atLeast: 0 },
+      {
+        path: 'character.paths.*.rank',
+        score: 5,
+        why: 'Rose in a path',
+        when: 'up',
+        atLeast: 0,
+      },
+      { path: 'character.items.*', score: 4, why: 'Found an item', when: 'added', atLeast: 0 },
+      { path: 'character.health', score: 4, why: 'Badly hurt', when: 'down', atLeast: 25 },
+      { path: 'character.repute.*', score: 3, why: 'Reputation shifted', when: 'any', atLeast: 10 },
+    ],
+  },
   activities: {
     repeatFactor: 0.6,
     restRoll: '1d6+2',

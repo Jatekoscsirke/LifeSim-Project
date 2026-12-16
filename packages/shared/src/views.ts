@@ -135,4 +135,14 @@ export interface DebugInfoView {
   /** Every year option, with why it couldn't be on the card now (null = it could). */
   options: { id: string; name: string; ages: string; paths: string[]; blocked: string | null }[];
   debugUsed: boolean;
+  /** The event log, newest first: each line's importance (1-10) and why. */
+  events: {
+    seq: number;
+    year: number;
+    age: number;
+    kind: string;
+    importance: number;
+    why: string[];
+    summary: string;
+  }[];
 }

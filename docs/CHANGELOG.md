@@ -19,6 +19,19 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: death and epitaph, step 1: event log importance (D65, D66)
+
+### Added
+- **Event log importance.** Every action's log line is scored from 1 to 10 by the engine from what it changed (death, social rank, lasting wounds, orders, path ranks, finds, knowledge, conditions, heavy hits, big money changes, arena wins, renown and repute, leads, disasters and triumphs in scenes), with the reasons stored on the line. The rules and numbers live in `lore/rules.yaml` under `importance`. This is what the epitaph will pick a life's key moments from.
+- **Event log section in the debug panel (F9):** every line, newest first, with its year, age, score and reasons, and a filter for the lowest score shown.
+- Design notes for the whole death and epitaph system: `docs/design/lifespan-and-ageing.md` and `docs/design/death-and-epitaph.md` (D65).
+
+### Changed
+- Action log lines used to score 2 (10 on death); they now score by the rules above. Narration and birth lines keep their scores.
+
+### Tests
+- `importance.test` covers the scoring rules; `debug.test` checks the scores of a played life and the panel's log; the e2e smoke test checks the panel's filter.
+
 ## [Unreleased] — Milestone 2b: debug panel for playtesting (D63)
 
 ### Added

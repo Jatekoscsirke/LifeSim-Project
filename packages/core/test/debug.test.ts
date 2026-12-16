@@ -125,6 +125,25 @@ describe('debug panel actions', () => {
     expect(after.outcome.result).toBe('rejected');
   });
 
+  it('scores the event log by importance and shows it in the panel', () => {
+    const t = life();
+    const path = t.lore.yearContent.file.paths[0]!.id;
+    t.game.performPlayerAction(t.id, {
+      id: uid(),
+      kind: 'debug_set',
+      set: { paths: { [path]: 3 } },
+    });
+    t.game.performPlayerAction(t.id, { id: uid(), kind: 'debug_set', set: { monthsLeft: 4 } });
+    t.game.performPlayerAction(t.id, { id: uid(), kind: 'debug_set', set: { health: 0 } });
+    const log = t.game.debugInfo(t.id).events;
+    // Newest first: the death, the dull change, the path rank, the birth.
+    expect(log.map((e) => e.importance)).toEqual([10, 1, 5, 5]);
+    expect(log[0]!.why[0]).toBe('Died');
+    expect(log[1]!.why).toEqual([]);
+    expect(log[2]!.why).toEqual(['Rose in a path']);
+    expect(log[3]!.kind).toBe('system');
+  });
+
   it('plays any option now, ignoring its needs', () => {
     const t = life();
     // An adult option, at age 0.
