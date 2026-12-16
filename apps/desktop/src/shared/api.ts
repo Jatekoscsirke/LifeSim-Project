@@ -108,6 +108,8 @@ export interface SceneOddsView {
   /** Percent chance of disaster, failure, mixed, success, triumph. */
   odds: number[];
   estimate: boolean;
+  /** A deliberate, certain act: it happens with no roll. */
+  certain: boolean;
 }
 
 export interface SceneView {

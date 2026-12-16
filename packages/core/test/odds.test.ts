@@ -20,6 +20,7 @@ const BASE: SceneIntent = {
   shift: 0,
   note: '',
   traits: [],
+  certain: false,
 };
 
 /** A 17-year-old in a town, mid-scene, with a background and a bloodline. */

@@ -261,6 +261,23 @@ export function resolveBeat(
       mods,
     };
   }
+  // A deliberate, certain act happens as written: no roll, a middling result, and the
+  // story shows its natural consequences. A roll never turns it into its opposite.
+  if (intent.certain) {
+    return {
+      reply: text,
+      attribute,
+      boldness: intent.boldness,
+      possible: true,
+      roll: null,
+      bonus,
+      target,
+      shift,
+      step: 2,
+      note: intent.note,
+      mods,
+    };
+  }
   const roll = rng.int(1, 20);
   const step = stepForRoll(roll, bonus, target, intent.boldness, t.margins);
   return {

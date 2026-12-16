@@ -230,5 +230,10 @@ export const SceneIntentSchema = z.object({
   note: z.string().max(200),
   /** Trait keys from the list the engine offered that honestly fit the reply (D44). */
   traits: z.array(z.string().max(80)).max(8).default([]),
+  /**
+   * A deliberate act fully in the character's control (letting go, jumping down, giving up):
+   * it happens as written, with no roll. Outcomes the player states are read as attempts.
+   */
+  certain: z.boolean().default(false),
 });
 export type SceneIntent = z.infer<typeof SceneIntentSchema>;

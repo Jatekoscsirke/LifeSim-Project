@@ -142,6 +142,8 @@ export interface SceneOddsView {
   odds: number[];
   /** True for suggestion odds read offline, without the AI. */
   estimate: boolean;
+  /** A deliberate, certain act: it happens with no roll. */
+  certain: boolean;
 }
 
 export interface YearCardView {
@@ -457,7 +459,12 @@ export class GameService {
       bonus,
       target,
       targetWhy: `age ${age}${age < t.childAgeBelow ? ", a child's ease" : ''} and ${hard}`,
-      odds: intent.possible ? beatOdds(bonus, target, intent.boldness, t.margins) : [0, 0, 0, 0, 0],
+      odds: !intent.possible
+        ? [0, 0, 0, 0, 0]
+        : intent.certain
+          ? [0, 0, 100, 0, 0]
+          : beatOdds(bonus, target, intent.boldness, t.margins),
+      certain: intent.certain,
       estimate,
     };
   }
@@ -547,7 +554,9 @@ export class GameService {
         outcome: step === null ? null : OUTCOME_STEPS[step],
         roll: roll ? `${roll.expression}: ${roll.total}` : null,
         // What the reply was read as, so the player sees their words matter.
-        check: `${this.lore.rules.stats.find((x) => x.key === intent.attribute)?.name ?? intent.attribute}, ${intent.boldness}`,
+        check: intent.certain
+          ? 'certain, no roll'
+          : `${this.lore.rules.stats.find((x) => x.key === intent.attribute)?.name ?? intent.attribute}, ${intent.boldness}`,
         // Every modifier on the roll, as the odds card showed it (D44).
         mods: odds.mods,
       },
@@ -556,7 +565,9 @@ export class GameService {
       saveId,
       done.state,
       actionId,
-      done.outcome.plainSummary,
+      intent.certain
+        ? `${done.outcome.plainSummary} The player's act was deliberate and certain: it happens exactly as they wrote it, with no roll, and you show its natural consequences.`
+        : done.outcome.plainSummary,
       scene,
     );
     return this.scene(saveId, r.ok ? note : (note ?? r.detail));

@@ -70,6 +70,11 @@ export function guessIntent(text: string, allowed: string[], fallback: string): 
     shift: 0,
     note: possible ? '' : 'That is not possible here.',
     traits: [],
+    certain:
+      possible &&
+      /\b(let go|i (fall|drop|jump down|give up|sit down|lie down|surrender|yield|walk away)|on purpose)\b/.test(
+        t,
+      ),
   };
 }
 
@@ -166,10 +171,11 @@ export function buildIntentPrompt(
     `Pick the attribute from this beat's list when it fits: ${beat.attributes.join(', ')}. Otherwise one of: ${rules.stats.map((s) => s.key).join(', ')}.`,
     'boldness: cautious (plays it safe), steady, or bold (big risk, big swing).',
     'possible: false when the reply is impossible in this world or moment: anything that does not exist in a dark fantasy world (phones, cameras, guns, rocket launchers, cars, the internet), flying, leaving the world, destroying a whole city or world, killing a whole crowd, or powers and items the character lacks. Tired, rude or silly but doable replies are possible.',
-    'shift (the judgement): +1 for a clever, fitting, well-roleplayed plan that uses the situation; -1 for a careless or self-defeating one; otherwise 0. Never shift because of how strong the character is.',
+    'shift (the judgement): +1 for a clever, fitting, well-roleplayed plan that uses the situation; -1 for a careless or self-defeating one; otherwise 0. Never shift because of how strong the character is. Judge the plan toward the own aim of the character, even when that aim is to lose or fail on purpose.',
     traits.length
       ? `traits: the keys from this list that this reply genuinely draws on (usually none or one; never all): ${traits.map((t) => `${t.key} = ${traitLabel(t.key, lore)}`).join('; ')}.`
       : 'traits: return an empty list.',
+    'certain: true only for a deliberate act fully in the character\'s control that nothing resists (letting go of a branch, jumping down, sitting down, giving up, surrendering). It then happens as written with no roll. Players declare actions, not outcomes: when a reply states an outcome ("I win", "I climb it easily", "I fall and hurt myself"), read it as an attempt at that aim with certain false, unless the act itself is the deliberate, certain kind. Never certain when someone or something resists.',
     'note: one short line explaining the judgement, in plain words for the player.',
     ...characterSheet(state, lore),
     `Scene: ${optionName}. Beat ${scene.results.length + 1} of ${scene.plan.length}: ${beat.label}${beat.foe ? `, against ${beat.foe}` : ''}.`,
@@ -202,6 +208,8 @@ export function buildBeatPrompt(
       ? 'The scene is over: narrate how it ended, following the outcome facts exactly. Return no suggestions.'
       : `First play out the result of the player's last reply, reacting to their exact words, with what the people there say and do. Then set up the next beat in the place and end on the scene itself, never with a question like "What do you do?". Return 2-3 short suggested replies (under 12 words each, different approaches).`,
     'Use only the outcome facts for results. Do not invent gains, gold amounts, wounds or deaths. You may describe the people and place.',
+    'Players declare actions, not outcomes. A rolled outcome measures how well what they attempted went, and never turns into the opposite of what they declared doing: a disaster while trying to fall on purpose is a fall that goes worse than meant, not a clean climb.',
+    "The outcome measures how well the character's own aim went. If they meant to lose, fail or be caught (for example throwing a fight), a good outcome means the ruse worked; a failure or disaster means it backfired, at a cost. A bad outcome is never a hidden success.",
     'Give the people in the scene a first name and a voice the first time they appear (a short line of dialogue), and keep the same names afterwards.',
     'Continue the story so far without repeating it: never reuse its sentences, and do not open with the place or realm name.',
     "The player already sees the year, age, health, gold, attributes, place and last year's results on screen. Never restate them; write only what is new: what happens now and how it feels.",

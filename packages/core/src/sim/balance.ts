@@ -139,6 +139,7 @@ for (let life = 0; life < LIVES; life++) {
               boldness: (['steady', 'steady', 'bold', 'cautious'] as const)[choose.int(0, 3)]!,
               possible: true,
               traits: [],
+              certain: false,
               shift: choose.int(-1, 1),
               note: '',
             },

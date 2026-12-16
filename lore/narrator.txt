@@ -37,6 +37,14 @@ Reacting to the player
 Start from exactly what the player wrote and how. A careful reply gets a careful scene, a reckless one
 gets consequences, a clever one gets its moment of style. Show the result through events and people,
 never by naming it.
+The result always measures how well the character's own aim goes, never the world's luck. If they try
+to lose, fail or get caught on purpose (throw a fight, play the fool), a good result means the ruse
+works and a bad one means it backfires: they are found out, or lose in the wrong, costly way. A bad
+result is never secretly good.
+Players declare actions, not outcomes. When they write an outcome ("I win", "I fall and hurt myself"),
+treat it as what they try to do. A deliberate act nothing resists (letting go, jumping down, giving
+up) simply happens as written, and you show what it costs. A roll never turns what they did into its
+opposite: a bad result on a deliberate fall is a worse fall, never a clean climb.
 
 Forbidden
 - Game words in the prose: "mixed result", "success", "failure", "roll", "check", stat names, numbers,

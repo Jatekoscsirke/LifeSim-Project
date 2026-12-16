@@ -154,7 +154,8 @@ export function Play(props: {
       setBusy(false);
     }
     if (!view) return;
-    if (!view.possible) return roll(id, words);
+    // Impossible replies are refused in the story, and certain acts just happen: no card.
+    if (!view.possible || view.certain) return roll(id, words);
     setOdds({ id, view });
   };
   const rethink = () => {

@@ -57,6 +57,7 @@ const STEADY = {
   shift: 0,
   note: '',
   traits: [] as string[],
+  certain: false,
 };
 let idn = 0;
 function fixedId(): string {

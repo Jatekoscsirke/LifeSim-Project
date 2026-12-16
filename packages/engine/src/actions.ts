@@ -210,7 +210,12 @@ export function resolveAction(
       const r = resolveBeat(state, content, rules, scene, action.text, action.intent, rng);
       rolls.push({
         label: `${scene.plan[scene.results.length]!.label} (${r.attribute})`,
-        expression: r.roll === null ? 'impossible' : `1d20+${r.bonus} vs ${r.target}`,
+        expression:
+          r.roll !== null
+            ? `1d20+${r.bonus} vs ${r.target}`
+            : r.possible
+              ? 'certain'
+              : 'impossible',
         total: r.roll === null ? 0 : r.roll + r.bonus,
       });
       n.scene!.results.push(r);

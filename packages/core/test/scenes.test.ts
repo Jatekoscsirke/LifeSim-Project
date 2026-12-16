@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { arenaTier, resolveAction, sceneStep } from '@hollow/engine';
 import { type ActionRequest, type GameState, type SceneIntent } from '@hollow/shared';
 import {
+  buildBeatPrompt,
+  buildIntentPrompt,
   buildYearPrompt,
   guessIntent,
   importLore,
@@ -18,6 +20,7 @@ const STEADY: Omit<SceneIntent, 'attribute'> = {
   shift: 0,
   traits: [],
   note: '',
+  certain: false,
 };
 
 /** A fresh life shaped to an age and place, with one option on its card. */
@@ -374,6 +377,61 @@ describe('a failed scene pays little (playtest, Dave)', () => {
     const share = t.lore.yearContent.scenes.tuning.gainShare;
     expect(share[1]).toBeLessThanOrEqual(0.2);
     expect(st).toBeDefined();
+  });
+  it('lets a deliberate, certain act happen as written, with no roll (Dave)', () => {
+    const { s, run } = at(20, 'drill_with_the_watch');
+    const st = run(s, { id: uid(), kind: 'year_pick', optionId: 'drill_with_the_watch' }).state;
+    const done = reply(run, st, { certain: true });
+    const r = done.state.character.scene!.results[0]!;
+    expect(r.roll).toBeNull();
+    expect(r.step).toBe(2);
+    expect(done.outcome.rolls[0]!.expression).toBe('certain');
+  });
+  it('reads "I let go and fall" as certain, and "I win the fight" as an attempt', () => {
+    expect(guessIntent('I let go of the branch and fall', ['agility'], 'agility').certain).toBe(
+      true,
+    );
+    expect(guessIntent('I win the fight easily', ['strength'], 'strength').certain).toBe(false);
+    expect(guessIntent('I fall from the tree on purpose', ['agility'], 'agility').certain).toBe(
+      true,
+    );
+  });
+  it('tells the AI players declare actions, not outcomes, and a roll never inverts them', () => {
+    const { s, run, lore } = at(20, 'drill_with_the_watch');
+    const st = run(s, { id: uid(), kind: 'year_pick', optionId: 'drill_with_the_watch' }).state;
+    const scene = st.character.scene!;
+    const tpl = lore.yearContent.scenes.templates.find((x) => x.id === scene.templateId)!;
+    expect(buildIntentPrompt(st, scene, 'Drill', lore, 'I fall and hurt myself')).toMatch(
+      /Players declare actions, not outcomes/,
+    );
+    expect(buildBeatPrompt(st, scene, 'Drill', tpl, [], '', false)).toMatch(
+      /never turns into the opposite/,
+    );
+    expect(lore.narrator).toMatch(/A roll never turns what they did into its\s+opposite/);
+  });
+  it('never turns a disaster into a win when the player aims to fail (Dave)', () => {
+    const { s, run, lore } = at(20, 'drill_with_the_watch');
+    const st = run(s, { id: uid(), kind: 'year_pick', optionId: 'drill_with_the_watch' }).state;
+    // Force a disaster on every beat: the reply aims to lose on purpose.
+    const worst = structuredClone(st);
+    for (const b of worst.character.scene!.plan) b.difficulty = 60;
+    const before = worst.character;
+    let cur = worst;
+    while (cur.character.scene) cur = reply(run, cur, { boldness: 'bold', shift: -1 }).state;
+    const after = cur.character;
+    for (const k of Object.keys(before.stats))
+      expect(after.stats[k]!).toBeLessThanOrEqual(before.stats[k]!);
+    expect(after.money).toBeLessThanOrEqual(before.money);
+    const prompt = buildBeatPrompt(
+      st,
+      st.character.scene!,
+      'Drill',
+      lore.yearContent.scenes.templates.find((x) => x.id === st.character.scene!.templateId)!,
+      [],
+      '',
+      false,
+    );
+    expect(prompt).toMatch(/A bad outcome is never a hidden success/);
   });
 });
 
