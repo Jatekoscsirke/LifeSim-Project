@@ -133,7 +133,7 @@ Goal: a 15–20 minute life that feels alive.
 | Docs rule: CI checks a game change updates the changelog; PR template (D53) | 🟩 | CI | |
 | World core is Dave's Ejdrad entry (B3); wounds 5% (B4); `scene_narration` job (B6) | 🟩 | unit | |
 
-### Scene replies move the story forward (D57), in review
+### Scene replies move the story forward (D57), in PR 8 with the realm batch
 
 Dave, playtest 2026-12-16: suggested replies circled the problem instead of moving the story on.
 
