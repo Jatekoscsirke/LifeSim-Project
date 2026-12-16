@@ -18,6 +18,7 @@ import {
   renownHere,
   resolveAction,
   beatModifiers,
+  fitIntent,
   beatOdds,
   beatTarget,
   scoreOptions,
@@ -534,7 +535,7 @@ export class GameService {
     const scene = state.character.scene;
     if (!scene) return null;
     const { intent } = await this.readIntent(saveId, actionId, state, scene, words);
-    return this.oddsView(state, scene, words, intent, false);
+    return this.oddsView(state, scene, words, fitIntent(scene, intent), false);
   }
 
   /** Offline odds for the suggested replies, shown on hover. Free: no AI call. */
@@ -550,7 +551,7 @@ export class GameService {
         state,
         scene,
         words,
-        guessIntent(words, beat.attributes, beat.attributes[0]!),
+        fitIntent(scene, guessIntent(words, beat.attributes, beat.attributes[0]!)),
         true,
       );
     });
@@ -565,7 +566,8 @@ export class GameService {
     const scene = state.character.scene;
     if (!scene) return this.scene(saveId);
     const read = await this.readIntent(saveId, actionId, state, scene, words);
-    const intent: SceneIntent = read.intent;
+    // The engine's limits on the reading (B1): no certain acts against resistance.
+    const intent: SceneIntent = fitIntent(scene, read.intent);
     const r = read.ok ? { ok: true as const } : { ok: false as const, detail: read.detail ?? '' };
     // Impossible here (a phone, a rocket launcher, flying to the moon): refused in-story,
     // with no roll and no beat used up. The player answers the same moment again.
@@ -663,9 +665,7 @@ export class GameService {
     if (!scene) return this.scene(saveId);
     const stored = this.store.getAction(actionId)!.outcome;
     const facts =
-      action.kind === 'scene_reply'
-        ? this.replyFacts(stored, action.intent)
-        : stored.plainSummary;
+      action.kind === 'scene_reply' ? this.replyFacts(stored, action.intent) : stored.plainSummary;
     const note = await this.narrateBeat(
       saveId,
       this.store.loadState(saveId),
@@ -737,7 +737,7 @@ export class GameService {
       )
       .map((e) => (typeof e.data.text === 'string' ? e.data.text : e.summary));
     const r = await this.ai.run(
-      'followup',
+      'scene_narration',
       {
         cachedPrefix: buildFixedPrefix(this.lore),
         prompt: buildBeatPrompt(

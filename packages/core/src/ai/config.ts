@@ -42,7 +42,7 @@ export const MODEL_CATALOG: Record<RealProviderName, { id: string; name: string 
 /** What the AI does, as the player sees it in Settings. Hidden jobs follow another one. */
 export const AI_FUNCTIONS: { job: AiJob; name: string; about: string }[] = [
   { job: 'year', name: 'Yearly story', about: 'The opening of each year.' },
-  { job: 'followup', name: 'Scene narration', about: 'Each beat of a scene.' },
+  { job: 'scene_narration', name: 'Scene narration', about: 'Each beat of a scene.' },
   { job: 'intent', name: 'Reading your replies', about: 'Turns what you write into an action.' },
   { job: 'summary', name: 'Summaries', about: 'Shortens old years to keep prompts small.' },
   {
@@ -54,7 +54,7 @@ export const AI_FUNCTIONS: { job: AiJob; name: string; about: string }[] = [
   { job: 'major_moment', name: 'Big moments', about: 'Bosses and revelations (later).' },
 ];
 const FOLLOWS: Partial<Record<AiJob, AiJob>> = {
-  scene_closer_fallback: 'followup',
+  scene_closer_fallback: 'scene_narration',
   diagnostic: 'summary',
 };
 

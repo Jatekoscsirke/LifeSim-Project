@@ -98,6 +98,13 @@ export const MIGRATIONS: Migration[] = [
       CREATE INDEX ai_calls_replay ON ai_calls(action_id, job, ok);
     `,
   },
+  {
+    version: 2,
+    description: "Rename the AI job 'followup' to 'scene_narration' (audit B6)",
+    sql: `
+      UPDATE ai_calls SET job = 'scene_narration' WHERE job = 'followup';
+    `,
+  },
 ];
 
 export const LATEST_DB_VERSION = MIGRATIONS[MIGRATIONS.length - 1]!.version;

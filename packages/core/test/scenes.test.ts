@@ -51,6 +51,18 @@ function at(age: number, optionId: string, kind: 'town' | 'capital' | 'village' 
   return { ...t, s, run };
 }
 
+/** An adult's scene that opens on a beat nothing resists (no fight, no foe). */
+function calmScene() {
+  const lore = importLore(LORE_DIR);
+  for (const o of lore.yearContent.options) {
+    const t = at(16, o.id, 'village');
+    const st = t.run(t.s, { id: uid(), kind: 'year_pick', optionId: o.id }).state;
+    const beat = st.character.scene?.plan[0];
+    if (beat && !beat.fight && !beat.foe) return { ...t, st };
+  }
+  throw new Error('no calm scene found');
+}
+
 function reply(run: ReturnType<typeof at>['run'], s: GameState, intent: Partial<SceneIntent> = {}) {
   const beat = s.character.scene!.plan[s.character.scene!.results.length]!;
   return run(s, {
@@ -239,6 +251,34 @@ describe('year scenes: rule sheets and penalties', () => {
     expect(st.character.maxHealth).toBe(95);
     expect(st.character.health).toBeLessThanOrEqual(95);
   });
+  it('takes 5% of max health per wound, not a flat 5 (D36)', () => {
+    const { s, run } = at(20, 'enter_the_arena', 'capital');
+    s.character.arenaWins = 25;
+    s.character.renown = { realm_valdren: 40 };
+    s.character.maxHealth = 200;
+    s.character.health = 200;
+    for (const k of Object.keys(s.character.stats)) s.character.stats[k] = 1;
+    let st = run(s, { id: uid(), kind: 'year_pick', optionId: 'enter_the_arena' }).state;
+    while (st.character.scene) st = reply(run, st, { boldness: 'bold', shift: -1 }).state;
+    expect(st.character.wounds).toBe(1);
+    expect(st.character.maxHealth).toBe(190);
+  });
+  it('rolls a "certain" reply on a fight beat, since someone resists (B1)', () => {
+    const { s, run } = at(20, 'enter_the_arena', 'capital');
+    const st = run(s, { id: uid(), kind: 'year_pick', optionId: 'enter_the_arena' }).state;
+    expect(st.character.scene!.plan[0]!.fight).toBe(true);
+    const r = reply(run, st, { certain: true, aims: ['find'] });
+    expect(r.outcome.rolls[0]!.expression).toMatch(/^1d20/);
+  });
+  it('lets a certain act happen with no roll but earn no story aims (B1)', () => {
+    const { st: start, run } = calmScene();
+    let st = start;
+    const r = reply(run, st, { certain: true, aims: ['find', 'learn'], pursuesHint: true });
+    st = r.state;
+    expect(r.outcome.rolls[0]!.expression).toBe('certain');
+    expect(r.outcome.beatStep).toBe(2);
+    expect(st.character.scene?.events ?? []).toEqual([]);
+  });
   it('moves trivial options far less than life-defining ones', () => {
     const a = at(9, 'stick_swords', 'village');
     let st = a.run(a.s, { id: uid(), kind: 'year_pick', optionId: 'stick_swords' }).state;
@@ -384,8 +424,11 @@ describe('impossible replies (playtest, Dave)', () => {
     const id = life.meta.saveId;
     for (let i = 0; i < 16; i++) t.game.perform(id, { id: uid(), kind: 'age_up' });
     const card = t.game.load(id).character.yearCard!;
-    t.game.perform(id, { id: uid(), kind: 'year_pick', optionId: card.optionIds[0]! });
+    // An option that opens a scene: an instant year plays itself and has no moment to answer.
+    const optionId = card.optionIds.find((o) => sceneSize(t.lore.yearContent, o) !== 'instant')!;
+    t.game.perform(id, { id: '00000000-0000-4000-b000-000000000001', kind: 'year_pick', optionId });
     const before = await t.game.sceneOpen(id);
+    expect(before!.open).toBe(true);
     const actions = t.game.load(id).meta;
     const v = await t.game.sceneReply(id, uid(), 'I take out my phone and call for help');
     expect(v!.beat).toBe(before!.beat); // the same moment again
@@ -406,12 +449,9 @@ describe('a failed scene pays little (playtest, Dave)', () => {
     expect(st).toBeDefined();
   });
   it('lets a deliberate, certain act happen as written, with no roll (Dave)', () => {
-    const { s, run } = at(20, 'drill_with_the_watch');
-    const st = run(s, { id: uid(), kind: 'year_pick', optionId: 'drill_with_the_watch' }).state;
+    const { st, run } = calmScene();
     const done = reply(run, st, { certain: true });
-    const r = done.state.character.scene!.results[0]!;
-    expect(r.roll).toBeNull();
-    expect(r.step).toBe(2);
+    expect(done.outcome.beatStep).toBe(2);
     expect(done.outcome.rolls[0]!.expression).toBe('certain');
   });
   it('reads "I let go and fall" as certain, and "I win the fight" as an attempt', () => {

@@ -292,6 +292,20 @@ export function beatOdds(
   return out;
 }
 
+/**
+ * The engine's limits on what the AI read from a reply (B1, Dave 2026-12-16).
+ * A "certain" act (D45) is only allowed when nothing resists: never on a fight
+ * beat or against a foe, where it becomes an ordinary roll. A certain act that
+ * stands happens as written but earns no story aims and learns no hint: rewards
+ * always come from a roll.
+ */
+export function fitIntent(scene: SceneState, intent: SceneIntent): SceneIntent {
+  if (!intent.certain) return intent;
+  const beat = scene.plan[scene.results.length];
+  if (beat && (beat.fight || beat.foe)) return { ...intent, certain: false };
+  return { ...intent, aims: [], pursuesHint: false };
+}
+
 /** Resolves one beat from the intent the AI read. Pure apart from the rolls. */
 export function resolveBeat(
   state: GameState,
@@ -612,7 +626,9 @@ export function finishScene(
     n.wounds += 1;
     changes.push({ path: 'character.wounds', before: beforeW, after: n.wounds });
     const beforeM = maxH;
-    n.maxHealth = Math.max(t.minMaxHealth, maxH - t.woundMaxHealthPct);
+    // Each wound takes 5% of max health (D36), at least 1 point.
+    const loss = Math.max(1, Math.round((maxH * t.woundMaxHealthPct) / 100));
+    n.maxHealth = Math.max(t.minMaxHealth, maxH - loss);
     changes.push({ path: 'character.maxHealth', before: beforeM, after: n.maxHealth });
     if (n.health > n.maxHealth) {
       changes.push({ path: 'character.health', before: n.health, after: n.maxHealth });

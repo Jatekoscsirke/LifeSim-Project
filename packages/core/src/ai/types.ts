@@ -3,7 +3,7 @@
 /** Each job can use a different provider and model (handover: "AI models, cost and content"). */
 export const AI_JOBS = [
   'year', // the yearly call: summary + first-level options (M2)
-  'followup', // follow-up narration and options (M2)
+  'scene_narration', // each beat of a year scene (D34); called 'followup' before 2026-12-16
   'intent', // free text to a structured action (M2)
   'scene_closer_fallback', // only when the narration call's closing data is missing (M2)
   'character_creation', // describe-it character creation (M2)

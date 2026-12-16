@@ -68,7 +68,11 @@ function readFile(path: string, notices: string[]): SettingsFile {
     ? (raw.aiMode as AiProviderName)
     : 'mock';
   const models: Partial<Record<AiJob, ModelChoice>> = {};
-  for (const [job, c] of Object.entries(raw.models ?? {}))
+  // The scene narration job was called 'followup' before 2026-12-16 (audit B6).
+  const savedModels: Record<string, ModelChoice | undefined> = { ...(raw.models ?? {}) };
+  if (savedModels.followup && !savedModels.scene_narration)
+    savedModels.scene_narration = savedModels.followup;
+  for (const [job, c] of Object.entries(savedModels))
     if (AI_JOBS.includes(job as AiJob) && c && isListedModel(c.provider, c.model))
       models[job as AiJob] = c;
   return { aiMode, keys, models, rollAtOnce: raw.rollAtOnce === true };

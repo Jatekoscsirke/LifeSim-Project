@@ -70,6 +70,18 @@ describe('settings', () => {
     expect(s.models).toEqual({});
   });
 
+  it("keeps the scene narration model chosen under its old name 'followup'", () => {
+    const d = dir();
+    writeFileSync(
+      join(d, 'settings.json'),
+      JSON.stringify({ models: { followup: { provider: 'deepseek', model: 'deepseek-flash' } } }),
+    );
+    expect(new Settings(d, fakeCrypto()).models.scene_narration).toEqual({
+      provider: 'deepseek',
+      model: 'deepseek-flash',
+    });
+  });
+
   it('migrates the single Anthropic key from version 0.1', () => {
     const d = dir();
     writeFileSync(

@@ -206,7 +206,8 @@ function registerIpc(rt: Runtime): void {
     },
     load: (saveId: unknown) => rt.game.load(SaveId.parse(saveId)),
     deleteSave: (saveId: unknown) => rt.store.deleteSave(SaveId.parse(saveId)),
-    perform: (saveId: unknown, action: unknown) => rt.game.performPlayerAction(SaveId.parse(saveId), action),
+    perform: (saveId: unknown, action: unknown) =>
+      rt.game.performPlayerAction(SaveId.parse(saveId), action),
     eventLog: (saveId: unknown) => rt.game.eventLog(SaveId.parse(saveId)),
     options: (saveId: unknown) => rt.game.options(SaveId.parse(saveId)),
     yearStory: (saveId: unknown) => rt.game.yearStory(SaveId.parse(saveId)),

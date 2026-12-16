@@ -13,7 +13,7 @@ import {
   type YearContent,
 } from '@hollow/shared';
 import { applyEffects, passiveModifier } from './effects';
-import { beatEvents, finishScene, resolveBeat, startScene } from './scenes';
+import { beatEvents, finishScene, fitIntent, resolveBeat, startScene } from './scenes';
 import { fadeLeads, findOption, leadForCard } from './rewards';
 import { buildYearCard, fadePaths, ineligibleReason } from './yearcard';
 
@@ -256,7 +256,8 @@ export function resolveAction(
       if (!content || !scene) return reject(state, action, 'There is no scene to answer.');
       next = structuredClone(state);
       const n = next.character;
-      const r = resolveBeat(state, content, rules, scene, action.text, action.intent, rng);
+      const intent = fitIntent(scene, action.intent);
+      const r = resolveBeat(state, content, rules, scene, action.text, intent, rng);
       rolls.push({
         label: `${scene.plan[scene.results.length]!.label} (${r.attribute})`,
         expression:
@@ -271,15 +272,7 @@ export function resolveAction(
       beatStep = r.step;
       // What the reply aimed at becomes real as the beat happens (D46).
       const found = r.possible
-        ? beatEvents(
-            next,
-            content,
-            action.intent.aims,
-            action.intent.pursuesHint,
-            r.step,
-            rng,
-            changes,
-          )
+        ? beatEvents(next, content, intent.aims, intent.pursuesHint, r.step, rng, changes)
         : [];
       changes.push({
         path: 'character.scene.results',

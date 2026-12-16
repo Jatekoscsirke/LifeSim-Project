@@ -78,14 +78,17 @@ describe('choosing a model per function (D30)', () => {
       base,
       {
         year: { provider: 'openai', model: 'gpt-6.2-sol' },
-        followup: { provider: 'anthropic', model: 'claude-sonnet-5-5' },
+        scene_narration: { provider: 'anthropic', model: 'claude-sonnet-5-5' },
         summary: { provider: 'deepseek', model: 'deepseek-flash' }, // no key
         intent: { provider: 'openai', model: 'gpt-99' }, // not listed
       },
       new Set(['openai', 'anthropic']),
     );
     expect(cfg.jobs.year.model).toBe('gpt-6.2-sol');
-    expect(cfg.jobs.followup).toMatchObject({ provider: 'anthropic', model: 'claude-sonnet-5-5' });
+    expect(cfg.jobs.scene_narration).toMatchObject({
+      provider: 'anthropic',
+      model: 'claude-sonnet-5-5',
+    });
     expect(cfg.jobs.scene_closer_fallback.model).toBe('claude-sonnet-5-5'); // follows narration
     expect(cfg.jobs.summary.model).toBe('gpt-6-luna');
     expect(cfg.jobs.intent.model).toBe('gpt-6-luna');
