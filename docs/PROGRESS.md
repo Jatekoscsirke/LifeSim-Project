@@ -128,6 +128,7 @@ Goal: a 15–20 minute life that feels alive.
 | Big files split: play screen, title/new life/settings, scene rules, game service, styles (A5) | 🟩 | all, e2e | No behaviour change; 300-life balance run identical |
 | Rule numbers moved into the lore files with the same values (A6) | 🟩 | all, balance | |
 | Lint guards for package layers and bridge channels (A8) | 🟩 | lint | |
+| Docs rule: CI checks a game change updates the changelog; PR template (D54) | 🟩 | CI | |
 | World core is Dave's Ejdrad entry (B3); wounds 5% (B4); `scene_narration` job (B6) | 🟩 | unit | |
 
 ### To-do from the audit (Part C, the childhood options PR)

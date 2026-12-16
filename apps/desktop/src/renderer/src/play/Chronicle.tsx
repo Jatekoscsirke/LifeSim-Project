@@ -2,7 +2,6 @@
  * The chronicle: the story feed, the Actions and Travel panels, the scene bar with
  * suggested replies and the odds card, and the free-text reply box.
  */
-import { useState } from 'react';
 import type { CreationInfo, YearOptionView } from '../../../shared/api';
 import { Icon } from '../icons';
 import { Ribbon } from '../ui';
@@ -18,6 +17,13 @@ export function Chronicle(props: {
   tab: Tab | null;
   setTab: (t: Tab | null) => void;
   realmName: (id: string | null | undefined) => string;
+  /** The chosen attribute to train and travel destination, kept by the play screen. */
+  keys: {
+    trainKey: string;
+    setTrainKey: (k: string) => void;
+    travelKey: string;
+    setTravelKey: (k: string) => void;
+  };
 }) {
   const { tab, setTab, realmName } = props;
   const {
@@ -40,8 +46,7 @@ export function Chronicle(props: {
     reply,
     setReply,
   } = props.g;
-  const [trainKey, setTrainKey] = useState('');
-  const [travelKey, setTravelKey] = useState('');
+  const { trainKey, setTrainKey, travelKey, setTravelKey } = props.keys;
   const c = state.character;
   const here = c.locationId ? state.places[c.locationId] : undefined;
   const pick = (list: YearOptionView[], key: string) =>

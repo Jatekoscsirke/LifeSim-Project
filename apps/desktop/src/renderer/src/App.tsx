@@ -17,7 +17,13 @@ import { aiLabel, api, Logo } from './ui';
 type Screen = 'title' | 'create' | 'play';
 export function App() {
   const [screen, setScreen] = useState<Screen>('title');
-  const [status, setStatus] = useState<AppStatus | null>(null);
+  const [status, setStatusRaw] = useState<AppStatus | null>(null);
+  /** Start-up problems (a damaged settings file, a key that can't be read), until dismissed. */
+  const [notices, setNotices] = useState<string[]>([]);
+  const setStatus = useCallback((s: AppStatus) => {
+    setStatusRaw(s);
+    if (s.notices.length) setNotices((n) => [...new Set([...n, ...s.notices])]);
+  }, []);
   const [info, setInfo] = useState<CreationInfo | null>(null);
   const [saves, setSaves] = useState<SaveMeta[]>([]);
   const [saveId, setSaveId] = useState<string | null>(null);
@@ -30,7 +36,7 @@ export function App() {
     void api.status().then(setStatus);
     void api.creationInfo().then(setInfo);
     void refreshSaves();
-  }, [refreshSaves]);
+  }, [refreshSaves, setStatus]);
 
   const openSave = (id: string) => {
     setSaveId(id);
@@ -49,9 +55,13 @@ export function App() {
           stand-ins until you write them.
         </div>
       )}
-      {status?.notices.map((n) => (
-        <div key={n} className="notice bad">
-          {n}
+      {notices.map((n) => (
+        <div
+          key={n}
+          className="notice bad"
+          onClick={() => setNotices((l) => l.filter((x) => x !== n))}
+        >
+          {n} <small>(click to dismiss)</small>
         </div>
       ))}
       {error && (

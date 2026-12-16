@@ -150,7 +150,7 @@ function status(rt: Runtime): AppStatus {
       models: modelStatus(rt),
     },
     rollAtOnce: rt.settings.rollAtOnce,
-    notices: [...rt.settings.notices],
+    notices: rt.settings.takeNotices(),
   };
 }
 
@@ -174,6 +174,7 @@ function registerIpc(rt: Runtime): void {
       })),
       stats: rt.lore.rules.stats.map(({ key, name }) => ({ key, name })),
       creation: rt.lore.rules.creation,
+      monthsPerYear: rt.lore.rules.monthsPerYear,
       settlementsPlaceholder: rt.lore.settlements.placeholder,
       bloodlines: rt.lore.bloodlines.bloodlines.map(({ id, name, tier, benefit }) => ({
         id,

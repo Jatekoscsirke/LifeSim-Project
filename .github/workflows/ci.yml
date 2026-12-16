@@ -39,6 +39,30 @@ jobs:
       - run: pnpm test
       - run: pnpm lore:check
 
+  docs:
+    # Dave's rule (2026-12-16): every change to the game updates the docs in the same pull request.
+    name: Docs updated with the change
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: A change to the game code or lore also updates docs/CHANGELOG.md
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          changed=$(git diff --name-only "origin/$BASE...HEAD")
+          game=$(echo "$changed" | grep -E '^(packages/[^/]+/src/|apps/desktop/src/|lore/)' || true)
+          if [ -n "$game" ] && ! echo "$changed" | grep -qx 'docs/CHANGELOG.md'; then
+            echo "::error::This pull request changes the game but not docs/CHANGELOG.md."
+            echo "Update the changelog, and PROGRESS.md, DECISIONS.md and README.md where they are affected."
+            echo "Game files changed:"
+            echo "$game"
+            exit 1
+          fi
+          echo "Docs check passed."
+
   windows:
     name: Windows installer
     needs: check
@@ -51,6 +75,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Tests run here too: file handling (settings, saves) behaves differently on Windows.
+      - run: pnpm test
       - name: Build installer and portable exe
         run: pnpm dist:win
       - name: End-to-end test on the packaged Windows app

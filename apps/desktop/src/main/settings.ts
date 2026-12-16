@@ -52,7 +52,11 @@ function readFile(path: string, notices: string[]): SettingsFile {
     raw = parsed as typeof raw;
   } catch {
     // A damaged settings file must never stop the game from starting: keep a copy and start fresh.
-    renameSync(path, `${path}.damaged`);
+    try {
+      renameSync(path, `${path}.damaged`);
+    } catch {
+      // Can't keep a copy (permissions): carry on with defaults; the next save overwrites it.
+    }
     notices.push(
       'Your settings file was damaged, so settings were reset. Add your API keys again in Settings.',
     );
@@ -82,7 +86,12 @@ export class Settings {
   private data: SettingsFile;
   private readonly path: string;
   /** Problems found while loading settings, shown once to the player. */
-  readonly notices: string[] = [];
+  private readonly notices: string[] = [];
+
+  /** The notices not shown yet; each is handed out once. */
+  takeNotices(): string[] {
+    return this.notices.splice(0);
+  }
 
   constructor(
     dataDir: string,

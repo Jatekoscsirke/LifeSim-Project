@@ -6,6 +6,7 @@ import { Icon } from '../icons';
 export function TopBar(props: {
   state: GameState;
   realmName: (id: string | null | undefined) => string;
+  monthsPerYear: number;
   onSettings: () => void;
 }) {
   const { state, realmName } = props;
@@ -44,7 +45,7 @@ export function TopBar(props: {
         label=""
         value={
           <span>
-            <b data-testid="months">{state.meta.monthsLeft}</b> / 12 Months
+            <b data-testid="months">{state.meta.monthsLeft}</b> / {props.monthsPerYear} Months
           </span>
         }
       />

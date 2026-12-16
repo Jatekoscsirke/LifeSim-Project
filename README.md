@@ -176,7 +176,7 @@ Milestones 1–9 from the handover. Status lives in [`PROGRESS.md`](docs/PROGRES
 - Use the mock AI provider by default.
 - Never replace the dashboard with a plain chat UI, and never replace custom skills with a fixed skill tree or class list.
 - Preserve working systems when adding new ones.
-- Update this README, `CHANGELOG.md`, `DECISIONS.md` and `PROGRESS.md` with every change.
+- Update this README, `CHANGELOG.md`, `DECISIONS.md` and `PROGRESS.md` in the same pull request as every change (D54). CI fails a pull request that changes the game without a changelog entry.
 - Stop after each milestone for the owner's playtest and approval.
 
 ## 13. Building and releasing

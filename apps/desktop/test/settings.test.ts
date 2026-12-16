@@ -40,7 +40,8 @@ describe('settings', () => {
     expect(broken.key('openai')).toBeNull();
     expect(broken.aiMode).toBe('mock');
     expect(broken.hasKey('openai')).toBe(false);
-    expect(broken.notices.join(' ')).toMatch(/could not be read/);
+    expect(broken.takeNotices().join(' ')).toMatch(/could not be read/);
+    expect(broken.takeNotices()).toEqual([]);
     // The removal is saved, so the next start is clean.
     expect(new Settings(d, fakeCrypto()).hasKey('openai')).toBe(false);
   });
@@ -50,7 +51,7 @@ describe('settings', () => {
     writeFileSync(join(d, 'settings.json'), '{ not json');
     const s = new Settings(d, fakeCrypto());
     expect(s.aiMode).toBe('mock');
-    expect(s.notices.join(' ')).toMatch(/damaged/);
+    expect(s.takeNotices().join(' ')).toMatch(/damaged/);
     expect(existsSync(join(d, 'settings.json.damaged'))).toBe(true);
   });
 

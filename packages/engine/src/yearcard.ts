@@ -161,7 +161,7 @@ export function scoreOptions(
   const pathName = (id: string) => content.file.paths.find((p) => p.id === id)?.name ?? id;
   const lastPick = c.yearPicks.at(-1);
   const recentMain = c.yearPicks
-    .slice(-t.recentPicks)
+    .slice(c.yearPicks.length - Math.min(t.recentPicks, c.yearPicks.length))
     .map((p) => findOption(content, p.optionId)?.paths[0]);
   const repeats = (path: string) => recentMain.filter((x) => x === path).length;
   const scored: ScoredOption[] = [];

@@ -73,6 +73,17 @@ describe('foundation: scene actions survive retries and crashes', () => {
     expect(narrationsFor(t, a)).toHaveLength(1);
   });
 
+  it('two identical replies at once apply and tell the story once', async () => {
+    const t = await inScene('double');
+    const a = uid();
+    await Promise.all([
+      t.game.sceneReply(t.id, a, 'I watch closely, then act.'),
+      t.game.sceneReply(t.id, a, 'I watch closely, then act.'),
+    ]);
+    expect(repliesFor(t, a)).toHaveLength(1);
+    expect(narrationsFor(t, a)).toHaveLength(1);
+  });
+
   it('saves the reply line with the action, and the beat result as a number', async () => {
     const t = await inScene('atomic');
     const a = uid();

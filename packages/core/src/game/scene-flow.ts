@@ -291,7 +291,12 @@ export class SceneFlow {
     });
   }
 
-  async sceneReply(saveId: string, actionId: string, text: string): Promise<SceneView | null> {
+  /** One reply in the scene. Two calls with the same id at once share one run. */
+  sceneReply(saveId: string, actionId: string, text: string): Promise<SceneView | null> {
+    return once(this.running, `act:${actionId}`, () => this.reply(saveId, actionId, text));
+  }
+
+  private async reply(saveId: string, actionId: string, text: string): Promise<SceneView | null> {
     const words = text.trim().slice(0, 600);
     if (!words) throw new Error('Write what you do.');
     // A retry of a reply that was already applied: finish the story if a crash cut it off.
@@ -423,7 +428,11 @@ export class SceneFlow {
   }
 
   /** Walk away from the scene: it ends with what was done so far. */
-  async sceneLeave(saveId: string, actionId: string): Promise<SceneView | null> {
+  sceneLeave(saveId: string, actionId: string): Promise<SceneView | null> {
+    return once(this.running, `act:${actionId}`, () => this.leave(saveId, actionId));
+  }
+
+  private async leave(saveId: string, actionId: string): Promise<SceneView | null> {
     if (this.store.getAction(actionId)) return this.finishNarration(saveId, actionId);
     const state = this.store.loadState(saveId);
     const scene = state.character.scene;

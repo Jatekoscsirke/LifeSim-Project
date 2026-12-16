@@ -38,9 +38,17 @@ export const RulesetSchema = z.object({
     training: z.object({
       /** A roll at or below this hurts, for this much health. */
       hurtAtOrBelow: z.number().int().min(0),
-      injury: z.tuple([z.number().int().min(0), z.number().int().min(0)]),
+      injury: z
+        .tuple([z.number().int().min(0), z.number().int().min(0)])
+        .refine(([lo, hi]) => lo <= hi, 'injury is [least, most]'),
       /** The gain for each roll band, highest first: from this roll up, gain this. */
-      bands: z.array(z.object({ from: z.number().int(), gain: z.number().int().min(0) })).min(1),
+      bands: z
+        .array(z.object({ from: z.number().int(), gain: z.number().int().min(0) }))
+        .min(1)
+        .refine(
+          (b) => b.every((x, i) => i === 0 || x.from < b[i - 1]!.from),
+          'training bands must be listed from the highest roll down',
+        ),
       /** Gains scale up by 1 for every this many points the attribute already has (D23). */
       scalePer: z.number().int().min(1),
     }),

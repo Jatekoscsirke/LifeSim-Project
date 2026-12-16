@@ -38,7 +38,7 @@ export function YearCard(props: {
           </small>
           <h2>What will you do this year?</h2>
           <p className="quiet small">
-            One choice, free of your 12 months. Your months stay for the Actions tab.
+            One choice, free of your months. Your months stay for the Actions tab.
           </p>
         </div>
         <div className="yc-grid">

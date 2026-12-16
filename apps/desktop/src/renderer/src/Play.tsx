@@ -32,6 +32,9 @@ export function Play(props: {
   const [view, setView] = useState<View>('chronicle');
   const [tab, setTab] = useState<Tab | null>(null);
   const [ageWarn, setAgeWarn] = useState<string | null>(null);
+  /** The attribute and destination picked in the Actions and Travel panels; kept across views. */
+  const [trainKey, setTrainKey] = useState('');
+  const [travelKey, setTravelKey] = useState('');
   const { state, card, busy, act } = g;
 
   if (!state) return <main className="loading quiet">Loading…</main>;
@@ -56,7 +59,12 @@ export function Play(props: {
         <Logo />
       </div>
 
-      <TopBar state={state} realmName={realmName} onSettings={props.onSettings} />
+      <TopBar
+        state={state}
+        realmName={realmName}
+        monthsPerYear={info.monthsPerYear}
+        onSettings={props.onSettings}
+      />
       <SideNav saveId={saveId} view={view} setView={setView} onMenu={props.onMenu} />
 
       <main className="g-main frame">
@@ -67,6 +75,7 @@ export function Play(props: {
             tab={tab}
             setTab={setTab}
             realmName={realmName}
+            keys={{ trainKey, setTrainKey, travelKey, setTravelKey }}
           />
         )}
         {view === 'character' && <CharacterView state={state} info={info} realmName={realmName} />}
