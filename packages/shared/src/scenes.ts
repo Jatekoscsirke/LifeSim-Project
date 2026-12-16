@@ -217,6 +217,8 @@ export const SceneStateSchema = z.object({
   twist: z.boolean().default(false),
   /** Story events already turned into rewards this scene, for the narrator and the cap. */
   events: z.array(z.string()).default([]),
+  /** A knowledge id the narrator may let come up; learned only if a reply goes after it (Dave). */
+  hint: z.string().nullable().default(null),
 });
 export type SceneState = z.infer<typeof SceneStateSchema>;
 
@@ -247,5 +249,7 @@ export const SceneIntentSchema = z.object({
   certain: z.boolean().default(false),
   /** What the reply aims at, from a fixed list (D46). The engine decides what it becomes. */
   aims: z.array(StoryAimSchema).max(2).default([]),
+  /** The reply goes after the scene's hint topic (asks, digs, follows it up): only then is it learned. */
+  pursuesHint: z.boolean().default(false),
 });
 export type SceneIntent = z.infer<typeof SceneIntentSchema>;

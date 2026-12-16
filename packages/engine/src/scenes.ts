@@ -8,7 +8,7 @@ import {
   PATH_IMPACT,
   type AppliedChange,
   type GameState,
-  type Rng,
+  Rng,
   type Ruleset,
   type SceneBeatResult,
   type SceneIntent,
@@ -17,7 +17,14 @@ import {
   type YearContent,
   type YearOptionDef,
 } from '@hollow/shared';
-import { findOption, parseLeadOption, realizeReward, sceneSize, type RewardKind } from './rewards';
+import {
+  findOption,
+  parseLeadOption,
+  pickHint,
+  realizeReward,
+  sceneSize,
+  type RewardKind,
+} from './rewards';
 import { growPath, pathRank, realmHere, renownHere, socialIndex } from './yearcard';
 
 export function sceneSetup(content: YearContent, optionId: string) {
@@ -124,6 +131,14 @@ export function startScene(
     size,
     twist,
     events: [],
+    // Its own stream, so the hint never shifts the scene's other rolls (older saves replay).
+    hint: pickHint(
+      state,
+      content,
+      template.id,
+      option.id,
+      Rng.stream(state.meta.seed, 'scene_hint', `${state.meta.currentYear}:${option.id}`),
+    ),
   };
 }
 
@@ -404,7 +419,7 @@ export function finishScene(
       legendary: false,
       healthLoss: 0,
       wounded: false,
-      summary: `This year: ${o.name}. You walk away before it begins.`,
+      summary: `This year: ${o.name}. I walk away before it begins.`,
     };
   }
   let step = sceneStep(scene.results);
@@ -449,7 +464,7 @@ export function finishScene(
       if (gain <= 0) continue;
       n.stats[stat] = cur + gain;
       changes.push({ path: `character.stats.${stat}`, before: cur, after: n.stats[stat] });
-      parts.push(`${statName(stat)} +${gain}${usual.has(stat) ? '' : ' (you used it)'}`);
+      parts.push(`${statName(stat)} +${gain}${usual.has(stat) ? '' : ' (I used it)'}`);
     }
   }
 
@@ -572,7 +587,7 @@ export function finishScene(
         n.money = Math.max(0, before - Math.max(0, loss));
         if (n.money !== before) {
           changes.push({ path: 'character.money', before, after: n.money });
-          bad.push(`you lose ${before - n.money} gold`);
+          bad.push(`I lose ${before - n.money} gold`);
         }
       }
       if (realm && o.risk.name) {
@@ -605,7 +620,7 @@ export function finishScene(
     }
     bad.push('a wound that will not fully heal');
   }
-  if (healthLoss > 0) bad.push(`you lose ${healthLoss} health`);
+  if (healthLoss > 0) bad.push(`I lose ${healthLoss} health`);
 
   // Paths grow by the option's impact, scaled by the outcome (D34).
   o.paths.forEach((p, i) => {
@@ -696,6 +711,7 @@ export function beatEvents(
   next: GameState,
   content: YearContent,
   aims: SceneIntent['aims'],
+  pursuesHint: boolean,
   step: number,
   rng: Rng,
   changes: AppliedChange[],
@@ -707,12 +723,25 @@ export function beatEvents(
   if (!setup) return [];
   const ctx = { template: setup.template.id, source: scene.optionId, big: scene.size === 'big' };
   const out: string[] = [];
-  for (const aim of [...new Set(aims ?? [])].slice(0, 2)) {
+  // Knowledge is only learned by going after the scene's hint (Dave): asking about some
+  // other topic gives nothing, and the hint is never handed over unasked.
+  const wants: SceneIntent['aims'] = [...new Set(aims ?? [])]
+    .filter((a) => a !== 'learn')
+    .slice(0, 2);
+  if (pursuesHint && scene.hint && !n.knowledge.includes(scene.hint)) wants.unshift('learn');
+  for (const aim of wants) {
     if (scene.events.length >= content.rewards.eventsPerScene) break;
     const kind: RewardKind | null =
       step >= 2 ? aim : aim === 'befriend' && step === 0 ? 'rival' : null;
     if (!kind) continue;
-    const line = realizeReward(next, content, kind, ctx, rng, changes);
+    const line = realizeReward(
+      next,
+      content,
+      kind,
+      aim === 'learn' ? { ...ctx, knowledgeId: scene.hint! } : ctx,
+      rng,
+      changes,
+    );
     if (line) {
       scene.events.push(line);
       out.push(line);

@@ -1,0 +1,400 @@
+# Year-card options, batch 3: childhood, ages 3 to 13 (approved by Dave 2026-12-16).
+# From lore/year-options-proposal-batch-03-childhood.md: the 26, the 6 retags and the 19 more,
+# so every path is the main path of exactly 6 childhood options. Risks are small: these are children.
+options:
+  - {
+      id: splash_in_the_stream,
+      name: 'Splash in the stream',
+      ages: { min: 3, max: 7 },
+      where: [anywhere],
+      paths: [wilds, wanderer],
+      gains: { stats: [vitality, agility] },
+      risk: { label: 'Slipped on a rock', chance: 10, health: [1, 3] },
+    }
+  - {
+      id: build_a_fort,
+      name: 'Build a fort from sticks and blankets',
+      ages: { min: 3, max: 8 },
+      where: [anywhere],
+      paths: [craft, warrior],
+      gains: { stats: [dexterity, intellect] },
+    }
+  - {
+      id: knights_and_monsters,
+      name: 'Play knights and monsters',
+      ages: { min: 3, max: 8 },
+      where: [anywhere],
+      paths: [warrior, court],
+      gains: { stats: [strength, charisma] },
+      risk: { label: 'Bonked', chance: 10, health: [1, 2] },
+    }
+  - {
+      id: collect_stones_and_beetles,
+      name: 'Collect pretty stones and beetles',
+      ages: { min: 3, max: 8 },
+      where: [anywhere],
+      paths: [scholar, wilds],
+      gains: { stats: [perception, intellect] },
+      risk: { label: 'Stung', chance: 10, health: [1, 2] },
+    }
+  - {
+      id: ask_why,
+      name: 'Ask "why?" about everything',
+      ages: { min: 3, max: 7 },
+      where: [anywhere],
+      paths: [scholar, arcane],
+      gains: { stats: [intellect, intuition] },
+    }
+  - {
+      id: hide_and_seek,
+      name: 'Play hide-and-seek',
+      ages: { min: 3, max: 9 },
+      where: [anywhere],
+      paths: [shadow, wilds],
+      gains: { stats: [agility, perception] },
+    }
+  - {
+      id: grow_like_a_weed,
+      name: 'Eat everything and grow like a weed',
+      ages: { min: 3, max: 6 },
+      where: [home],
+      paths: [hearth],
+      gains: { stats: [vitality, strength] },
+    }
+  - {
+      id: race_the_children,
+      name: 'Race the other children',
+      ages: { min: 4, max: 10 },
+      where: [anywhere],
+      paths: [wanderer, warrior],
+      gains: { stats: [agility, endurance] },
+      risk: { label: 'Scraped knees', chance: 10, health: [1, 3] },
+    }
+  - {
+      id: dance_at_the_festival,
+      name: 'Dance at the festival',
+      ages: { min: 4, max: 10 },
+      where: [anywhere],
+      paths: [court, hearth],
+      gains: { stats: [charisma, agility] },
+    }
+  - {
+      id: standing_stones_hum,
+      name: 'Feel the hum in the old standing stones',
+      ages: { min: 5, max: 12 },
+      where: [wilds],
+      paths: [arcane, wilds],
+      gains: { stats: [intuition, willpower] },
+      risk: { label: 'A strange chill', chance: 10, health: [1, 3] },
+    }
+  - {
+      id: carry_water_and_wood,
+      name: 'Carry water and firewood',
+      ages: { min: 6, max: 12 },
+      where: [anywhere],
+      paths: [warrior, hearth],
+      gains: { stats: [strength, endurance] },
+    }
+  - {
+      id: learn_to_swim,
+      name: 'Learn to swim',
+      ages: { min: 6, max: 12 },
+      where: [wilds],
+      paths: [wilds, wanderer],
+      gains: { stats: [vitality, endurance] },
+      risk: { label: 'Nearly drowned', chance: 10, health: [2, 6] },
+    }
+  - {
+      id: tinker_with_broken_things,
+      name: 'Tinker with broken things',
+      ages: { min: 6, max: 12 },
+      where: [anywhere],
+      paths: [craft, arcane],
+      gains: { stats: [dexterity, intellect] },
+      risk: { label: 'Pinched fingers', chance: 10, health: [1, 2] },
+    }
+  - {
+      id: bandage_scrapes,
+      name: "Bandage the other children's scrapes",
+      ages: { min: 6, max: 11 },
+      where: [anywhere],
+      paths: [healer, hearth],
+      gains: { stats: [dexterity, intuition] },
+    }
+  - {
+      id: look_after_little_ones,
+      name: 'Look after the little ones',
+      ages: { min: 7, max: 13 },
+      where: [anywhere],
+      paths: [healer, hearth],
+      gains: { stats: [willpower, charisma] },
+    }
+  - {
+      id: stand_up_to_a_bully,
+      name: 'Stand up to a bully',
+      ages: { min: 7, max: 13 },
+      where: [anywhere],
+      paths: [warrior, court],
+      gains: { stats: [willpower, strength], name: 1 },
+      risk: { label: 'Beaten', chance: 25, health: [1, 5] },
+    }
+  - {
+      id: lead_the_games,
+      name: "Lead the other children's games",
+      ages: { min: 7, max: 13 },
+      where: [anywhere],
+      paths: [court, warrior],
+      gains: { stats: [charisma, intellect] },
+    }
+  - {
+      id: strategy_with_old_men,
+      name: 'Play strategy games with the old men',
+      ages: { min: 7, max: 13 },
+      where: [tavern],
+      paths: [court, scholar],
+      gains: { stats: [intellect, intuition], gold: [0, 2] },
+    }
+  - {
+      id: practice_with_a_sling,
+      name: 'Practice with a sling',
+      ages: { min: 7, max: 13 },
+      where: [anywhere],
+      paths: [mercenary, wilds],
+      gains: { stats: [dexterity, perception] },
+      risk: { label: 'Hit yourself', chance: 10, health: [1, 3] },
+    }
+  - {
+      id: sneak_into_feared_house,
+      name: 'Sneak into the house everyone fears',
+      ages: { min: 8, max: 13 },
+      where: [anywhere],
+      paths: [arcane, shadow],
+      gains: { stats: [willpower, perception] },
+      risk: { label: 'A real scare', chance: 15, health: [1, 4] },
+    }
+  - {
+      id: fetch_for_sellswords,
+      name: 'Fetch and carry for the sellswords',
+      ages: { min: 8, max: 13 },
+      where: [tavern],
+      paths: [mercenary, trade],
+      gains: { stats: [agility, charisma], gold: [1, 4] },
+      risk: { label: 'Cuffed for being slow', chance: 10, health: [1, 2] },
+    }
+  - {
+      id: beg_on_temple_steps,
+      name: 'Beg on the temple steps',
+      ages: { min: 4, max: 12 },
+      where: [temple, market],
+      paths: [trade, shadow],
+      needs: { socialMax: commoner },
+      suits: { backgrounds: [background_street_urchin, background_war_orphan] },
+      gains: { stats: [charisma, intuition], gold: [0, 3] },
+      risk: { label: 'Chased off', chance: 15, health: [1, 2] },
+    }
+  - {
+      id: scavenge_rubbish,
+      name: 'Scavenge the rubbish heaps',
+      ages: { min: 5, max: 12 },
+      where: [anywhere],
+      paths: [shadow, craft],
+      needs: { socialMax: commoner },
+      suits: { backgrounds: [background_street_urchin, background_war_orphan] },
+      gains: { stats: [perception, endurance], gold: [0, 4] },
+      risk: { label: 'Cut on scrap', chance: 15, health: [1, 4] },
+    }
+  - {
+      id: ride_lessons,
+      name: 'Ride lessons',
+      ages: { min: 7, max: 13 },
+      where: [anywhere],
+      paths: [wanderer, warrior],
+      needs: { socialMin: citizen },
+      suits: { backgrounds: [background_knights_squire] },
+      gains: { stats: [agility, endurance] },
+      risk: { label: 'Thrown', chance: 15, health: [2, 6] },
+    }
+  - {
+      id: private_tutor,
+      name: 'Lessons with a private tutor',
+      ages: { min: 6, max: 13 },
+      where: [home],
+      paths: [scholar, court],
+      needs: { socialMin: gentry },
+      suits: { backgrounds: [background_fallen_noble, background_forgotten_dynasty] },
+      gains: { stats: [intellect, willpower] },
+    }
+  - {
+      id: dancing_and_manners,
+      name: 'Dancing and manners lessons',
+      ages: { min: 6, max: 13 },
+      where: [home],
+      paths: [court],
+      needs: { socialMin: gentry },
+      suits: { backgrounds: [background_royal_bastard, background_exiled_heir] },
+      gains: { stats: [charisma, agility] },
+    }
+  - {
+      id: polish_armor,
+      name: 'Polish armor for a coin',
+      ages: { min: 6, max: 13 },
+      where: [tavern, barracks],
+      paths: [mercenary, craft],
+      gains: { stats: [dexterity, endurance], gold: [1, 3] },
+    }
+  - {
+      id: veteran_war_stories,
+      name: 'Beg an old veteran for war stories',
+      ages: { min: 5, max: 12 },
+      where: [tavern],
+      paths: [mercenary, wanderer],
+      gains: { stats: [willpower, perception] },
+    }
+  - {
+      id: fight_for_sweets,
+      name: 'Fight for sweets in a ring of children',
+      ages: { min: 7, max: 13 },
+      where: [anywhere],
+      paths: [mercenary, warrior],
+      suits: { backgrounds: [background_arena_raised] },
+      gains: { stats: [strength, agility], gold: [0, 2] },
+      risk: { label: 'Bloody nose', chance: 25, health: [1, 4] },
+    }
+  - {
+      id: guard_the_orchard,
+      name: "Guard the neighbors' orchard for apples",
+      ages: { min: 7, max: 13 },
+      where: [anywhere],
+      paths: [mercenary, wilds],
+      suits: { backgrounds: [background_mercenarys_child] },
+      gains: { stats: [perception, endurance] },
+    }
+  - {
+      id: nurse_a_bird,
+      name: 'Nurse a hurt bird back to health',
+      ages: { min: 4, max: 10 },
+      where: [anywhere],
+      paths: [healer, wilds],
+      gains: { stats: [intuition, dexterity] },
+    }
+  - {
+      id: grind_herbs,
+      name: 'Grind herbs for the healer',
+      ages: { min: 8, max: 13 },
+      where: [healer, temple],
+      paths: [healer, craft],
+      suits: { backgrounds: [background_alchemists_apprentice] },
+      gains: { stats: [intellect, dexterity], gold: [0, 2] },
+    }
+  - {
+      id: sit_with_sick_friend,
+      name: 'Sit with a sick friend',
+      ages: { min: 5, max: 12 },
+      where: [anywhere],
+      paths: [healer, hearth],
+      gains: { stats: [willpower, intuition] },
+      risk: { label: 'Caught it too', chance: 10, health: [1, 4] },
+    }
+  - {
+      id: carry_messages,
+      name: 'Carry messages between feuding neighbors',
+      ages: { min: 7, max: 13 },
+      where: [anywhere],
+      paths: [court, trade],
+      gains: { stats: [charisma, intuition], gold: [0, 2] },
+    }
+  - {
+      id: put_on_a_play,
+      name: 'Put on a play for the village',
+      ages: { min: 5, max: 12 },
+      where: [anywhere],
+      paths: [court, hearth],
+      gains: { stats: [charisma, willpower] },
+    }
+  - {
+      id: stare_at_a_candle,
+      name: 'Try to light a candle by staring at it',
+      ages: { min: 5, max: 12 },
+      where: [anywhere],
+      paths: [arcane, scholar],
+      gains: { stats: [willpower, intuition] },
+    }
+  - {
+      id: spy_on_wise_woman,
+      name: 'Spy on the village wise woman',
+      ages: { min: 7, max: 13 },
+      where: [wilds],
+      paths: [arcane, shadow],
+      gains: { stats: [perception, intellect] },
+      risk: { label: 'Caught', chance: 10, health: [1, 2] },
+    }
+  - {
+      id: follow_the_river,
+      name: 'Follow the river to see where it goes',
+      ages: { min: 6, max: 12 },
+      where: [wilds, road],
+      paths: [wanderer, wilds],
+      gains: { stats: [endurance, perception] },
+      risk: { label: 'Lost overnight', chance: 15, health: [1, 4] },
+    }
+  - {
+      id: stow_away_on_a_cart,
+      name: 'Stow away on a cart to the next town',
+      ages: { min: 8, max: 13 },
+      where: [road],
+      paths: [wanderer, shadow],
+      gains: { stats: [agility, intuition] },
+      risk: { label: 'Caught and sent home', chance: 20, health: [1, 3] },
+    }
+  - {
+      id: secret_den,
+      name: 'Keep a secret den in the woods',
+      ages: { min: 6, max: 13 },
+      where: [wilds],
+      paths: [wilds, shadow],
+      gains: { stats: [perception, endurance] },
+    }
+  - {
+      id: family_library,
+      name: 'Read in the family library',
+      ages: { min: 6, max: 13 },
+      where: [home],
+      paths: [scholar, court],
+      needs: { socialMin: gentry },
+      gains: { stats: [intellect, perception] },
+    }
+  - {
+      id: whittle_toys,
+      name: 'Whittle toys from wood',
+      ages: { min: 5, max: 12 },
+      where: [anywhere],
+      paths: [craft, trade],
+      gains: { stats: [dexterity, intuition], gold: [0, 2] },
+      risk: { label: 'Cut finger', chance: 10, health: [1, 2] },
+    }
+  - {
+      id: sell_berries,
+      name: 'Sell berries by the road',
+      ages: { min: 5, max: 12 },
+      where: [road, market],
+      paths: [trade, wilds],
+      needs: { socialMax: commoner },
+      gains: { stats: [charisma, perception], gold: [0, 3] },
+    }
+  - {
+      id: pray_for_something,
+      name: 'Pray for something you want badly',
+      ages: { min: 4, max: 11 },
+      where: [anywhere],
+      paths: [faith, hearth],
+      gains: { stats: [willpower, intuition] },
+    }
+  - {
+      id: keep_a_pet,
+      name: 'Keep a pet',
+      ages: { min: 4, max: 12 },
+      where: [home],
+      paths: [hearth, wilds],
+      gains: { stats: [intuition, vitality] },
+      risk: { label: 'Scratched', chance: 10, health: [1, 2] },
+    }

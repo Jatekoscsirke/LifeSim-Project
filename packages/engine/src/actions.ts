@@ -231,6 +231,7 @@ export function resolveAction(
             traits: [],
             certain: false,
             aims: [],
+            pursuesHint: false,
           },
           rng,
         );
@@ -267,7 +268,15 @@ export function resolveAction(
       n.scene!.results.push(r);
       // What the reply aimed at becomes real as the beat happens (D46).
       const found = r.possible
-        ? beatEvents(next, content, action.intent.aims, r.step, rng, changes)
+        ? beatEvents(
+            next,
+            content,
+            action.intent.aims,
+            action.intent.pursuesHint,
+            r.step,
+            rng,
+            changes,
+          )
         : [];
       changes.push({
         path: 'character.scene.results',

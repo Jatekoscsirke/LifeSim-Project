@@ -104,6 +104,52 @@ templates:
 
 # Every year-card option: its template and path impact (D36).
 options:
+  # Childhood, batch 3 (approved 2026-12-16)
+  splash_in_the_stream: { template: quiet, impact: trivial }
+  build_a_fort: { template: quiet, impact: trivial }
+  knights_and_monsters: { template: quiet, impact: trivial }
+  collect_stones_and_beetles: { template: quiet, impact: trivial }
+  ask_why: { template: quiet, impact: trivial }
+  hide_and_seek: { template: quiet, impact: trivial }
+  grow_like_a_weed: { template: quiet, impact: trivial, size: instant }
+  race_the_children: { template: quiet, impact: trivial }
+  dance_at_the_festival: { template: quiet, impact: trivial }
+  standing_stones_hum: { template: quiet, impact: trivial }
+  carry_water_and_wood: { template: work, impact: light, size: instant }
+  learn_to_swim: { template: quiet, impact: light }
+  tinker_with_broken_things: { template: quiet, impact: trivial }
+  bandage_scrapes: { template: quiet, impact: trivial }
+  look_after_little_ones: { template: quiet, impact: light }
+  stand_up_to_a_bully: { template: contest, impact: light }
+  lead_the_games: { template: social, impact: trivial }
+  strategy_with_old_men: { template: quiet, impact: trivial }
+  practice_with_a_sling: { template: quiet, impact: trivial }
+  sneak_into_feared_house: { template: shadow, impact: light }
+  fetch_for_sellswords: { template: work, impact: light }
+  beg_on_temple_steps: { template: social, impact: trivial }
+  scavenge_rubbish: { template: quiet, impact: light }
+  ride_lessons: { template: quiet, impact: light }
+  private_tutor: { template: study, impact: light }
+  dancing_and_manners: { template: social, impact: light }
+  polish_armor: { template: work, impact: light, size: instant }
+  veteran_war_stories: { template: quiet, impact: trivial }
+  fight_for_sweets: { template: contest, impact: light }
+  guard_the_orchard: { template: quiet, impact: light }
+  nurse_a_bird: { template: quiet, impact: trivial }
+  grind_herbs: { template: work, impact: light }
+  sit_with_sick_friend: { template: quiet, impact: trivial }
+  carry_messages: { template: social, impact: light }
+  put_on_a_play: { template: social, impact: trivial }
+  stare_at_a_candle: { template: quiet, impact: trivial }
+  spy_on_wise_woman: { template: quiet, impact: light }
+  follow_the_river: { template: journey, impact: light }
+  stow_away_on_a_cart: { template: journey, impact: light }
+  secret_den: { template: quiet, impact: trivial }
+  family_library: { template: quiet, impact: trivial }
+  whittle_toys: { template: quiet, impact: trivial }
+  sell_berries: { template: quiet, impact: trivial }
+  pray_for_something: { template: quiet, impact: trivial }
+  keep_a_pet: { template: quiet, impact: trivial }
   # Childhood
   play_in_the_fields: { template: quiet, impact: trivial }
   follow_a_parent: { template: work, impact: light, size: instant }

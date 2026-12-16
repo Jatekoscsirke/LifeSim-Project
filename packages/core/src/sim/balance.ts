@@ -141,6 +141,7 @@ for (let life = 0; life < LIVES; life++) {
               traits: [],
               certain: false,
               aims: [],
+              pursuesHint: false,
               shift: choose.int(-1, 1),
               note: '',
             },

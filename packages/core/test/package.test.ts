@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   beatModifiers,
   fadeLeads,
+  ineligibleReason,
   leadOptionId,
   openLead,
   realizeReward,
@@ -24,6 +25,7 @@ const STEADY: Omit<SceneIntent, 'attribute'> = {
   note: '',
   certain: false,
   aims: [],
+  pursuesHint: false,
 };
 
 /** A fresh life at an age and place, with one option on its card. */
@@ -85,6 +87,31 @@ describe('scene package: content', () => {
     expect(sceneSize(c, 'make_a_friend')).toBe('quiet');
     expect(sceneSize(c, 'hunt_a_bounty')).toBe('big');
     expect(sceneSize(c, leadOptionId('ruined_shrine', 0))).toBe('big');
+  });
+});
+
+describe('childhood options, batch 3 (approved by Dave 2026-12-16)', () => {
+  it('gives every path exactly 6 childhood options (main path, ages 3 to 13)', () => {
+    const { lore } = setup();
+    const c: Record<string, number> = {};
+    for (const o of lore.yearContent.options)
+      if (o.ages.min <= 13 && (o.ages.max === null || o.ages.max >= 3))
+        c[o.paths[0]!] = (c[o.paths[0]!] ?? 0) + 1;
+    expect(Object.keys(c)).toHaveLength(13);
+    for (const [path, n] of Object.entries(c)) expect(n, path).toBe(6);
+  });
+  it('locks tutors to gentry and begging to commoners and below', () => {
+    const { lore } = setup();
+    const find = (id: string) => lore.yearContent.options.find((o) => o.id === id)!;
+    const t = at(8, 'private_tutor', 'home');
+    const st = structuredClone(t.s);
+    st.character.socialRank = 'commoner';
+    expect(ineligibleReason(st, lore.yearContent, find('private_tutor'))).not.toBeNull();
+    st.character.socialRank = 'gentry';
+    expect(ineligibleReason(st, lore.yearContent, find('private_tutor'))).toBeNull();
+    expect(ineligibleReason(st, lore.yearContent, find('scavenge_rubbish'))).not.toBeNull();
+    st.character.socialRank = 'outcast';
+    expect(ineligibleReason(st, lore.yearContent, find('scavenge_rubbish'))).toBeNull();
   });
 });
 
@@ -347,6 +374,55 @@ describe('scene package: rewards fit the scene (Dave)', () => {
         expect(st.character.knowledge).not.toContain('smith_trial');
       }
     }
+  });
+});
+
+describe('knowledge is earned: hints first (Dave)', () => {
+  it('gives each scene one fitting hint topic, picked at the start', () => {
+    const t = at(20, 'drill_with_the_watch');
+    const st = t.run(structuredClone(t.s), {
+      id: uid(),
+      kind: 'year_pick',
+      optionId: 'drill_with_the_watch',
+    }).state;
+    const sc = st.character.scene!;
+    const k = t.lore.yearContent.rewards.knowledge.find((x) => x.id === sc.hint);
+    expect(k, 'hint').toBeTruthy();
+    expect(k!.fits).toContain(sc.templateId);
+  });
+  it('learns nothing when the replies never go after the hint', () => {
+    const t = at(20, 'drill_with_the_watch');
+    let st = mighty(structuredClone(t.s));
+    st = t.run(st, { id: uid(), kind: 'year_pick', optionId: 'drill_with_the_watch' }).state;
+    while (st.character.scene) st = reply(t.run, st, { aims: ['learn'] }).state;
+    expect(st.character.knowledge).toEqual([]);
+  });
+  it('learns exactly the hint when a reply goes after it', () => {
+    const t = at(20, 'drill_with_the_watch');
+    let st = mighty(structuredClone(t.s));
+    st = t.run(st, { id: uid(), kind: 'year_pick', optionId: 'drill_with_the_watch' }).state;
+    const hint = st.character.scene!.hint!;
+    while (st.character.scene) st = reply(t.run, st, { pursuesHint: true }).state;
+    expect(st.character.knowledge).toEqual([hint]);
+  });
+  it('a lead pays only its own knowledge, and nothing random once that is known', () => {
+    const t = at(20, 'drill_with_the_watch');
+    const st = structuredClone(t.s);
+    st.character.knowledge = ['tower_workshop'];
+    const line = realizeReward(
+      st,
+      t.lore.yearContent,
+      'learn',
+      { template: 'journey', source: leadOptionId('sunken_tower', 0), big: true },
+      new Rng('tower-known'),
+      [],
+    );
+    expect(line).toBeNull();
+    expect(st.character.knowledge).toEqual(['tower_workshop']);
+  });
+  it('never gives knowledge as the default end-of-scene reward', () => {
+    const d = setup().lore.yearContent.rewards.defaultReward;
+    for (const kind of Object.values(d)) expect(kind).not.toBe('learn');
   });
 });
 
