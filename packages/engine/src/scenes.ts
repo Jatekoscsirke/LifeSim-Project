@@ -60,12 +60,24 @@ export function startScene(
     const tier = arenaTier(state, content);
     setting = tier.id;
     const fight = template.beats.find((b) => b.fight) ?? template.beats[0]!;
-    plan = Array.from({ length: tier.bouts }, (_, i) => ({
+    // A new opponent every bout (playtest, Dave): drawn without repeats, and when a tier
+    // has fewer opponents than bouts, the list starts over but never twice in a row.
+    const foes: string[] = [];
+    let pool: string[] = [];
+    for (let i = 0; i < tier.bouts; i++) {
+      if (!pool.length)
+        pool = tier.opponents.filter((o) => o !== foes.at(-1) || tier.opponents.length === 1);
+      const pick = pool.splice(rng.int(0, pool.length - 1), 1)[0]!;
+      foes.push(pick);
+      if (!pool.length)
+        pool = tier.opponents.filter((o) => o !== pick || tier.opponents.length === 1);
+    }
+    plan = foes.map((foe, i) => ({
       label: `${tier.name}, bout ${i + 1}`,
       attributes: fight.attributes,
       fight: true,
       difficulty: tier.difficulty + i,
-      foe: tier.opponents[rng.int(0, tier.opponents.length - 1)]!,
+      foe,
     }));
   } else if (sc.hunt.optionIds.includes(option.id)) {
     const place = state.character.locationId ? state.places[state.character.locationId] : undefined;

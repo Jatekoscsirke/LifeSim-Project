@@ -165,6 +165,23 @@ describe('year scenes: the arena (D36)', () => {
     const pit = lore.yearContent.scenes.arena.tiers[0]!;
     expect(pit.opponents).toContain(plan[0]!.foe);
   });
+  it('gives every bout a new opponent, never the same one twice in a row (playtest, Dave)', () => {
+    for (let n = 0; n < 40; n++) {
+      const { s, run } = at(18, 'enter_the_arena', 'capital');
+      for (const wins of [0, 3, 10]) {
+        const st = structuredClone(s);
+        st.character.arenaWins = wins;
+        st.character.renown = { realm_valdren: 50 };
+        const foes = run(st, {
+          id: uid(),
+          kind: 'year_pick',
+          optionId: 'enter_the_arena',
+        }).state.character.scene!.plan.map((p) => p.foe!);
+        foes.forEach((f, i) => expect(f).not.toBe(foes[i - 1]));
+        if (wins < 10) expect(new Set(foes).size).toBe(foes.length);
+      }
+    }
+  });
   it('moves up to the Sand (4 bouts) after 3 wins', () => {
     const { s, run, lore } = at(18, 'enter_the_arena', 'capital');
     s.character.arenaWins = 3;
@@ -190,7 +207,10 @@ describe('year scenes: rule sheets and penalties', () => {
       let st = run(s, { id: uid(), kind: 'year_pick', optionId: 'tavern_brawl' }).state;
       while (st.character.scene) st = reply(run, st, { shift: 1 }).state;
       const caps = lore.yearContent.scenes.templates.find((t) => t.id === 'contest')!.caps;
-      const cap = Math.ceil((caps.stats + Math.floor(0.1 * strength)) * 1.5); // legendary at most
+      const cap = Math.ceil(
+        (caps.stats + Math.floor(lore.yearContent.scenes.tuning.capShareOfAttribute * strength)) *
+          1.5,
+      ); // legendary at most
       expect(st.character.stats.strength! - strength).toBeLessThanOrEqual(cap);
     }
   });
