@@ -25,7 +25,7 @@ The one planning document (D62). Every piece of work, idea, known issue and thin
 ## Build order (agreed with Dave, 2026-12-17)
 
 1. Finish death and epitaph (step 3: death screen and epitaph) and make it work.
-2. **Save fix next**, so saves survive updates and long test lives stay safe (Milestone 2, "Save fix"). Built (D72), awaiting Dave's playtest.
+2. **Save fix next**, so saves survive updates and long test lives stay safe (Milestone 2, "Save fix"). Done (D72): Dave playtested and approved it on 2026-12-17.
 3. Then the remaining Milestone 2 items, one at a time.
 4. **Traits (Dave, 2026-12-17):** only the seed traits and trait evolution are built; the Sovereign tier waits until every system it needs is in the game (last row of Milestone 7).
 5. **The roadmap is frozen until Milestone 2 is done.** New ideas still get a row in their milestone here, but no planning sessions for them. Brainstorming in parallel is fine as long as it doesn't become a second build.
@@ -199,7 +199,7 @@ Design: `docs/design/lifespan-and-ageing.md` and `docs/design/death-and-epitaph.
 
 | Deliverable | Status | Tests | Notes |
 |---|---|---|---|
-| Save fix: rule fingerprint on each action, checkpoints when rules change so "Check save integrity" replays only from the last one, save-format upgrades on load, a library of old saves that CI opens every run | 🟩 | save-fix.test, save-library.test, store.test, e2e | D72. Plan approved by Dave 2026-12-17 without the backup step. Lives from before it get a checkpoint the first time they are opened, so the integrity check no longer reports a false FAILED. Awaiting Dave's playtest |
+| Save fix: rule fingerprint on each action, checkpoints when rules change so "Check save integrity" replays only from the last one, save-format upgrades on load, a library of old saves that CI opens every run | ✅ | save-fix.test, save-library.test, store.test, e2e | D72. Plan approved by Dave 2026-12-17 without the backup step; playtested and approved by Dave 2026-12-17. Lives from before it get a checkpoint the first time they are opened, so the integrity check no longer reports a false FAILED. |
 
 ### Fixes from Dave's playtests
 
