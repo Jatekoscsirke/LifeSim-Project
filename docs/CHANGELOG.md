@@ -41,6 +41,7 @@ Section types used in each release:
 - New action kind `own_deed`. No change to the save or the database, so older lives load as before; the rules fingerprint changes with `rules.yaml`.
 
 ---
+
 ## [Unreleased] — Milestone 2: plan change (D74)
 
 ### Changed
