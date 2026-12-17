@@ -55,7 +55,13 @@ export function SideNav(props: {
             void api
               .verifyReplay(saveId)
               .then((r) =>
-                setReplay(r.ok ? `Replay OK (${r.actions} actions)` : 'Replay check FAILED'),
+                setReplay(
+                  !r.ok
+                    ? 'Replay check FAILED'
+                    : r.skipped > 0 && r.since
+                      ? `Replay OK since the update of ${new Date(r.since).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} (${r.actions} actions; ${r.skipped} earlier not rechecked)`
+                      : `Replay OK (${r.actions} actions)`,
+                ),
               )
           }
         >

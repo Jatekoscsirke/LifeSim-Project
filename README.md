@@ -78,17 +78,17 @@ The packages form layers, and lint enforces them: `shared` (schemas, seeded dice
 
 Modules from the handover:
 
-| Module          | Responsibility                                                                                     |
-| --------------- | -------------------------------------------------------------------------------------------------- |
-| Lore store      | Owner-written canon, read-only at runtime                                                          |
-| Save store      | Character, NPCs, places, items, skills, open threads, event log; migrations and versioned schemas  |
-| Year engine     | Ages the character, runs the scheduler, rolls dice                                                 |
-| Action resolver | Validates and resolves actions deterministically with a seeded RNG                                 |
-| Context builder | Picks what the AI sees on each call, within the token budget                                       |
-| AI adapter      | Provider and model per job, JSON schemas, retries, mock provider, cost tracking                    |
-| Validator       | Checks every AI response before anything is saved                                                  |
-| Skill system    | Building blocks, skill records, usage log, evolution                                               |
-| UI              | Chat-style story feed with game controls, character sheet, people, inventory, skill book, life log |
+| Module          | Responsibility                                                                                                                                                 |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lore store      | Owner-written canon, read-only at runtime                                                                                                                      |
+| Save store      | Character, NPCs, places, items, skills, open threads, event log; migrations, versioned schemas, save-format upgrades, rules fingerprints and checkpoints (D71) |
+| Year engine     | Ages the character, runs the scheduler, rolls dice                                                                                                             |
+| Action resolver | Validates and resolves actions deterministically with a seeded RNG                                                                                             |
+| Context builder | Picks what the AI sees on each call, within the token budget                                                                                                   |
+| AI adapter      | Provider and model per job, JSON schemas, retries, mock provider, cost tracking                                                                                |
+| Validator       | Checks every AI response before anything is saved                                                                                                              |
+| Skill system    | Building blocks, skill records, usage log, evolution                                                                                                           |
+| UI              | Chat-style story feed with game controls, character sheet, people, inventory, skill book, life log                                                             |
 
 ### Action pipeline
 
@@ -152,6 +152,8 @@ The true answer. Never sent until the player has unlocked it.
   - determinism: the same seed and actions give byte-identical states, and a saved life replays exactly from its action log
   - idempotency: a retried action id never applies twice
   - save and reload keeps everything; the event log is append-only; newer save files are refused
+  - saves survive updates (D71): older save formats are upgraded on load; each action stores the rules fingerprint it was played under; a life opened under changed rules gets a checkpoint, and the integrity check replays from the latest one
+  - save library: every sample save in `packages/core/test/fixtures/saves` (made by earlier builds) opens, upgrades, passes the integrity check and plays on. Run `pnpm saves:sample <name>` and commit the file whenever the save format or the database changes; raise `ENGINE_RULES_VERSION` (`packages/engine/src/version.ts`) whenever the engine's results change
   - AI adapter: schema validation, retries, plain fallback, cost limit, unknown-id rejection, recorded responses reused on retry
   - prompt cache: the fixed prompt prefix is byte-identical between calls and changes only deliberately (snapshot)
   - lore: importer errors, and leak tests that a locked secret (a canary string) never leaves the lore store

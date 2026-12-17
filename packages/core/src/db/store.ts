@@ -21,6 +21,7 @@ import {
   type SaveMeta,
 } from '@hollow/shared';
 import { LATEST_DB_VERSION, MIGRATIONS } from './migrations';
+import { SAVE_UPGRADES, upgradeState, type RawState, type SaveUpgrade } from './save-upgrades';
 
 type Db = Database.Database;
 
@@ -55,10 +56,49 @@ export interface AiCallRow {
 
 export class ActionConflictError extends Error {}
 
+/** A snapshot of a life that the integrity check replays from (D71). */
+export interface Checkpoint {
+  /** How many of the life's stored actions came before this state. */
+  actions: number;
+  /** The rules fingerprint it was taken under ('unknown' for lives from before D71). */
+  rules: string;
+  state: GameState;
+  createdAt: string;
+}
+
+export interface SaveStoreOptions {
+  /** For tests: the save format version this build writes, and its upgrades. */
+  saveSchemaVersion?: number;
+  upgrades?: SaveUpgrade[];
+}
+
+/** Checks a whole stored state against today's schemas, filling in defaults. */
+function parseState(raw: RawState): GameState {
+  const map = <T>(v: unknown, parse: (x: unknown) => T): Record<string, T> =>
+    Object.fromEntries(
+      Object.entries((v ?? {}) as Record<string, unknown>).map(([k, x]) => [k, parse(x)]),
+    );
+  return {
+    meta: SaveMetaSchema.parse(raw.meta),
+    character: CharacterSchema.parse(raw.character),
+    npcs: map(raw.npcs, (x) => NpcSchema.parse(x)),
+    places: map(raw.places, (x) => PlaceSchema.parse(x)),
+    items: map(raw.items, (x) => ItemSchema.parse(x)),
+    traits: map(raw.traits, (x) => TraitSchema.parse(x)),
+    threads: map(raw.threads, (x) => OpenThreadSchema.parse(x)),
+    playerFacts: (raw.playerFacts ?? []) as string[],
+    activityCounts: (raw.activityCounts ?? {}) as Record<string, number>,
+  };
+}
+
 export class SaveStore {
   readonly db: Db;
+  private readonly saveSchemaVersion: number;
+  private readonly upgrades: SaveUpgrade[];
 
-  constructor(path: string) {
+  constructor(path: string, opts: SaveStoreOptions = {}) {
+    this.saveSchemaVersion = opts.saveSchemaVersion ?? SAVE_SCHEMA_VERSION;
+    this.upgrades = opts.upgrades ?? SAVE_UPGRADES;
     this.db = new Database(path);
     this.db.pragma('journal_mode = WAL');
     this.db.pragma('foreign_keys = ON');
@@ -97,8 +137,11 @@ export class SaveStore {
 
   // --- Saves ------------------------------------------------------------------
 
-  /** Creates a save, and its first log entries, in one transaction. */
-  createSave(state: GameState, events: Omit<EventLogEntry, 'seq'>[] = []): void {
+  /**
+   * Creates a save, its first log entries and its first checkpoint, in one transaction.
+   * `rules` is the rules fingerprint the life starts under.
+   */
+  createSave(state: GameState, events: Omit<EventLogEntry, 'seq'>[] = [], rules = 'unknown'): void {
     this.db.transaction(() => {
       const now = new Date().toISOString();
       this.db
@@ -114,6 +157,7 @@ export class SaveStore {
           now,
         );
       this.writeRecords(state);
+      this.addCheckpoint(state.meta.saveId, 0, rules, state);
       for (const fact of state.playerFacts) {
         this.addKnowledge(state.meta.saveId, {
           factId: fact,
@@ -132,75 +176,143 @@ export class SaveStore {
     ).map((r) => SaveMetaSchema.parse(JSON.parse(r.meta)));
   }
 
-  /** The state this life started from (used to replay its actions). */
+  /** The state this life started from. */
   initialState(saveId: string): GameState {
     const row = this.db.prepare('SELECT initial FROM saves WHERE save_id = ?').get(saveId) as
       { initial: string } | undefined;
     if (!row) throw new Error(`No save with id ${saveId}`);
-    const initial = JSON.parse(row.initial) as GameState;
-    // Fill fields added after the save was made (their schema defaults), so replay matches.
-    initial.character = CharacterSchema.parse(initial.character);
-    initial.meta = SaveMetaSchema.parse(initial.meta);
-    return initial;
+    return this.readStoredState(JSON.parse(row.initial) as RawState);
+  }
+
+  /** A stored snapshot, upgraded to today's format in memory and checked. */
+  private readStoredState(raw: RawState): GameState {
+    return parseState(upgradeState(raw, this.saveSchemaVersion, this.upgrades));
   }
 
   deleteSave(saveId: string): void {
     this.db.prepare('DELETE FROM saves WHERE save_id = ?').run(saveId);
   }
 
+  /**
+   * The life as saved. A life saved in an older format is upgraded first and
+   * written back, so the upgrade runs only once (D71).
+   */
   loadState(saveId: string): GameState {
+    let raw = this.rawState(saveId);
+    if (Number(raw.meta.schemaVersion) !== this.saveSchemaVersion) {
+      this.upgradeSave(saveId, raw);
+      raw = this.rawState(saveId);
+    }
+    return parseState(raw);
+  }
+
+  /** The stored rows of a save put together as one state, unchecked. */
+  private rawState(saveId: string): RawState {
     const row = this.db.prepare('SELECT meta, extra FROM saves WHERE save_id = ?').get(saveId) as
       { meta: string; extra: string } | undefined;
     if (!row) throw new Error(`No save with id ${saveId}`);
-    const meta = SaveMetaSchema.parse(JSON.parse(row.meta));
-    if (meta.schemaVersion !== SAVE_SCHEMA_VERSION) {
-      throw new Error(
-        `Save schema v${meta.schemaVersion} needs migrating to v${SAVE_SCHEMA_VERSION}`,
-      );
-    }
     const extra = JSON.parse(row.extra) as { activityCounts?: Record<string, number> };
     const rows = this.db
       .prepare('SELECT kind, id, data FROM records WHERE save_id = ? ORDER BY kind, id')
-      .all(saveId) as {
-      kind: RecordKind;
-      id: string;
-      data: string;
-    }[];
-    const state: Omit<GameState, 'character'> & { character?: GameState['character'] } = {
-      meta,
-      npcs: {},
-      places: {},
-      items: {},
-      traits: {},
-      threads: {},
+      .all(saveId) as { kind: RecordKind; id: string; data: string }[];
+    const maps: Record<Exclude<RecordKind, 'character'>, Record<string, unknown>> = {
+      npc: {},
+      place: {},
+      item: {},
+      trait: {},
+      thread: {},
+    };
+    let character: unknown;
+    for (const r of rows) {
+      const data: unknown = JSON.parse(r.data);
+      if (r.kind === 'character') character = data;
+      else maps[r.kind][r.id] = data;
+    }
+    if (character === undefined) throw new Error(`Save ${saveId} has no character record`);
+    return {
+      meta: JSON.parse(row.meta) as Record<string, unknown>,
+      character,
+      npcs: maps.npc,
+      places: maps.place,
+      items: maps.item,
+      traits: maps.trait,
+      threads: maps.thread,
       playerFacts: this.knownFacts(saveId, 'player'),
       activityCounts: extra.activityCounts ?? {},
     };
-    for (const r of rows) {
-      const data: unknown = JSON.parse(r.data);
-      switch (r.kind) {
-        case 'character':
-          state.character = CharacterSchema.parse(data);
-          break;
-        case 'npc':
-          state.npcs[r.id] = NpcSchema.parse(data);
-          break;
-        case 'place':
-          state.places[r.id] = PlaceSchema.parse(data);
-          break;
-        case 'item':
-          state.items[r.id] = ItemSchema.parse(data);
-          break;
-        case 'trait':
-          state.traits[r.id] = TraitSchema.parse(data);
-          break;
-        case 'thread':
-          state.threads[r.id] = OpenThreadSchema.parse(data);
-          break;
-      }
-    }
-    if (!state.character) throw new Error(`Save ${saveId} has no character record`);
-    return state as GameState;
+  }
+
+  /**
+   * Brings a save in an older format up to today's, in one transaction: the
+   * current state, its starting state and every checkpoint.
+   */
+  private upgradeSave(saveId: string, raw: RawState): void {
+    const target = this.saveSchemaVersion;
+    const state = parseState(upgradeState(raw, target, this.upgrades));
+    this.db.transaction(() => {
+      this.db
+        .prepare('UPDATE saves SET meta = ?, extra = ? WHERE save_id = ?')
+        .run(
+          JSON.stringify(SaveMetaSchema.parse(state.meta)),
+          JSON.stringify({ activityCounts: state.activityCounts }),
+          saveId,
+        );
+      this.writeRecords(state);
+      const init = this.db.prepare('SELECT initial FROM saves WHERE save_id = ?').get(saveId) as {
+        initial: string;
+      };
+      this.db
+        .prepare('UPDATE saves SET initial = ? WHERE save_id = ?')
+        .run(JSON.stringify(this.readStoredState(JSON.parse(init.initial) as RawState)), saveId);
+      const cps = this.db
+        .prepare('SELECT actions, state FROM checkpoints WHERE save_id = ?')
+        .all(saveId) as { actions: number; state: string }[];
+      const put = this.db.prepare(
+        'UPDATE checkpoints SET state = ? WHERE save_id = ? AND actions = ?',
+      );
+      for (const cp of cps)
+        put.run(
+          JSON.stringify(this.readStoredState(JSON.parse(cp.state) as RawState)),
+          saveId,
+          cp.actions,
+        );
+    })();
+  }
+
+  // --- Checkpoints (D71) ------------------------------------------------------
+
+  /** Stores a snapshot of a life after its first `actions` stored actions. */
+  addCheckpoint(saveId: string, actions: number, rules: string, state: GameState): void {
+    this.db
+      .prepare(
+        'INSERT OR REPLACE INTO checkpoints (save_id, actions, rules, state, created_at) VALUES (?, ?, ?, ?, ?)',
+      )
+      .run(saveId, actions, rules, JSON.stringify(state), new Date().toISOString());
+  }
+
+  /** The latest checkpoint, or the latest one taken at or before `atMost` actions. */
+  latestCheckpoint(saveId: string, atMost = Number.MAX_SAFE_INTEGER): Checkpoint {
+    const row = this.db
+      .prepare(
+        'SELECT actions, rules, state, created_at FROM checkpoints WHERE save_id = ? AND actions <= ? ORDER BY actions DESC LIMIT 1',
+      )
+      .get(saveId, atMost) as
+      { actions: number; rules: string; state: string; created_at: string } | undefined;
+    if (!row) throw new Error(`Save ${saveId} has no checkpoint`);
+    return {
+      actions: row.actions,
+      rules: row.rules,
+      state: this.readStoredState(JSON.parse(row.state) as RawState),
+      createdAt: row.created_at,
+    };
+  }
+
+  /** The rules fingerprint of the latest checkpoint, without reading its state. */
+  latestCheckpointRules(saveId: string): string | null {
+    const row = this.db
+      .prepare('SELECT rules FROM checkpoints WHERE save_id = ? ORDER BY actions DESC LIMIT 1')
+      .get(saveId) as { rules: string } | undefined;
+    return row?.rules ?? null;
   }
 
   /** Replaces all records of a save with the given state (inside the caller's transaction). */
@@ -229,24 +341,34 @@ export class SaveStore {
     return row ? { saveId: row.save_id, outcome: JSON.parse(row.outcome) as ActionOutcome } : null;
   }
 
-  listActions(saveId: string): ActionRequest[] {
+  /** The life's stored actions in order, from the `from`-th on. */
+  listActions(saveId: string, from = 0): ActionRequest[] {
     return (
-      this.db.prepare('SELECT request FROM actions WHERE save_id = ? ORDER BY seq').all(saveId) as {
-        request: string;
-      }[]
+      this.db
+        .prepare('SELECT request FROM actions WHERE save_id = ? AND seq >= ? ORDER BY seq')
+        .all(saveId, from) as { request: string }[]
     ).map((r) => JSON.parse(r.request) as ActionRequest);
+  }
+
+  actionCount(saveId: string): number {
+    return (
+      this.db.prepare('SELECT COUNT(*) AS n FROM actions WHERE save_id = ?').get(saveId) as {
+        n: number;
+      }
+    ).n;
   }
 
   /**
    * Saves a resolved action atomically: new state, event log entries and the
    * action record. If the action id was already committed, nothing is written and
-   * the stored outcome is returned instead.
+   * the stored outcome is returned instead. `rules` is the rules fingerprint it was played under.
    */
   commitAction(
     request: ActionRequest,
     state: GameState,
     outcome: ActionOutcome,
     events: Omit<EventLogEntry, 'seq'>[],
+    rules: string | null = null,
   ): { outcome: ActionOutcome; duplicate: boolean } {
     return this.db.transaction(() => {
       const existing = this.getAction(request.id);
@@ -273,7 +395,7 @@ export class SaveStore {
       ).n;
       this.db
         .prepare(
-          'INSERT INTO actions (action_id, save_id, seq, request, outcome, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+          'INSERT INTO actions (action_id, save_id, seq, request, outcome, created_at, rules) VALUES (?, ?, ?, ?, ?, ?, ?)',
         )
         .run(
           request.id,
@@ -282,6 +404,7 @@ export class SaveStore {
           JSON.stringify(request),
           JSON.stringify(outcome),
           new Date().toISOString(),
+          rules,
         );
       return { outcome, duplicate: false };
     })();

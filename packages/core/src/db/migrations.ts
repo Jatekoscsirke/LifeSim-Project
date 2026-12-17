@@ -105,6 +105,30 @@ export const MIGRATIONS: Migration[] = [
       UPDATE ai_calls SET job = 'scene_narration' WHERE job = 'followup';
     `,
   },
+  {
+    version: 3,
+    description: 'Save fix (D71): rules fingerprint on each action, checkpoints',
+    sql: `
+      -- The rules an action was played under. NULL for actions from before this column.
+      ALTER TABLE actions ADD COLUMN rules TEXT;
+
+      -- A snapshot of a life, taken when it starts and whenever it is opened under
+      -- changed rules. The integrity check replays only from the latest one.
+      CREATE TABLE checkpoints (
+        save_id    TEXT NOT NULL REFERENCES saves(save_id) ON DELETE CASCADE,
+        actions    INTEGER NOT NULL,      -- how many stored actions come before this state
+        rules      TEXT NOT NULL,         -- the rules fingerprint it was taken under
+        state      TEXT NOT NULL,         -- GameState JSON
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (save_id, actions)
+      );
+
+      -- Lives from before: their starting state becomes the first checkpoint, under
+      -- unknown rules, so the game takes a fresh one the next time they are opened.
+      INSERT INTO checkpoints (save_id, actions, rules, state, created_at)
+        SELECT save_id, 0, 'unknown', initial, created_at FROM saves;
+    `,
+  },
 ];
 
 export const LATEST_DB_VERSION = MIGRATIONS[MIGRATIONS.length - 1]!.version;

@@ -417,10 +417,14 @@ export class SceneFlow {
     return this.scene(saveId, note);
   }
 
-  /** The save's state just before its i-th stored action, rebuilt by replaying the ones before. */
+  /**
+   * The save's state just before its i-th stored action, rebuilt from the
+   * latest checkpoint at or before it by replaying the actions in between.
+   */
   private stateBefore(saveId: string, i: number): GameState {
-    let state = this.store.initialState(saveId);
-    for (const a of this.store.listActions(saveId).slice(0, i))
+    const cp = this.store.latestCheckpoint(saveId, i);
+    let state = cp.state;
+    for (const a of this.store.listActions(saveId, cp.actions).slice(0, i - cp.actions))
       state = resolveAction(state, a, this.lore.rules, {
         allowDebug: true,
         content: this.lore.yearContent,

@@ -32,6 +32,8 @@ describe('save store', () => {
     });
     store.close();
     const raw = new Database(dbPath);
+    // Undo migration 3 too, so the file looks like a version 1 save file.
+    raw.exec('DROP TABLE checkpoints; ALTER TABLE actions DROP COLUMN rules;');
     raw.pragma('user_version = 1');
     raw.close();
     const again = new SaveStore(dbPath);
@@ -186,6 +188,6 @@ describe('actions', () => {
       game.perform(id, { id: uid(), kind: 'rest' });
       game.perform(id, { id: uid(), kind: 'age_up' });
     }
-    expect(game.verifyReplay(id)).toEqual({ ok: true, actions: 18 });
+    expect(game.verifyReplay(id)).toEqual({ ok: true, actions: 18, skipped: 0, since: null });
   });
 });
