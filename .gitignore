@@ -11,3 +11,4 @@ coverage/
 *.sqlite-*
 saves/
 .DS_Store
+!packages/core/test/fixtures/saves/
