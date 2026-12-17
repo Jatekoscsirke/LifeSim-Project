@@ -355,10 +355,11 @@ Split from Milestone 5 (D68, Dave 2026-12-17) so World pressure doesn't hold fiv
 | Mutations, prototypes, lost knowledge, combining skills | ⬜ | | |
 | Magic and martial ranks | ⬜ | | Rank names are proposals |
 | Emergent paths with AI-named titles and per-path ranks (also for non-combat paths) | ⬜ | | |
-| Sovereign traits (trait tier 3): rare, late; the trait resonates with its god | 💡 | | Dave, 2026-12-16. Comes with breakthroughs, after the faith system |
+| Sovereign traits (trait tier 3): rare, late; the trait resonates with its god | 💡 | | Dave, 2026-12-16. Comes with breakthroughs, after the faith system. Rules from the audit (Dave, 2026-12-17, see the [traits doc](https://claude.ai/artifact/46m6rf6jRe848PVgzbWCuo)): one per life, never copied, inherited, fused or carried into a new life; one holder per Sovereign per world; its own point budget; Joan, Hammurabi, the debt legend, Faust, Tiresias and Odysseus run on engine records, never AI judgement. **When designing this tier:** define the triggers and vague terms ("big moment", "far stronger", "under your protection", "deep bond") and revisit hidden conditions that have no system behind them |
 | Earned traits: traits from how you lived (years of fighting give *Scarred*) | 💡 | | Left out of the trait steps for now (Dave) |
 | Strain testing with Midas | 💡 | | Dave, 2026-12-17: Midas (Sovereign) makes abilities cost nothing, so strain is the only limit left. Playtest strain hard when Midas is built |
 | Races and peoples | 💡 | | Dave, 2026-12-17: needed for Lilith (Sovereign), whose infection creates a new people descended from the player. Placement is a proposal |
+| Stress and morale (mental strain, motivation, rest quality, emotional distress) | 💡 | | Dave, 2026-12-17: seven of the ten seed downsides need it (Hungry, Possessive, Competitive, Attached, Sensitive, Watchful, Restless). Until it exists, seeds use only systems that exist. Placement is a proposal |
 | Crafting paths (artificer, alchemist, scholar) | ⬜ | | Reuses the Milestone 3 create-and-evolve system |
 | World reaction to outstanding public feats | ⬜ | | The big-feat part of the reputation system (D68); uses Milestone 3's witness tracking |
 | Artifacts | ⬜ | | |
@@ -370,7 +371,7 @@ Split from Milestone 5 (D68, Dave 2026-12-17) so World pressure doesn't hold fiv
 | Military system | 💡 | | Dave, 2026-12-16: idea only, no design yet. Placement is a proposal |
 | Academy and army options leave the year card | 💡 | | Dave, 2026-12-16: when those systems are built. Each option removed gets a replacement on the same main path, so the 6-per-path balance holds (D60) |
 | Lore for the big institutions and buildings (universities, academies, fighting schools, guild halls, temples) | ⛔ | | Waiting on Dave. Reminder (Dave, 2026-12-16): remind Dave before the academy, military and kingdom-management planning starts |
-| Successor in the same world: after a death, a new character in the same world, where the old one is history (a grave, a legend NPCs remember) | 💡 | | Dave, 2026-12-16. Death records (D67) are kept apart from the world so this can be added without a rebuild |
+| Successor in the same world: after a death, a new character in the same world, where the old one is history (a grave, a legend NPCs remember) | 💡 | | Dave, 2026-12-16. Death records (D67) are kept apart from the world so this can be added without a rebuild. Lazarus (Sovereign reincarnation, Dave likes it) is parked until this exists |
 | Legacy after death (O5) | ⛔ | | Waiting on Dave: whether and how legacy continues. Finished lives are kept in the save. Placement is a proposal |
 
 ## Milestone 8 — Special zones
