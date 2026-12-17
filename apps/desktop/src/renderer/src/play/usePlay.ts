@@ -7,6 +7,7 @@ import type { EventLogEntry, GameState } from '@hollow/shared';
 import type {
   AppStatus,
   CostSummary,
+  CustomPreviewView,
   SceneOddsView,
   SceneView,
   YearCardView,
@@ -29,6 +30,8 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
   /** The odds card for the reply about to be rolled, and the id that roll will use (D44). */
   const [odds, setOdds] = useState<{ id: string; view: SceneOddsView } | null>(null);
   const [hintOdds, setHintOdds] = useState<Record<string, SceneOddsView>>({});
+  /** A typed action outside a scene, read but not done yet, and the id doing it will use (D75). */
+  const [custom, setCustom] = useState<{ id: string; view: CustomPreviewView } | null>(null);
 
   const refresh = useCallback(async () => {
     const [s, l, o, c, yc, sc] = await Promise.all([
@@ -117,6 +120,52 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
     setOdds({ id, view: v });
   };
 
+  /** Does a typed action outside a scene, as it was read (D75). */
+  const doCustom = (id: string, words: string) =>
+    busyWhile(async () => {
+      const r = await api.customAction(saveId, id, words);
+      setCustom(null);
+      if (r.refused) {
+        setReply(words);
+        return onError(r.refused);
+      }
+      setReply('');
+      if (r.opensScene) {
+        setCardOpen(false);
+        await api.sceneOpen(saveId);
+      }
+      if (r.note) onError(`The narrator is unavailable (${r.note}); playing on plain text.`);
+      await refresh();
+    });
+
+  /**
+   * Typed words outside a scene (D75): read into one action and shown on a card
+   * (what it was read as, months, and an own deed's odds) before anything is spent.
+   * "Roll at once" skips the card unless the words were refused or can't be done now.
+   */
+  const sayCustom = async (text: string) => {
+    const words = text.trim();
+    if (!words || busy) return;
+    const id = crypto.randomUUID();
+    let view: CustomPreviewView | null = null;
+    await busyWhile(async () => {
+      view = await api.customPreview(saveId, id, words);
+    });
+    const v = view as CustomPreviewView | null;
+    if (!v) return;
+    // Nothing to weigh (Dave: roll only for what needs it): a deed with no roll just happens.
+    const noRoll = v.kind === 'deed' && Boolean(v.odds?.certain);
+    if ((status?.rollAtOnce || noRoll) && v.kind !== 'refused' && !v.blocked)
+      return doCustom(id, words);
+    setCustom({ id, view: v });
+  };
+
+  /** Back to the box with the words, to change them. */
+  const changeCustom = () => {
+    if (custom) setReply(custom.view.text);
+    setCustom(null);
+  };
+
   const rethink = () => {
     if (odds) setReply(odds.view.text);
     setOdds(null);
@@ -193,6 +242,10 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
     roll,
     say,
     rethink,
+    custom,
+    sayCustom,
+    doCustom,
+    changeCustom,
     leaveScene,
     debugRun,
     debugVersion,

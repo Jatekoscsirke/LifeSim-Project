@@ -24,6 +24,8 @@ import {
   ActionRequestSchema,
   PlayerActionRequestSchema,
   type ActionOutcome,
+  type CustomDoneView,
+  type CustomPreviewView,
   type GameState,
   type DebugInfoView,
   type DeathView,
@@ -39,6 +41,7 @@ import type { AiAdapter, AiResult } from '../ai/adapter';
 import { buildFixedPrefix } from '../ai/prefix';
 import { once } from './once';
 import { SceneFlow } from './scene-flow';
+import { CustomFlow } from './custom-flow';
 import { buildYearCardView } from './year-card-view';
 import { buildDebugInfo } from './debug-view';
 import {
@@ -127,7 +130,16 @@ export class GameService {
       ai,
       perform: (saveId, action, extra) => this.perform(saveId, action, extra),
     });
+    this.custom = new CustomFlow({
+      store,
+      lore,
+      ai,
+      perform: (saveId, action, extra) => this.perform(saveId, action, extra),
+    });
   }
+
+  /** Typed actions outside a scene (D75): custom-flow.ts. */
+  private readonly custom: CustomFlow;
 
   /** Year scenes: opening, replies, odds and walking away (scene-flow.ts). */
   private readonly scenes: SceneFlow;
@@ -417,6 +429,18 @@ export class GameService {
   /** Walk away from the scene: it ends with what was done so far. */
   sceneLeave(saveId: string, actionId: string): Promise<SceneView | null> {
     return this.scenes.sceneLeave(saveId, actionId);
+  }
+
+  // --- Custom free-text actions (D75): see custom-flow.ts --------------------
+
+  /** What typed words would do, read but not done: nothing is spent. */
+  customPreview(saveId: string, actionId: string, text: string): Promise<CustomPreviewView> {
+    return this.custom.preview(saveId, actionId, text);
+  }
+
+  /** Does what the typed words were read as, by the same rules as the buttons, and narrates it. */
+  customAction(saveId: string, actionId: string, text: string): Promise<CustomDoneView> {
+    return this.custom.act(saveId, actionId, text);
   }
 
   /** This year's card and the character's paths and standing, ready to show. */

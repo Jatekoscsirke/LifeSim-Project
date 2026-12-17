@@ -28,6 +28,7 @@ import {
   registerMockEpitaph,
   registerMockSeeds,
   registerMockScene,
+  registerMockCustom,
   registerMockStory,
   SaveStore,
   type AiProvider,
@@ -73,6 +74,7 @@ function buildGame(store: SaveStore, lore: LoreBible, settings: Settings): GameS
   const mock = new MockProvider();
   registerMockStory(mock);
   registerMockScene(mock);
+  registerMockCustom(mock);
   registerMockEpitaph(mock);
   registerMockSeeds(mock, () => lore.yearContent.seeds);
   const providers = new Map<string, AiProvider>([['mock', mock]]);
@@ -271,6 +273,18 @@ function registerIpc(rt: Runtime): void {
       ),
     sceneLeave: (saveId: unknown, actionId: unknown) =>
       rt.game.sceneLeave(SaveId.parse(saveId), z.uuid().parse(actionId)),
+    customPreview: (saveId: unknown, actionId: unknown, text: unknown) =>
+      rt.game.customPreview(
+        SaveId.parse(saveId),
+        z.uuid().parse(actionId),
+        z.string().min(1).max(600).parse(text),
+      ),
+    customAction: (saveId: unknown, actionId: unknown, text: unknown) =>
+      rt.game.customAction(
+        SaveId.parse(saveId),
+        z.uuid().parse(actionId),
+        z.string().min(1).max(600).parse(text),
+      ),
     cost: (saveId: unknown) => {
       const id = SaveId.parse(saveId);
       return { ...rt.game.cost(id), limitUsd: rt.game.load(id).meta.costLimitUsd };

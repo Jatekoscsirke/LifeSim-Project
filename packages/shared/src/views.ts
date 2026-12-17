@@ -88,6 +88,39 @@ export interface SceneOddsView {
   certain: boolean;
 }
 
+/**
+ * A typed action outside a scene, read but not yet done (D75): what it was read
+ * as, what it costs, and for an own deed its odds and caps. Nothing is spent yet.
+ */
+export interface CustomPreviewView {
+  text: string;
+  /** match = runs a button's action; deed = an own deed; refused = nothing happens. */
+  kind: 'match' | 'deed' | 'refused';
+  /** What the words were read as, e.g. "Train Strength" or "Own deed, a season". */
+  label: string;
+  months: number;
+  /** The reader's one line: how it was read, or why it is refused. */
+  note: string;
+  /** Why it can't be done right now (too young, not enough months); nothing is spent. */
+  blocked: string | null;
+  /** An own deed's odds card. */
+  odds: SceneOddsView | null;
+  /** The most an own deed can give or take. */
+  caps: { stats: number; gold: number; healthPct: number; earns: boolean; risky: boolean } | null;
+  /** plain = the AI was unavailable, so the words were read by keywords. */
+  source: 'ai' | 'plain';
+}
+
+/** A typed action that was done (D75). */
+export interface CustomDoneView {
+  /** Set when it was refused: nothing was spent. */
+  refused: string | null;
+  /** It picked this year's path, so the year's scene opens next. */
+  opensScene: boolean;
+  /** Set when the narrator was unavailable and the plain summary is shown. */
+  note: string | null;
+}
+
 export interface YearCardView {
   year: number;
   age: number;

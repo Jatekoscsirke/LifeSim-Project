@@ -4,6 +4,7 @@
  * decides these; the M1 values are placeholders.
  */
 import { z } from 'zod';
+import { DEFAULT_DEED_RULES, DeedRulesSchema } from './deeds';
 
 const KeySchema = z.string().regex(/^[a-z][a-z0-9_]*$/);
 
@@ -197,6 +198,8 @@ export const RulesetSchema = z.object({
     .default({ base: {}, default: 1, sceneOutcomes: {}, rules: [] }),
   /** Ageing and death (D65, D67). Every number and line is Dave's to tune. */
   ageing: AgeingRulesSchema.default(DEFAULT_AGEING),
+  /** Own deeds typed in the "write your own" box (D75): months and caps by size. */
+  deeds: DeedRulesSchema.default(DEFAULT_DEED_RULES),
   /** Numbers for the Actions tab activities. */
   activities: z.object({
     /** Each repeat of an activity in the same year gives this share of the last: 1, 0.6, 0.36... */

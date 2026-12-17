@@ -221,3 +221,32 @@ label.check {
 .belongings .chip {
   margin: 0 6px;
 }
+
+/* A typed action outside a scene (D75) */
+.custom-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 1px solid var(--gold-dim);
+  background: linear-gradient(180deg, #19141b, #0f0c10);
+}
+.custom-card .odds-text,
+.custom-card .odds-note,
+.custom-caps,
+.custom-blocked {
+  margin: 0;
+}
+.custom-blocked {
+  color: var(--crimson-bright);
+}
+.odds-card.bare {
+  padding: 0;
+  border: none;
+  background: none;
+}
+.msg.player .read-as {
+  display: block;
+  color: var(--quiet);
+  font-size: 0.78rem;
+}
