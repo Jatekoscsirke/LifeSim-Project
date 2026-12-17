@@ -57,6 +57,8 @@ export interface AppStatus {
   };
   /** Skip the odds card and roll at once (D44). */
   rollAtOnce: boolean;
+  /** Title-screen music (D76): volume 0 to 1, and mute. */
+  music: { volume: number; muted: boolean };
   /** Problems found at start-up (a damaged settings file, a key that can't be read). */
   notices: string[];
 }
@@ -178,6 +180,7 @@ export interface HollowApi {
   setApiKey(provider: KeyProvider, key: string | null): Promise<AppStatus>;
   setAiMode(mode: AiMode): Promise<AppStatus>;
   setRollAtOnce(on: boolean): Promise<AppStatus>;
+  setMusic(music: { volume: number; muted: boolean }): Promise<AppStatus>;
   setModel(
     job: string,
     choice: { provider: KeyProvider; model: string } | null,
@@ -214,6 +217,7 @@ export const CHANNELS = [
   'setApiKey',
   'setAiMode',
   'setRollAtOnce',
+  'setMusic',
   'setModel',
 ] as const satisfies readonly (keyof HollowApi)[];
 

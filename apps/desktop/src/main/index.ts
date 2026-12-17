@@ -161,6 +161,7 @@ function status(rt: Runtime): AppStatus {
       models: modelStatus(rt),
     },
     rollAtOnce: rt.settings.rollAtOnce,
+    music: rt.settings.music,
     notices: rt.settings.takeNotices(),
   };
 }
@@ -304,6 +305,12 @@ function registerIpc(rt: Runtime): void {
       rt.settings.rollAtOnce = z.boolean().parse(on);
       return status(rt);
     },
+    setMusic: (music: unknown) => {
+      rt.settings.music = z
+        .object({ volume: z.number().min(0).max(1), muted: z.boolean() })
+        .parse(music);
+      return status(rt);
+    },
     setModel: (job: unknown, choice: unknown) => {
       const j = z.enum(AI_JOBS).parse(job);
       const c = z
@@ -345,6 +352,8 @@ function createWindow(): void {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
+      // The title-screen music starts at launch, before any click (D76).
+      autoplayPolicy: 'no-user-gesture-required',
     },
   });
   win.once('ready-to-show', () => win.show());
