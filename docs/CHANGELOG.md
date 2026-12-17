@@ -22,7 +22,7 @@ Section types used in each release:
 ## [Unreleased] — Milestone 2: roadmap (attribute tooltips)
 
 ### Changed
-- Docs only: Milestone 2 now plans attribute tooltips (Dave's request): hovering an attribute shows what uses it, built from engine data. Placed after "Years pass naturally" and before the Actions tab rework. Not built yet; the plan waits on Dave.
+- Docs only: Milestone 2 now plans attribute tooltips (Dave's request): hovering an attribute shows what uses it, built from engine data. Placed after "Years pass naturally" and before the Actions tab rework. Ten base attributes only. Plan and description lines approved by Dave; not built yet.
 
 ## [Unreleased] — Milestone 4: roadmap (inventory and equipment) and a planning rule
 
