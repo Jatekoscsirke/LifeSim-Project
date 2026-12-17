@@ -45,6 +45,11 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: plan change (years pass naturally)
+
+### Changed
+- Docs only: plan for letting years pass naturally (PROGRESS, "Time model"). The Age Up button goes; the year rolls over once all 12 months are spent, with a small "Let the year pass" button, a quiet rest for unused months and a warning before an action that ends the year. Each mechanic's fit and a three-step build order are recorded. Not built yet.
+
 ## [Unreleased] — Milestone 2: plan change (D74)
 
 ### Changed
