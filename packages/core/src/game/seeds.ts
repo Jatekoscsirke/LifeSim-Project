@@ -1,8 +1,9 @@
 /**
  * Seed traits at birth (D73): "Describe it". The player writes what they want
  * from this life; the AI picks seeds from Dave's fixed list and speaks an omen.
- * The engine checks the pick; the omen hints at a legend the seeds can reach
- * without naming it or its god (legend names and gods never reach the AI).
+ * The AI finds the legend that fits the player best (Dave, 2026-12-17) and the
+ * engine gives that legend's seeds; the omen hints at it without naming it or
+ * its god (legend names and gods never reach the AI).
  */
 import { z } from 'zod';
 import { checkSeeds } from '@hollow/engine';
@@ -12,10 +13,9 @@ import type { MockProvider } from '../ai/mock';
 export const SEED_PICK_SCHEMA_NAME = 'seed_pick';
 
 export const SeedPickSchema = z.object({
-  seeds: z.array(z.string().min(1).max(40)).min(1).max(4),
-  omen: z.string().min(1).max(300),
-  /** The number of the possibility the omen hints at (debug only, D73). */
+  /** The number of the possibility that fits the player best; its seeds are the pick. */
   aim: z.number().int(),
+  omen: z.string().min(1).max(300),
 });
 export type SeedPick = z.infer<typeof SeedPickSchema>;
 
@@ -97,19 +97,20 @@ export function plainSeedQuestion(n: number): string {
 
 export function buildSeedPrompt(file: SeedFile, wish: string, maxLength = 600): string {
   return [
-    'Job: a newborn is given its nature. Read what the player wants from this life and how they want to play it, and pick the seed traits that suit it best.',
-    `Pick exactly ${file.tuning.pick} different seeds from this list, by id: ${file.seeds.map((s) => `${s.id} = ${s.name}: ${s.about}`).join('; ')}.`,
-    'Then write the omen: 1-2 sentences, like a seer bent over the cradle. Dark and mystical. Hint at the kind of power the chosen seeds could one day grow into, using one of the possibilities below whose seeds are both chosen. Never name a power, a legend or a god, never mention gods at all, and promise nothing.',
-    'Set aim to the number of the possibility the omen hints at.',
+    'Job: a newborn is given its nature. Read what the player wants from this life and how they want to play it, and find the one possibility below that fits them best: the power their life is most likely to grow toward.',
+    'Set aim to its number. The newborn is then given the seeds that lead there.',
+    `The seeds, for context: ${file.seeds.map((s) => `${s.id} = ${s.name}: ${s.about}`).join('; ')}.`,
     `Possibilities (number, the seeds that lead there, the hint): ${file.legends.map((l, i) => `#${i + 1} ${l.seeds.join('+')}: ${l.hint}`).join(' | ')}`,
+    'Then write the omen: 1-2 sentences, like a seer bent over the cradle. Dark and mystical. Hint at the power of the possibility you chose. Never name a power, a legend or a god, never mention gods at all, and promise nothing.',
     `What the player wrote: """${wish.slice(0, maxLength)}"""`,
   ].join('\n');
 }
 
-/** The engine's check of the AI's pick: null when it can't be used. */
+/** The engine's check of the AI's pick: the chosen legend's seeds, or null when it can't be used. */
 export function fitSeedPick(pick: SeedPick, content: YearContent): string[] | null {
-  const ids = pick.seeds.map((s) => s.trim().toLowerCase());
-  return checkSeeds(ids, content).length ? null : ids;
+  const legend = content.seeds.legends[pick.aim - 1];
+  if (!legend) return null;
+  return checkSeeds(legend.seeds, content).length ? null : [...legend.seeds];
 }
 
 const WORDS: [RegExp, string][] = [
@@ -151,7 +152,7 @@ export function registerMockSeeds(mock: MockProvider, file: () => SeedFile): voi
     const wish = /What the player wrote: """([\s\S]*?)"""/.exec(req.prompt)?.[1] ?? '';
     const seeds = guessSeeds(wish, file());
     const aim = file().legends.findIndex((l) => l.seeds.every((s) => seeds.includes(s))) + 1;
-    return { seeds, omen: `[Mock omen] ${plainOmen(seeds, file())}`.slice(0, 300), aim };
+    return { aim: aim || 1, omen: `[Mock omen] ${plainOmen(seeds, file())}`.slice(0, 300) };
   });
   mock.register(SEED_QUESTION_SCHEMA_NAME, (_rng, req) => {
     const n = Number(/This is question (\d+) of/.exec(req.prompt)?.[1] ?? 1);

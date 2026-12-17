@@ -166,11 +166,14 @@ describe('seed traits: birth (D73)', () => {
     // Debug: the legend aimed at is one these seeds reach.
     expect(r.reachable.length).toBeGreaterThan(0);
     expect(r.reachable).toContain(r.aim);
-    expect(fitSeedPick({ seeds: ['restless', 'nope'], omen: 'x', aim: 1 }, content)).toBeNull();
-    expect(fitSeedPick({ seeds: ['Restless', 'curious'], omen: 'x', aim: 1 }, content)).toEqual([
+    // The AI names the best-fitting legend; the engine gives that legend's seeds.
+    const fenrir = file.legends.findIndex((l) => l.id === 'fenrir') + 1;
+    expect(fitSeedPick({ aim: fenrir, omen: 'x' }, content)?.sort()).toEqual([
       'restless',
-      'curious',
+      'stubborn',
     ]);
+    expect(fitSeedPick({ aim: 0, omen: 'x' }, content)).toBeNull();
+    expect(fitSeedPick({ aim: 999, omen: 'x' }, content)).toBeNull();
   });
   it('"Answer questions" asks broad to specific, tailored to the answers, then reads fate', async () => {
     const t = setup();

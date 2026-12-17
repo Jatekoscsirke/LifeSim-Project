@@ -31,7 +31,7 @@ Section types used in each release:
 - Playtest builds show, under the omen from Describe it or Answer questions, which legend the omen aimed at and every legend the 2 seeds can reach (Dave's request). Release builds never show it.
 
 ### AI
-- New AI function "seed_pick" for Describe it: returns 2 seed ids from the fixed list, a short omen and the number of the hint it used (shown only in playtest builds); only seeds and legend hint lines are sent, never names or gods. Without the AI a keyword pick and a plain omen are used.
+- New AI function "seed_pick" for Describe it and Answer questions: finds the legend that fits the player best and returns its number and a short omen; the engine gives that legend's 2 seeds (Dave: legend first, then its seeds); only seeds and legend hint lines are sent, never names or gods. Without the AI a keyword pick and a plain omen are used.
 - New AI function "seed_question" for Answer questions: returns one question, given the earlier questions and answers and which number it is. The seed names and descriptions are sent, never legends or gods. Without the AI five plain questions are used (in `packages/core/src/game/seeds.ts`, Dave's to change).
 - The scene intent gains `situations` (up to 4 of 14 fixed situations). The narrator's fact sheet gains the character's nature.
 
