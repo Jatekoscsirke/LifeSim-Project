@@ -30,7 +30,7 @@ The owner writes the lore, key characters, key locations and bosses. Everything 
 
 1. Download the latest build from the repository's **Actions** tab: open the newest green _CI_ run and download the `the-hollow-age-windows` artifact.
 2. Run `The Hollow Age-<version>-setup.exe` to install, or `The Hollow Age-<version>-portable.exe` to run without installing. The builds are not code-signed yet, so Windows SmartScreen may say "Windows protected your PC": choose **More info → Run anyway**.
-3. Saves live in `%APPDATA%\The Hollow Age\data\saves.sqlite`. Back up that file to back up every save; delete it to start fresh. Settings (AI mode, encrypted API key) are in `settings.json` next to it.
+3. Saves live in `%APPDATA%\The Hollow Age\data\saves.sqlite`. Back up that file to back up every save; delete it to start fresh. Settings (AI mode, encrypted API key, music volume) are in `settings.json` next to it.
 
 **Developers**
 
@@ -51,6 +51,7 @@ CI runs on every pull request and on pushes to `main`, and builds the Windows in
 
 - **AI mode.** The mock provider is the default: free, offline and deterministic. To use a real AI, open _Settings_, paste a key for Claude (Anthropic), ChatGPT (OpenAI) or DeepSeek, and pick it under _Story written by_. The key is encrypted with Windows' own credential protection (Electron `safeStorage`, DPAPI), is only decrypted in the app's main process, and never reaches the game window. For development only, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `DEEPSEEK_API_KEY` in a git-ignored `.env` also work (see `.env.example`).
 - **Models per AI function (D30, D41).** _Settings → AI models_ has one dropdown per function (yearly story, scene narration, reading your replies, summaries and the later ones), listing only priced models of services with a key. Every function defaults to its service's cheapest model, so nothing expensive runs unless you pick it. The list lives in `packages/core/src/ai/config.ts` and the prices in `pricing.ts`. OpenAI enforces the JSON schema; DeepSeek only has JSON mode, so the schema goes in the prompt and the adapter validates and retries.
+- **Menu music (D76).** The title and New Life screens play the menu theme (`src/renderer/src/assets/menu-theme.ogg`), fading in at launch and out when a life starts. _Settings → Menu music_ sets the volume (45% by default) or mutes it.
 - **A key that can't be read.** If a saved key can't be decrypted on this PC (a copied profile, a Windows change) or `settings.json` is damaged, the game still starts: it drops the key, falls back to the mock AI and shows a notice.
 - **Cost limit per save.** Every save has a cost limit (default $5). The adapter refuses any call that could cross it and the game falls back to a plain summary.
 - **Lore folder.** The packaged app reads the lore shipped next to it. Set `HOLLOW_LORE_DIR` to load lore from another folder (for example the repository's `lore/` while writing).
@@ -162,7 +163,7 @@ The true answer. Never sent until the player has unlocked it.
   - typed actions (D75): matching a button, training, travel and a card path by name; own deeds' months, caps, gold and health rules; refusing the impossible and words aimed at the game; blocked actions shown and never done; retries applied once; keyword reading when the AI fails
 - Debug panel: press **F9** while playing (playtest builds) to set the age, attributes, paths, standing, place and more, kill the character, play any year option at once (D63), read the event log with each line's importance score (D66), or see and set body age and strain to test old age (D67). A release build (`HOLLOW_RELEASE=1 pnpm dist:win`) has no debug panel.
 - `pnpm e2e`: launches the built Electron app, creates a life, plays years and scenes with the mock AI, checks replay and restarts the app. CI runs it against the packaged Windows build.
-- `apps/desktop/test`: settings recovery (a key that can't be decrypted, a damaged settings file, old setting names)
+- `apps/desktop/test`: settings recovery (a key that can't be decrypted, a damaged settings file, old setting names), the music volume setting, and the menu music's fades (`music.test`)
 - `pnpm balance`: 300 simulated lives; refactors must leave its output identical
 
 ## 10. AI cost and usage

@@ -19,6 +19,19 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: main menu music (D76)
+
+### Added
+- **Main menu music.** Dave's track "Empire of Ashes" plays on the title and New Life screens. It fades in over 2 seconds at launch, loops with a short dip at the seam instead of a hard cut, and fades out when a life starts or loads. Play itself stays silent for now.
+- **Music volume and mute in Settings.** A slider (default 45%, because the track is loud and dynamic) and a Mute box, both saved in `settings.json`. An edited or old settings file falls back to 45% and unmuted.
+- The track ships as a 2.3 MB OGG (`apps/desktop/src/renderer/src/assets/menu-theme.ogg`), converted from the 33 MB WAV.
+
+### Changed
+- The game window allows sound before the first click (Electron `autoplayPolicy`), so the music starts at launch. If Windows still blocks it, it starts on the first click or key press.
+
+### Tests
+- `music.test`: fade-in, loop seam, fade-out, mute and volume. `settings.test`: music volume and mute are saved, defaulted and clamped. e2e: the slider starts at 45% and mute is saved.
+
 ## [Unreleased] — Milestone 2: custom free-text actions (D75)
 
 ### Added

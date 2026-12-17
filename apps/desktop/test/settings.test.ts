@@ -2,7 +2,7 @@ import { mkdtempSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { Settings, type KeyCrypto } from '../src/main/settings';
+import { cleanVolume, DEFAULT_MUSIC_VOLUME, Settings, type KeyCrypto } from '../src/main/settings';
 
 /** A stand-in for Electron safeStorage: "encrypts" by prefixing, and can be told to fail. */
 function fakeCrypto(opts: { failDecrypt?: boolean } = {}): KeyCrypto {
@@ -93,5 +93,20 @@ describe('settings', () => {
       }),
     );
     expect(new Settings(d, fakeCrypto()).key('anthropic')).toBe('old');
+  });
+
+  it('keeps the menu music volume and mute, with a safe default and clamping (D76)', () => {
+    const d = dir();
+    const s = new Settings(d, fakeCrypto());
+    expect(s.music).toEqual({ volume: DEFAULT_MUSIC_VOLUME, muted: false });
+    s.music = { volume: 0.7, muted: true };
+    expect(new Settings(d, fakeCrypto()).music).toEqual({ volume: 0.7, muted: true });
+    // An edited or old file: out-of-range or missing values fall back safely.
+    writeFileSync(join(d, 'settings.json'), JSON.stringify({ music: { volume: 9, muted: 'yes' } }));
+    expect(new Settings(d, fakeCrypto()).music).toEqual({ volume: 1, muted: false });
+    writeFileSync(join(d, 'settings.json'), JSON.stringify({ aiMode: 'mock' }));
+    expect(new Settings(d, fakeCrypto()).music.volume).toBe(DEFAULT_MUSIC_VOLUME);
+    expect(cleanVolume(-1)).toBe(0);
+    expect(cleanVolume(Number.NaN)).toBe(DEFAULT_MUSIC_VOLUME);
   });
 });
