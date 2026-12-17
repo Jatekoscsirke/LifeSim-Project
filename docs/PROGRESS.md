@@ -484,6 +484,8 @@ Big and complex, so it has its own milestone (D37). Comes after Milestone 2 is m
 - [ ] Skills and knowledge inherited from a dead bonded NPC (Legion)
 - [ ] Strain that stays a real limit even when abilities cost nothing (Midas)
 - [ ] Real exclusions between disciplines, affinities and blessings, or Adam does nothing (Adam)
+- [ ] Skills and items made of separable parts that can be moved between them, still checked against the point budget (Leonardo)
+- [ ] Each ability has a stable identity, with variations told apart, so counters can target it (Musashi)
 
 ## Milestone 4 — Items and combat
 
@@ -519,6 +521,10 @@ Big and complex, so it has its own milestone (D37). Comes after Milestone 2 is m
 - [ ] Hidden weak points that permanently break a property such as regeneration or a barrier (Eyes of Entropy)
 - [ ] Rebirth into the same world as a newborn, keeping skills and memories; needs the successor system (Lazarus)
 - [ ] An infection that creates a new people descended from you; needs bloodlines and NPC generation (Lilith)
+- [ ] Equipment blueprints summoned in combat, locking essence capacity (Gilgamesh)
+- [ ] Permanent immunity to a specific ability once countered; bosses must be designed with this in mind (Musashi)
+- [ ] Borrowing future skills by spending lifespan (Faust)
+- [ ] Convictions from a fixed list, tracked from life choices, that become personal laws (Joan)
 
 ## Milestone 5a — Society: crime, work and reputation
 
