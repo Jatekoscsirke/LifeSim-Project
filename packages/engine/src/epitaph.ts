@@ -1,5 +1,5 @@
 /**
- * Death and epitaph, step 3 (D68): the engine's side. The epithet comes from
+ * Death and epitaph, step 3 (D69): the engine's side. The epithet comes from
  * Dave's table (lore/epitaph.yaml): the first rule whose conditions all hold.
  * Pure: the AI never picks it.
  */

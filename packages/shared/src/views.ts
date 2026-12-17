@@ -97,7 +97,7 @@ export interface YearCardView {
   /** The body's warning for this year (D67), or null. */
   warning: string | null;
   profile: {
-    /** The last moment, while the character is on their deathbed (D68). */
+    /** The last moment, while the character is on their deathbed (D69). */
     deathbed: { prompt: string; facings: { id: string; label: string; line: string }[] } | null;
     /** How worn the body is, in words (D67). */
     body: { condition: string; name: string; about: string };
@@ -157,7 +157,7 @@ export interface DebugInfoView {
   }[];
 }
 
-/** The death screen (D68): the headstone, the epitaph and the facts of a finished life. */
+/** The death screen (D69): the headstone, the epitaph and the facts of a finished life. */
 export interface DeathView {
   name: string;
   epithet: string | null;

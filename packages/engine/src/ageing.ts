@@ -257,7 +257,7 @@ export function endLife(
 }
 
 /**
- * An old-age death was rolled (D68): the character takes to their bed and the
+ * An old-age death was rolled (D69): the character takes to their bed and the
  * last moment waits to be played. Nothing else can be done until it is.
  */
 export function takeToDeathbed(state: GameState, changes: AppliedChange[]): void {

@@ -1,5 +1,5 @@
 /**
- * Death and epitaph, step 3 (D68): the epithet table, the ways to face death,
+ * Death and epitaph, step 3 (D69): the epithet table, the ways to face death,
  * and the epitaph's wording. All text lives in lore/epitaph.yaml, Dave's to edit.
  */
 import { z } from 'zod';

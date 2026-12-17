@@ -1,4 +1,4 @@
-/** Death screen and epitaph (D68): the last moment, the epithet, the epitaph written once. */
+/** Death screen and epitaph (D69): the last moment, the epithet, the epitaph written once. */
 import { describe, expect, it } from 'vitest';
 import { registerMockEpitaph } from '../src';
 import { setup, uid } from './helpers';
@@ -22,7 +22,7 @@ function oldLife(t: ReturnType<typeof setup>) {
   return id;
 }
 
-describe('death screen and epitaph (D68)', () => {
+describe('death screen and epitaph (D69)', () => {
   it('shows the last moment on the deathbed, then ends the life with the facing and words', () => {
     const t = setup();
     const id = oldLife(t);

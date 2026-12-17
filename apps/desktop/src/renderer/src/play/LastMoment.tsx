@@ -1,4 +1,4 @@
-/** The last moment before an old-age death (D68): how you meet it, and last words. */
+/** The last moment before an old-age death (D69): how you meet it, and last words. */
 import { useState } from 'react';
 import type { YearCardView } from '../../../shared/api';
 

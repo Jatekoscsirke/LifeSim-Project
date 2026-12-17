@@ -78,7 +78,7 @@ for (let life = 0; life < LIVES; life++) {
   const choose = Rng.stream(seed, 'sim', 'choices');
   for (let age = 1; age <= MAX_AGE && s.character.alive; age++) {
     s = resolveAction(s, { id: id(), kind: 'age_up' }, lore.rules, opts).state;
-    // An old-age death waits for the last moment (D68).
+    // An old-age death waits for the last moment (D69).
     if (s.character.deathbed)
       s = resolveAction(
         s,

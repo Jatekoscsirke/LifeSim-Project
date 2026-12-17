@@ -90,7 +90,7 @@ export const DeathRecordSchema = z.object({
   /** The scene option the character died in, if any. */
   optionId: z.string().nullable(),
   bodyAge: z.number(),
-  /** How they met an old-age death and their last words (D68); null for sudden deaths. */
+  /** How they met an old-age death and their last words (D69); null for sudden deaths. */
   facing: z.enum(FACINGS).nullable().default(null),
   lastWords: z.string().max(300).nullable().default(null),
 });
@@ -139,7 +139,7 @@ export const CharacterSchema = BeingCoreSchema.extend({
   // --- Death and epitaph, step 2 (D65, D67). Defaults keep older saves loading. ---
   /** How worn the body is. Null until the first Age Up tracks it (then it starts at the age). */
   body: BodyStateSchema.nullable().default(null),
-  /** An old-age death was rolled: the last moment is waiting to be played (D68). */
+  /** An old-age death was rolled: the last moment is waiting to be played (D69). */
   deathbed: z.boolean().default(false),
   /** Set once, when the life ends. */
   death: DeathRecordSchema.nullable().default(null),

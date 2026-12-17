@@ -127,7 +127,7 @@ export interface HollowApi {
   cost(saveId: string): Promise<CostSummary>;
   verifyReplay(saveId: string): Promise<{ ok: boolean; actions: number }>;
   debugInfo(saveId: string): Promise<DebugInfoView>;
-  /** The death screen of a finished life (D68). */
+  /** The death screen of a finished life (D69). */
   deathView(saveId: string): Promise<DeathView>;
   setApiKey(provider: KeyProvider, key: string | null): Promise<AppStatus>;
   setAiMode(mode: AiMode): Promise<AppStatus>;

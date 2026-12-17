@@ -2,7 +2,7 @@
 
 The one planning document (D62): status of every milestone, the full plan (merged from the roadmap doc), roadmap notes and what waits on the owner. Source: handover v0.2, "Milestones and acceptance checks". Build in order. A milestone does not start until the owner has played the previous one and approved it.
 
-**Last updated:** 2026-12-16
+**Last updated:** 2026-12-17
 **Current milestone:** 2 — Life loop (2a approved 2026-12-15; 2b in progress, PRs 3–11 merged, debug panel in review; Milestone 1 approved 2026-12-14).
 
 ### Status key
@@ -36,7 +36,8 @@ The one planning document (D62): status of every milestone, the full plan (merge
 | 2.5 | NPCs and relationships | ⬜ Design for review | | | | | NPCs, family, relationships, NPC memory, living world, People tab (D37) |
 | 3 | Skills | ⬜ Not started | | | | | Needs schools of magic from owner |
 | 4 | Items and combat | ⬜ Not started | | | | | Needs one boss's lore from owner |
-| 5 | World pressure | ⬜ Not started | | | | | Needs world deadline and central mystery |
+| 5a | Society: crime, work and reputation | ⬜ Not started | | | | | Split from 5 (D68); crime is high priority |
+| 5b | World pressure | ⬜ Not started | | | | | Needs world deadline and central mystery |
 | 6 | Playtest and tune | ⬜ Not started | | | | | |
 | 7 | Depth | ⬜ Not started | | | | | |
 | 8 | Special zones | ⬜ Not started | | | | | Needs one zone's layout and rules |
@@ -168,6 +169,8 @@ Skill creation from free text for magic, martial and hybrid skills; the skill bu
 Generated items with a rarity check and grant decision by the game; inventory actions (use, give, sell, examine); turn-based fight scenes resolved by rules with AI describing only results; lasting injuries; one owner-authored boss with fixed abilities, phases and weaknesses. Cheap model for routine rounds, mid model for start and end.
 
 #### M5 — World pressure (plan)
+
+**Now:** Milestone 5 is split in two (D68, Dave 2026-12-17): 5a Society (crime and law, career and property, reputation) comes first, then 5b World pressure (everything below, plus the faith system).
 
 Full scheduler with lore events and the world deadline; key NPC progression rolled by rules with no AI call (about 20–50 NPCs per life); off-screen life events for NPCs; clue chains with eligible clues passed to the AI; discovery encyclopedia built from the player-knowledge layer; the full pacing director with phases.
 
@@ -302,7 +305,7 @@ Goal: a 15–20 minute life that feels alive.
 | Minimal world scheduler and yearly chronicle | ⬜ | | |
 | Personal ambitions (steps ticked only by saved facts) | ⬜ | | |
 | Save and load | 🟩 | store.test, e2e | Every action saves at once; the title screen lists saved lives to continue |
-| Death and epitaph | 🟨 | ageing.test, importance.test, actions.test, debug.test, e2e | Designed with Dave (D65). Step 1, event log importance (D66), and step 2, ageing and the life ending for good (D67), merged. Step 3, the last moment, the death screen and the epitaph (D68), in review |
+| Death and epitaph | 🟨 | ageing.test, importance.test, actions.test, debug.test, e2e | Designed with Dave (D65). Step 1, event log importance (D66), and step 2, ageing and the life ending for good (D67), merged. Step 3, the last moment, the death screen and the epitaph (D69), in review |
 | Debug panel for playtesting (F9) | 🟩 | debug.test, e2e | D63: set age (quiet years), health, gold, months, attributes, path ranks, standing, place, flags, conditions; kill; play any option now; reveal mode. Playtest builds only; marks the life "debug used" |
 | One starting region from the lore | ⬜ | | Owner lore needed |
 | Chat-style story feed UI with top bar, category buttons, Age up, option buttons | 🟩 | e2e | Dave's mockup layout (2b step 1, merged in PR 3) |
@@ -377,7 +380,7 @@ Design: `docs/design/lifespan-and-ageing.md` and `docs/design/death-and-epitaph.
 |---|---|---|---|
 | 1. Event log importance: each line scored 1–10 by rules in `rules.yaml`, with reasons; Event log section in the debug panel | 🟩 | importance.test, debug.test, e2e | D66. Merged in PR 14 |
 | 2. Death: body age and strain, lifespan modifiers, old-age warnings, the life really ends, the death record | 🟨 | ageing.test, actions.test, debug.test, e2e | D67. Merged in PR 16. Bloodline ageing speeds wait for Dave (see Waiting on the owner). Real-play balance sim (150 lives, working every year from 10): deaths at 61 / 68 / 73. Playtest round 1 fixes: earlier warnings, frailty |
-| 3. Death screen and epitaph: headstone line, epithet, chronicle paragraph, hidden traits revealed, facts panel, deathbed scene, no-AI fallback | 🟨 | epitaph.test, ageing.test, e2e | D68. In review. Content approved by Dave as drafted; all texts in `lore/epitaph.yaml` |
+| 3. Death screen and epitaph: headstone line, epithet, chronicle paragraph, hidden traits revealed, facts panel, deathbed scene, no-AI fallback | 🟨 | epitaph.test, ageing.test, e2e | D69. In review. Content approved by Dave as drafted; all texts in `lore/epitaph.yaml` |
 
 ### Known issues (reported by Dave)
 
@@ -403,7 +406,7 @@ Design: `docs/design/lifespan-and-ageing.md` and `docs/design/death-and-epitaph.
 | Successor in the same world | Later milestone (not built) | Dave, 2026-12-16: after a death, start a new character in the same world, where the old one is history (a grave, a legend NPCs remember). Death records (D65 step 2) are kept separate from the world so this can be added without a rebuild. |
 | Deaths with lasting effects | Milestone 2.5 and later | Dave, 2026-12-16: when a character dies, especially a powerful one, the world reacts (heirs, a grave as a place, rumours, a faction losing its leader). Builds on the death record. |
 | NPC lifespans | Milestone 2.5e (living world) | NPCs age with the same body-age function as the player; powerful characters can live 150 years or more (D65). |
-| Illness as a cause of death | With a health or living-world step | Left out of D65 because without an illness system it would be random dice. |
+| Illness as a cause of death | Illness and injury outside combat (Milestone 4, see "Missing base systems" below) | Left out of D65 because without an illness system it would be random dice. |
 | Lost limbs and lasting injuries with effects | Milestone 4 (lasting injuries) | Dave, 2026-12-16 playtest: cutting off a leg in a scene should be a real lasting injury with effects. Today only a disaster roll gives a lasting wound, and what the player writes is only an attempt. |
 | Debug panel: traits | When traits exist in the game | The debug panel (D63) has no trait section because no traits exist yet. Add one with the system that adds traits. |
 | Traits in three tiers | Milestone 2 (seeds), then later steps | Dave, 2026-12-16: no full trait set at birth. (1) **Seeds:** you choose 2 small seed traits at creation (or Roll); each has an upside, a downside and 1-2 themes, and the game counts how you use them. (2) **Awakening:** a seed that has been used enough evolves; the AI proposes branches from the fixed effect list, the engine checks the budget, you pick. Each branch belongs to a god; only gods your play leaned toward are open, the rest are dimmed with a hint, and the Unfinished God's branch appears only after you touch its themes. You may hold a seed to wait for a better branch. (3) **Sovereign:** rare, late; the trait resonates with its god (with breakthroughs, Milestone 7). Traits stay passive; active powers are skills. Design doc: [Traits: seeds, evolution and the gods](https://claude.ai/artifact/46m6rf6jRe848PVgzbWCuo). Seed list is Dave's to write. |
@@ -411,6 +414,19 @@ Design: `docs/design/lifespan-and-ageing.md` and `docs/design/death-and-epitaph.
 | Faith system | Before the Sovereign trait tier | Dave, 2026-12-16: which god you serve; joining, leaving, turning and renouncing; temples and priests reacting; blessings. A trait that resonates with a god you don't serve gives the choice to stay loyal (weaker), turn (traitor to your old faith) or hold both in secret (heretic). A trait's god can only change through a big story moment, at a cost. Come back to the traits design doc and thread when this is built. |
 | Godless lives (Unbound) | With the faith system | Dave, 2026-12-16: a life with no god must be possible. Godless traits evolve along their own Unbound branches instead of god branches: unique, but with no temple support. How you become godless is open (Dave decides). |
 | Earned traits | Later (not built) | Traits gained from how you lived (years of fighting give *Scarred*). Left out of the trait steps for now (Dave). |
+
+### Missing base systems (D68)
+
+Dave, 2026-12-17: six base systems the plan didn't cover, added as placeholders. Nothing is designed yet. Each one gets its own thread, a short plan for Dave, and any content (prices, crimes, jobs, illnesses and so on) goes to Dave first. **Economy and crime come first**, because much else hangs off them. The milestone choice is a proposal; Dave can move any of them.
+
+| System | Milestone | Priority | Builds on | What's missing today |
+|---|---|---|---|---|
+| Economy | 4 (first step) | **High** | Gold and the reward system (M2) | Prices, income, upkeep and what money buys. Items, selling and property all need it. |
+| Crime and law | 5a | **High** | Economy, NPC memory and witnesses (2.5d), standing | Stealing and other crimes, being seen, getting caught, fines, prison, bounties, outlaw status; laws that differ by realm. |
+| Illness and injury outside combat | 4 | Normal | Body age and strain (D65), lasting injuries (M4) | Disease, lasting wounds from accidents, healers and cures. Plague as a world event needs the Milestone 5b scheduler. Also illness as a cause of death (left out of D65). |
+| Career and property | 5a | Normal | Economy, paths and path ranks, NPCs | Jobs with ranks and promotions; owning a house, shop or land, with upkeep and income. Different from Dave's academy and military ideas, which stay their own notes. |
+| Reputation | 5a | Normal | Renown per realm and repute (M2), NPC memory (2.5d) | Fame and infamy as one system that NPCs, prices, laws and year-card options react to. Today renown and repute are numbers few things read. Overlaps M7's "world reaction to public feats"; that row becomes the big-feat part of this system. |
+| Settings and onboarding | 6 | Normal | Settings screen with AI keys and models per function (D30, D41) | Text speed, a spending cap per life the player sets (O6 is still open), and a short first-life tutorial. Needed before anyone but Dave plays. |
 
 ### Roadmap notes from the audit (D54)
 
@@ -463,8 +479,21 @@ Big and complex, so it has its own milestone (D37). Comes after Milestone 2 is m
 | Lasting injuries and death in combat | ⬜ | | |
 | One owner-authored boss with phases and weaknesses | ⬜ | | Owner lore needed |
 | Arena fights as real combat (ranked tiers, champions) | ⬜ | | Dave, 2026-12-15 |
+| Economy: prices, income, upkeep, what money buys | ⬜ | | D68, **high priority**, first step of M4; placeholder |
+| Illness and injury outside combat (disease, accidents, healers) | ⬜ | | D68, placeholder; plague waits for the M5b scheduler |
 
-## Milestone 5 — World pressure
+## Milestone 5a — Society: crime, work and reputation
+
+Split from Milestone 5 (D68, Dave 2026-12-17) so World pressure doesn't hold five systems at once. Comes first because crime is high priority and none of these need the scheduler. Each system gets its own thread, plan and content round with Dave.
+
+| Deliverable | Status | Tests | Notes |
+| --- | --- | --- | --- |
+| Crime and law (crimes, witnesses, prison, bounties, outlaw status) | ⬜ | | D68, **high priority**; placeholder; needs economy and NPC memory |
+| Career and property (jobs with ranks, owning a house, shop or land) | ⬜ | | D68, placeholder; needs economy |
+| Reputation: fame and infamy that NPCs and options react to | ⬜ | | D68, placeholder; builds on renown and repute |
+
+## Milestone 5b — World pressure
+
 
 | Deliverable | Status | Tests | Notes |
 | --- | --- | --- | --- |
@@ -489,6 +518,7 @@ Big and complex, so it has its own milestone (D37). Comes after Milestone 2 is m
 | Time-cost and dice tuning | ⬜ | | |
 | Model comparison on shared scenarios (tone, dark themes) | ⬜ | | |
 | Real cost per life measured | ⬜ | | |
+| Settings and onboarding (text speed, spending cap, first-life tutorial) | ⬜ | | D68, placeholder |
 
 ## Milestone 7 — Depth
 
@@ -499,7 +529,7 @@ Big and complex, so it has its own milestone (D37). Comes after Milestone 2 is m
 | Magic and martial ranks | ⬜ | | Rank names are proposals |
 | Emergent paths with AI-named titles and per-path ranks | ⬜ | | |
 | Crafting paths (artificer, alchemist, scholar) | ⬜ | | |
-| World reaction to outstanding public feats | ⬜ | | |
+| World reaction to outstanding public feats | ⬜ | | The big-feat part of the reputation system (D68) |
 | Artifacts | ⬜ | | |
 | Titles with powers and obligations | ⬜ | | |
 | Factions and politics | ⬜ | | |
@@ -565,5 +595,5 @@ From the handover. Each check gets a test once the milestone that introduces it 
 | Reminder (Dave, 2026-12-16): lore for the big institutions and buildings (universities, academies, fighting schools, guild halls, temples and the like) | When the academy, military and kingdom-management systems are planned | Open. Remind Dave before that planning starts |
 | Reminder (Dave, 2026-12-16): key locations and key NPCs (capitals, starting region, 5–10 key NPCs per region) | Milestone 2 (locations), Milestone 2.5a (key NPCs) | Open. Remind Dave before those steps start |
 | Reminder (Dave, 2026-12-16): ageing speed per bloodline. Set which bloodlines age slower or faster (`ageing.bloodlines` in `lore/rules.yaml`, 1 = normal, 0.6 = about 140 years). Claude's suggestions: Everlasting Spring 0.6, Unbroken Giant 0.8, Forgotten Genesis 0.8, Perfect Vessel 0.8; maybe a dark price for Devourer or Last Ember. Also which year options add strain (drink, hard trades: `ageing.optionStrain`) | Before long playtest lives; death and epitaph step 3 at the latest | Open. Every bloodline ages normally until Dave sets them (D67) |
-| Reminder (Dave, 2026-12-17): review the epitaph texts. When Milestone 2 is finishing, go over `lore/epitaph.yaml`: the epithets and their rules, the last-moment choices and closing lines, the AI's tone line and the no-AI template. Each field is explained in `docs/design/death-and-epitaph.md`, "Where to change the epitaph" | The end of Milestone 2 | Open. The drafted texts are in use until then (D68) |
+| Reminder (Dave, 2026-12-17): review the epitaph texts. When Milestone 2 is finishing, go over `lore/epitaph.yaml`: the epithets and their rules, the last-moment choices and closing lines, the AI's tone line and the no-AI template. Each field is explained in `docs/design/death-and-epitaph.md`, "Where to change the epitaph" | The end of Milestone 2 | Open. The drafted texts are in use until then (D69) |
 | Reminder (Dave, 2026-12-16): magic lore pass. Schools of magic, approve the Weapon Skills draft, what transcended techniques look like, rank names, and the open magic and weapon items in lore/game-rules.md | Milestone 3 (Skills); ranks and transcendence in Milestone 7 | Open. Remind Dave at the start of Milestone 3 planning |

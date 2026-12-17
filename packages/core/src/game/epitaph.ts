@@ -1,5 +1,5 @@
 /**
- * Death and epitaph, step 3 (D68): the death screen and the epitaph. The engine
+ * Death and epitaph, step 3 (D69): the death screen and the epitaph. The engine
  * builds the fact sheet (epithet, cause, key moments, facts); the AI only writes
  * the chronicle paragraph from it, once, and it is stored in the event log.
  * Without the AI the fallback template from lore/epitaph.yaml is used.

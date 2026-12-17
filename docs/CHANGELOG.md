@@ -19,7 +19,7 @@ Section types used in each release:
 
 ---
 
-## [Unreleased] — Milestone 2: death and epitaph, step 3: death screen and epitaph (D68)
+## [Unreleased] — Milestone 2: death and epitaph, step 3: death screen and epitaph (D69)
 
 ### Added
 - **The last moment.** A death of old age now comes with a deathbed: the Age Up that rolls it asks how the character meets the end (at peace, defiant, afraid or bitter) and lets the player write last words. Nothing else can be done until it is answered.
@@ -37,6 +37,10 @@ Section types used in each release:
 
 ### Tests
 - `epitaph.test`: last moment, epitaph written once and stored, plain fallback, sudden death, refusal for a living character. e2e: the last moment, the death screen, reopening it and loading a finished life.
+## [Unreleased] — Roadmap: missing base systems (D68)
+
+### Changed
+- `docs/PROGRESS.md`: six base systems added to the roadmap as placeholders (economy, crime and law, illness and injury outside combat, career and property, reputation, settings and onboarding), with economy and crime marked high priority. Milestone 5 split into 5a Society (crime, career and property, reputation) and 5b World pressure. Docs only; no game change.
 
 ## [Unreleased] — Milestone 2: death and epitaph, step 2: ageing and the end of a life (D67)
 
