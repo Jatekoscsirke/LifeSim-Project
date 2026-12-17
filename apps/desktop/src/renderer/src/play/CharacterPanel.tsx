@@ -33,6 +33,19 @@ export function CharacterPanel(props: {
           <Icon name="person" size={54} />
         </div>
       </div>
+      {card && (
+        <p className="body-line" data-testid="body-condition" title={card.profile.body.about}>
+          Body: <b>{card.profile.body.name}</b>{' '}
+          <small className="quiet">{card.profile.body.about}</small>
+        </p>
+      )}
+      {card?.profile.death && (
+        <p className="death-line" data-testid="death-record">
+          {card.profile.death.causeText}, age {card.profile.death.age}, year{' '}
+          {card.profile.death.year}
+          {card.profile.death.place ? `, in ${card.profile.death.place}` : ''}.
+        </p>
+      )}
 
       <SectionTitle>Core Stats</SectionTitle>
       <dl className="stat-list">

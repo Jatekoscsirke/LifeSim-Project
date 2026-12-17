@@ -129,7 +129,10 @@ describe('rules', () => {
       RULES,
       opts,
     );
-    expect(dead.outcome.plainSummary).toMatch(/You die/);
+    expect(dead.outcome.plainSummary).toMatch(/Ilse dies\./);
+    // The life ends for good, with its cause recorded (D67).
+    expect(dead.state.meta.endedAt).toBe('1000');
+    expect(dead.state.character.death).toMatchObject({ cause: 'debug', age: 0, year: 1000 });
     expect(resolveAction(dead.state, { id: uid(), kind: 'rest' }, RULES, opts).outcome.result).toBe(
       'rejected',
     );

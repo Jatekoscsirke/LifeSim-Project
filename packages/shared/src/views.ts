@@ -94,7 +94,13 @@ export interface YearCardView {
   hasCard: boolean;
   pickedId: string | null;
   options: YearCardOptionView[];
+  /** The body's warning for this year (D67), or null. */
+  warning: string | null;
   profile: {
+    /** How worn the body is, in words (D67). */
+    body: { condition: string; name: string; about: string };
+    /** Set once the life has ended (D67). */
+    death: { causeText: string; age: number; year: number; place: string | null } | null;
     paths: { id: string; name: string; rank: number; weight: number }[];
     socialRank: string;
     memberships: { name: string; rank: string }[];
@@ -135,6 +141,8 @@ export interface DebugInfoView {
   /** Every year option, with why it couldn't be on the card now (null = it could). */
   options: { id: string; name: string; ages: string; paths: string[]; blocked: string | null }[];
   debugUsed: boolean;
+  /** Ageing (D67): body age, strain, condition and this year's risk of dying of age. */
+  body: { age: number; strain: number; condition: string; risk: number; rate: number };
   /** The event log, newest first: each line's importance (1-10) and why. */
   events: {
     seq: number;
