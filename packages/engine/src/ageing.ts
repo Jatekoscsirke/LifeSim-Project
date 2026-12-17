@@ -12,6 +12,7 @@ import type {
   BodyCondition,
   BodyState,
   DeathCause,
+  Facing,
   GameState,
   Rng,
   Ruleset,
@@ -218,9 +219,14 @@ export function endLife(
   content: YearContent | undefined,
   optionId: string | null,
   changes: AppliedChange[],
+  last: { facing: Facing; words: string | null } | null = null,
 ): void {
   const c = state.character;
   if (c.death) return;
+  if (c.deathbed) {
+    c.deathbed = false;
+    changes.push({ path: 'character.deathbed', before: true, after: false });
+  }
   if (c.alive) {
     c.alive = false;
     changes.push({ path: 'character.alive', before: true, after: false });
@@ -236,6 +242,8 @@ export function endLife(
     placeId: c.locationId,
     optionId,
     bodyAge: round(bodyOf(state).age),
+    facing: last?.facing ?? null,
+    lastWords: last?.words ?? null,
   };
   changes.push({ path: 'character.death', before: null, after: causeText });
   // An unplayed year card goes: there is nothing left to choose.
@@ -246,4 +254,18 @@ export function endLife(
   const ended = String(state.meta.currentYear);
   state.meta.endedAt = ended;
   changes.push({ path: 'meta.endedAt', before: null, after: ended });
+}
+
+/**
+ * An old-age death was rolled (D70): the character takes to their bed and the
+ * last moment waits to be played. Nothing else can be done until it is.
+ */
+export function takeToDeathbed(state: GameState, changes: AppliedChange[]): void {
+  const c = state.character;
+  c.deathbed = true;
+  changes.push({ path: 'character.deathbed', before: false, after: true });
+  if (c.yearCard && !c.yearCard.pickedId) {
+    changes.push({ path: 'character.yearCard', before: c.yearCard.optionIds, after: null });
+    c.yearCard = null;
+  }
 }

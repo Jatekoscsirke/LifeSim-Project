@@ -109,7 +109,7 @@ Goal: a 15–20 minute life that feels alive.
 | 3–5 dated world events for the starting region | ⛔ | | Waiting on Dave (open question from the roadmap). The bigger world-events system is in Milestone 5b |
 | Personal ambitions (steps ticked only by saved facts) | ⬜ | | |
 | Save and load | 🟩 | store.test, e2e | Every action saves at once; the title screen lists saved lives to continue |
-| Death and epitaph | 🟨 | ageing.test, importance.test, actions.test, debug.test, e2e | Designed with Dave (D65). Step 1, event log importance (D66), and step 2, ageing and the life ending for good (D67), built. The death screen and the epitaph come in step 3 |
+| Death and epitaph | 🟨 | ageing.test, importance.test, actions.test, debug.test, e2e | Designed with Dave (D65). Step 1, event log importance (D66), and step 2, ageing and the life ending for good (D67), merged. Step 3, the last moment, the death screen and the epitaph (D70), merged |
 | Debug panel for playtesting (F9) | 🟩 | debug.test, e2e | D63: set age (quiet years), health, gold, months, attributes, path ranks, standing, place, flags, conditions; kill; play any option now; reveal mode. Playtest builds only; marks the life "debug used" |
 | One starting region with its key locations (capitals, starting region) | ⛔ | | Waiting on Dave's lore. Reminder (Dave, 2026-12-16): remind Dave before this step starts. Key NPCs for it are in Milestone 2.5a |
 | Settlement rule tables: fields and values for every realm (O14, D20) | ⛔ | | Waiting on Dave; settlements use placeholder tables until then |
@@ -190,7 +190,8 @@ Design: `docs/design/lifespan-and-ageing.md` and `docs/design/death-and-epitaph.
 | 1. Event log importance: each line scored 1–10 by rules in `rules.yaml`, with reasons; Event log section in the debug panel | 🟩 | importance.test, debug.test, e2e | D66. Merged in PR 14 |
 | 2. Death: body age and strain, lifespan modifiers, old-age warnings, the life really ends, the death record | 🟨 | ageing.test, actions.test, debug.test, e2e | D67. Merged in PR 16. Bloodline ageing speeds wait for Dave (row below). Real-play balance sim (150 lives, working every year from 10): deaths at 61 / 68 / 73. Playtest round 1 fixes: earlier warnings, frailty |
 | Ageing speed per bloodline and which options add strain | ⛔ | | Waiting on Dave, before long playtest lives and step 3 at the latest. Set `ageing.bloodlines` in `lore/rules.yaml` (1 = normal, 0.6 = about 140 years). Claude's suggestions: Everlasting Spring 0.6, Unbroken Giant 0.8, Forgotten Genesis 0.8, Perfect Vessel 0.8; maybe a dark price for Devourer or Last Ember. Also which year options add strain (drink, hard trades: `ageing.optionStrain`). Every bloodline ages normally until then (D67) |
-| 3. Death screen and epitaph: headstone line, epithet, chronicle paragraph, hidden traits revealed, facts panel, deathbed scene, no-AI fallback | ⬜ | | Dave writes the epithet table, fallback wording and deathbed choices first |
+| 3. Death screen and epitaph: headstone line, epithet, chronicle paragraph, hidden traits revealed, facts panel, deathbed scene, no-AI fallback | 🟩 | epitaph.test, ageing.test, e2e | D70. Merged in PR 20. Content approved by Dave as drafted; all texts in `lore/epitaph.yaml` |
+| Review the epitaph texts | ⛔ | | Reminder (Dave, 2026-12-17): when Milestone 2 is finishing, go over `lore/epitaph.yaml`: the epithets and their rules, the last-moment choices and closing lines, the AI's tone line and the no-AI template. Each field is explained in `docs/design/death-and-epitaph.md`, "Where to change the epitaph". The drafted texts are in use until then (D70) |
 
 
 ### Save fix (next after death and epitaph)

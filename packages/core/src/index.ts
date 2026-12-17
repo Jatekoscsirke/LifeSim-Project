@@ -16,3 +16,4 @@ export * from './lore/tokens';
 export * from './lore/visibility';
 export * from './game/year';
 export * from './game/scene';
+export * from './game/epitaph';

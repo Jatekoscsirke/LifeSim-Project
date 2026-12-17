@@ -45,6 +45,7 @@ export const AI_FUNCTIONS: { job: AiJob; name: string; about: string }[] = [
   { job: 'scene_narration', name: 'Scene narration', about: 'Each beat of a scene.' },
   { job: 'intent', name: 'Reading your replies', about: 'Turns what you write into an action.' },
   { job: 'summary', name: 'Summaries', about: 'Shortens old years to keep prompts small.' },
+  { job: 'epitaph', name: 'Epitaph', about: 'The chronicle of a life, written once at death.' },
   {
     job: 'character_creation',
     name: 'Character from a description',

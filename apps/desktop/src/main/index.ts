@@ -25,6 +25,7 @@ import {
   OpenAiCompatibleProvider,
   openAiOptions,
   REAL_PROVIDERS,
+  registerMockEpitaph,
   registerMockScene,
   registerMockStory,
   SaveStore,
@@ -71,6 +72,7 @@ function buildGame(store: SaveStore, lore: LoreBible, settings: Settings): GameS
   const mock = new MockProvider();
   registerMockStory(mock);
   registerMockScene(mock);
+  registerMockEpitaph(mock);
   const providers = new Map<string, AiProvider>([['mock', mock]]);
   let config = mockConfig();
   const mode = settings.aiMode;
@@ -245,6 +247,7 @@ function registerIpc(rt: Runtime): void {
     },
     verifyReplay: (saveId: unknown) => rt.game.verifyReplay(SaveId.parse(saveId)),
     debugInfo: (saveId: unknown) => rt.game.debugInfo(SaveId.parse(saveId)),
+    deathView: (saveId: unknown) => rt.game.deathView(SaveId.parse(saveId)),
     setApiKey: (provider: unknown, key: unknown) => {
       rt.settings.setKey(
         z.enum(REAL_PROVIDERS).parse(provider),
