@@ -64,7 +64,7 @@ export const ActionRequestSchema = z.discriminatedUnion('kind', [
   }),
   /** Walk away from the year's scene; it ends with what was done so far. */
   z.object({ id: ActionIdSchema, kind: z.literal('scene_leave') }),
-  /** The last moment before an old-age death (D69): how the character meets it, and last words. */
+  /** The last moment before an old-age death (D70): how the character meets it, and last words. */
   z.object({
     id: ActionIdSchema,
     kind: z.literal('last_moment'),

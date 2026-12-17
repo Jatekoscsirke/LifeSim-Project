@@ -296,7 +296,7 @@ export function resolveAction(
       };
       summary = closed + startNewYear(next, opts.content, rules, action.id, changes);
       const ageRng = Rng.stream(state.meta.seed, 'ageing', action.id);
-      // An old-age death waits for the last moment (D69).
+      // An old-age death waits for the last moment (D70).
       if (ageOneYear(next, lived, rules, opts.content, ageRng, changes))
         takeToDeathbed(next, changes);
       break;

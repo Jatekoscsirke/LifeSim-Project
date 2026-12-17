@@ -43,7 +43,7 @@ export function Play(props: {
   const debugOn = Boolean(props.status?.debug);
   const [debugOpen, setDebugOpen] = useState(false);
   const [reveal, setReveal] = useState(false);
-  /** The death screen shows over a finished life until the player reads the log (D69). */
+  /** The death screen shows over a finished life until the player reads the log (D70). */
   const [deathHidden, setDeathHidden] = useState(false);
   useEffect(() => {
     if (!debugOn) return;

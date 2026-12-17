@@ -19,7 +19,7 @@ Section types used in each release:
 
 ---
 
-## [Unreleased] — Milestone 2: death and epitaph, step 3: death screen and epitaph (D69)
+## [Unreleased] — Milestone 2: death and epitaph, step 3: death screen and epitaph (D70)
 
 ### Added
 - **The last moment.** A death of old age now comes with a deathbed: the Age Up that rolls it asks how the character meets the end (at peace, defiant, afraid or bitter) and lets the player write last words. Nothing else can be done until it is answered.
@@ -37,6 +37,11 @@ Section types used in each release:
 
 ### Tests
 - `epitaph.test`: last moment, epitaph written once and stored, plain fallback, sudden death, refusal for a living character. e2e: the last moment, the death screen, reopening it and loading a finished life.
+## [Unreleased] — Progress tracker reorganized (D69)
+
+### Changed
+- `docs/PROGRESS.md`: every loose section (known issues, roadmap notes, missing base systems, waiting on the owner and so on) is now a row in its milestone's table, with ⛔ marking what waits on Dave and why. Agreed build order added: death and epitaph, then the save fix, then the rest of Milestone 2 one item at a time; roadmap frozen until Milestone 2 is done. Docs only; no game change.
+
 ## [Unreleased] — Roadmap: missing base systems (D68)
 
 ### Changed

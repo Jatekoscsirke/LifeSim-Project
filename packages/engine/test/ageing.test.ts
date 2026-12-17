@@ -220,7 +220,7 @@ describe('dying of old age in play (D67)', () => {
     ).state;
     expect(s.character.body?.condition).toBe('dying');
     const bed = resolveAction(s, { id: uid(), kind: 'age_up' }, RULES, opts);
-    // The death is rolled, but the last moment comes first (D69).
+    // The death is rolled, but the last moment comes first (D70).
     expect(bed.state.character.deathbed).toBe(true);
     expect(bed.state.character.alive).toBe(true);
     expect(bed.state.character.yearCard).toBeNull();

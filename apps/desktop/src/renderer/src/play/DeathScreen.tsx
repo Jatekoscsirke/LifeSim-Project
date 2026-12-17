@@ -1,4 +1,4 @@
-/** The death screen (D69): the headstone, the epitaph, the key moments and the facts of a life. */
+/** The death screen (D70): the headstone, the epitaph, the key moments and the facts of a life. */
 import { useEffect, useState } from 'react';
 import type { DeathView } from '../../../shared/api';
 import { api } from '../ui';

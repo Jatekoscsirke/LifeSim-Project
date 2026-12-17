@@ -436,7 +436,7 @@ try {
   await win.click('[data-testid=age-up]');
   await win.waitForSelector('[data-testid=age-warning]');
   await win.click('[data-testid=age-warning-confirm]');
-  // The last moment (D69): how to meet death, and last words.
+  // The last moment (D70): how to meet death, and last words.
   await win.waitForSelector('[data-testid=last-moment]');
   check(true, 'Age Up with a dying body opens the last moment');
   if (shots) await win.screenshot({ path: join(shots, 'last-moment.png') });

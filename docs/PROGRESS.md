@@ -1,9 +1,9 @@
 # Development progress tracker
 
-The one planning document (D62): status of every milestone, the full plan (merged from the roadmap doc), roadmap notes and what waits on the owner. Source: handover v0.2, "Milestones and acceptance checks". Build in order. A milestone does not start until the owner has played the previous one and approved it.
+The one planning document (D62). Every piece of work, idea, known issue and thing waiting on Dave sits in its milestone's table with a status square (D69). Anything waiting on Dave is marked ⛔ with what it waits for. The original plan is kept at the end as reference. Source: handover v0.2, "Milestones and acceptance checks". Build in order. A milestone does not start until the owner has played the previous one and approved it.
 
 **Last updated:** 2026-12-17
-**Current milestone:** 2 — Life loop (2a approved 2026-12-15; 2b in progress, PRs 3–11 merged, debug panel in review; Milestone 1 approved 2026-12-14).
+**Current milestone:** 2 — Life loop (2a approved 2026-12-15; 2b in progress, PRs 3–18 merged; Milestone 1 approved 2026-12-14).
 
 ### Status key
 
@@ -15,9 +15,19 @@ The one planning document (D62): status of every milestone, the full plan (merge
 | 🟩 Done | Implemented and tests pass |
 | 🟪 Awaiting playtest | Milestone complete, waiting for the owner |
 | ✅ Approved | Owner played it and signed off |
-| ⛔ Blocked | Waiting on a decision or dependency (see Notes) |
+| ⛔ Waiting on Dave | Needs a decision or content from Dave; the Notes say what |
+| 💡 Idea | Dave's idea, placed in a milestone, not designed yet |
+| ⏸ Parked | Planned, deliberately put off (the Notes say until when) |
+| ➡️ Moved | Moved to another milestone (the Notes say where) |
 
 ---
+
+## Build order (agreed with Dave, 2026-12-17)
+
+1. Finish death and epitaph (step 3: death screen and epitaph) and make it work.
+2. **Save fix next**, so saves survive updates and long test lives stay safe (Milestone 2, "Save fix").
+3. Then the remaining Milestone 2 items, one at a time.
+4. **The roadmap is frozen until Milestone 2 is done.** New ideas still get a row in their milestone here, but no planning sessions for them. Brainstorming in parallel is fine as long as it doesn't become a second build.
 
 ## How each step is done (D29)
 
@@ -45,7 +55,328 @@ The one planning document (D62): status of every milestone, the full plan (merge
 
 ---
 
-## The plan (merged from the roadmap doc)
+
+## Milestone 1 — Setup
+
+Goal: a working foundation with no gameplay yet.
+
+| Deliverable | Status | Tests | Notes |
+| --- | --- | --- | --- |
+| Repository and project structure | 🟩 | CI | pnpm monorepo (D10) |
+| Electron desktop app shell that launches the UI and backend | 🟩 | e2e | Sandboxed window, typed IPC bridge. Electron chosen by Dave (D9) |
+| Windows installer build | 🟩 | CI on Windows | NSIS installer + portable exe, unsigned (D14) |
+| Shared schemas (Zod) for core records | 🟩 | schemas.test | Plus the effect language (D11) |
+| SQLite save store with migrations and versioned schemas | 🟩 | store.test | |
+| AI adapter (provider and model per job, JSON schemas, retries, cost tracking) | 🟩 | ai.test | Anthropic provider not yet called live (M2 bake-off) |
+| Mock AI provider (default) | 🟩 | ai.test | |
+| Validator for AI responses | 🟩 | ai.test | Schema + unknown-id checks |
+| Seeded random number generator | 🟩 | rng.test | |
+| Lore importer (YAML/Markdown, rejects broken entries) | 🟩 | lore.test | Placeholder lore only |
+| Test harness | 🟩 | | Vitest + Playwright e2e |
+| README (quick start, configuration) | 🟩 | | |
+
+## Milestone 2 — Life loop (text only)
+
+Goal: a 15–20 minute life that feels alive.
+
+| Deliverable | Status | Tests | Notes |
+| --- | --- | --- | --- |
+| Character creation: pick from lists or Random | 🟨 | life.test, m2.test, e2e | Realm and attributes (points or roll); bloodline and background rolled at birth. Starting age 0 (D19), stats decided (D22–D24), 33 backgrounds rolled at birth (D27) |
+| Background odds, rolled or chosen, The Sleeping Heir start, Last Disciple playstyle (O16) | ⛔ | | Waiting on Dave: backgrounds are rolled at birth with even odds until then |
+| Bloodline details: rewording of overlapping pairs, Unmarked perk, Mythical extra perks, inheritance rule (O15) | ⛔ | | Waiting on Dave |
+| Character creation: free description to bloodline, background, 2–4 traits | ⬜ | | |
+| Trait records with point budget (upside and downside) | ⬜ | | Comes with the seed traits below |
+| Seed traits (trait tier 1): choose 2 small seed traits at creation, or Roll; each has an upside, a downside and 1–2 themes, and the game counts how you use them | ⛔ | | Waiting on Dave's seed list. Dave, 2026-12-16: no full trait set at birth. Design doc: [Traits: seeds, evolution and the gods](https://claude.ai/artifact/46m6rf6jRe848PVgzbWCuo). Tiers 2 and 3 are in Milestones 3 and 7 |
+| Debug panel: traits section | ⬜ | | Added with the seed traits; the debug panel (D63) has none because no traits exist yet |
+| Age up and yearly AI call (summary + sub-options, structured JSON) | 🟨 | life.test | Yearly story done; AI-written sub-options next |
+| Fixed categories with generated sub-options and option tags | 🟨 | m2.test | Engine categories: rest, train, work, travel, with age gates |
+| Follow-up chains (1–3 steps) | 🟩 | scenes.test | Leads: 1–3 step follow-ups found in scenes, shown on the next card (D48, D59) |
+| Custom free-text actions (intent parsing, same rules as buttons) | ⬜ | | |
+| Action pipeline: intent, validate, resolve and save, narrate | ⬜ | | |
+| Action ids so retries never apply twice | 🟩 | store.test | From M1 |
+| Plain-summary fallback when AI fails | 🟩 | life.test | |
+| Monthly time budget (12 months, diminishing returns) | 🟩 | actions.test, e2e | |
+| Activities that cross into the next year | ⬜ | | |
+| Option dependency checks and refresh | 🟨 | m2.test | Age and time checks |
+| Scene closer (summary, facts, threads, importance) | ⬜ | | Relationship changes moved to Milestone 2.5 |
+| NPC records, relationships, NPC memories, generated regional NPCs | ➡️ | | Moved to Milestone 2.5 |
+| Place records (key and generated) | 🟩 | m2.test, life.test | Capitals from lore, settlements generated per run (D20) |
+| Event log (append-only) and layered summaries | 🟨 | importance.test, debug.test, e2e | Every action's line is scored 1–10 by the engine with its reasons (D66), shown in the debug panel. Layered summaries are not built |
+| Open threads | ⬜ | | |
+| Context builder with token budget and prompt-cache ordering | ⬜ | | |
+| Minimal world scheduler and yearly chronicle | ⬜ | | Uses the data shape of the full Milestone 5b scheduler |
+| Simple tension value for pacing | ⬜ | | Full pacing phases come in Milestone 5b |
+| 3–5 dated world events for the starting region | ⛔ | | Waiting on Dave (open question from the roadmap). The bigger world-events system is in Milestone 5b |
+| Personal ambitions (steps ticked only by saved facts) | ⬜ | | |
+| Save and load | 🟩 | store.test, e2e | Every action saves at once; the title screen lists saved lives to continue |
+| Death and epitaph | 🟨 | ageing.test, importance.test, actions.test, debug.test, e2e | Designed with Dave (D65). Step 1, event log importance (D66), and step 2, ageing and the life ending for good (D67), merged. Step 3, the last moment, the death screen and the epitaph (D70), in review |
+| Debug panel for playtesting (F9) | 🟩 | debug.test, e2e | D63: set age (quiet years), health, gold, months, attributes, path ranks, standing, place, flags, conditions; kill; play any option now; reveal mode. Playtest builds only; marks the life "debug used" |
+| One starting region with its key locations (capitals, starting region) | ⛔ | | Waiting on Dave's lore. Reminder (Dave, 2026-12-16): remind Dave before this step starts. Key NPCs for it are in Milestone 2.5a |
+| Settlement rule tables: fields and values for every realm (O14, D20) | ⛔ | | Waiting on Dave; settlements use placeholder tables until then |
+| Cost limit per life (O6) | ⛔ | | Waiting on Dave. The game enforces a $5 limit per save until Dave sets the number; the handover targets about $4 per 80-year life. The player-set spending cap is in Milestone 6 |
+| Chat-style story feed UI with top bar, category buttons, Age up, option buttons | 🟩 | e2e | Dave's mockup layout (2b step 1, merged in PR 3) |
+
+### 2b step 2: the year card (D31, D32)
+
+| Deliverable | Status | Tests | Notes |
+|---|---|---|---|
+| Year card after each Age Up: 5 best matches + 1 wildcard, one free pick | 🟩 | unit, e2e | Merged in PR 4 |
+| Paths with growth, fading and rank bonuses; path weights (no classes) | 🟩 | unit | Mercenary-to-priest switch tested |
+| Standing: social rank, memberships, renown and name per realm | 🟩 | unit | Membership rank names are placeholders |
+| 40 options (batch 1) + 20 childhood (batch 2) + 45 childhood (batch 3): 105 in all | 🟩 | lore check, unit, e2e | All approved by Dave; every path is the main path of exactly 6 childhood options (D50). Merged in PR 5 |
+| Realm childhoods (batch 4): `needs.realms` plus 3 options per realm, 120 in all | 🟩 | lore check, unit, e2e | Approved by Dave (D55); playtested and merged in PR 8 |
+| Reward icons on the year card (knowledge, lead, item) | 🟩 | unit, e2e | Approved by Dave (D56); rewards made reachable (D58), follow-ups fixed (D59); playtested and merged in PR 8 |
+| Youth and adult options (batch 5): 44 options for 14+, 164 in all | 🟩 | lore check, unit, e2e | Approved by Dave (D60); every path is the main path of 6 adult options. Card tuning with it, chosen by Dave (D61). Playtested and merged in PR 10 |
+| Background head starts | 🟩 | unit | D40 |
+| Village variety: more village spots and options, so Faith stops winning most lives | ✅ | balance | Dave's note after the year-card playtest. Done in batches 3 to 5: Faith now wins 10% of simulated lives (was 64%) |
+| Rank-gated options: some year-card options only appear past a rank in a path | ⬜ | | Approved by Dave as the step after the year-card playtest |
+| Capstone perks and titles for path ranks | ⛔ | | Not decided. Dave's concern: fixed per-path perks don't fit hybrid builds. Idea to design: titles and perks built from parts of the character's top 2–3 paths, so 13 paths don't need 78 hand-written combinations |
+
+### 2b: year scenes and the scene package (D34-D49, D51, D52)
+
+| Deliverable | Status | Tests | Notes |
+|---|---|---|---|
+| Year scenes: 9 templates, beats, free-text replies, AI reads intent, engine rolls (D34, D36) | 🟩 | unit, e2e | Fights are one check until Milestone 4 (D35, D42) |
+| Odds before you roll, Rethink, roll at once (D44) | 🟩 | unit, e2e | |
+| Certain acts (D45) | 🟩 | unit | Refused on fight beats and against a foe; earn no aims (D54, B1) |
+| Scene sizes, rewards shaped by play, leads, momentum, knowledge, inventory (D46-D48, D51) | 🟩 | unit, e2e | Big scenes use every beat their template has; longer big scenes come later (D54, B2) |
+| Training works about 80% of the time (D49) | 🟩 | unit | Bands in `lore/rules.yaml` |
+| AI model per function (D30, D41) | 🟩 | unit, e2e | Built in playtest round 1 |
+| Narrator voice v3 (D52) | 🟩 | prompt snapshot | |
+
+### Foundation audit (D54), merged (PR 7)
+
+| Deliverable | Status | Tests | Notes |
+|---|---|---|---|
+| The window cannot send scene actions straight to the engine (A1) | 🟩 | foundation.test | |
+| Crash- and retry-safe scenes; one narration at a time (A2) | 🟩 | foundation.test | |
+| The app starts with a broken key or settings file (A3) | 🟩 | settings.test | |
+| CI on pull requests, lore Markdown checked, format check (A4) | 🟩 | CI | |
+| Big files split: play screen, title/new life/settings, scene rules, game service, styles (A5) | 🟩 | all, e2e | No behaviour change; 300-life balance run identical |
+| Rule numbers moved into the lore files with the same values (A6) | 🟩 | all, balance | |
+| Lint guards for package layers and bridge channels (A8) | 🟩 | lint | |
+| Docs rule: CI checks a game change updates the changelog; PR template (D53) | 🟩 | CI | |
+| World core is Dave's Ejdrad entry (B3); wounds 5% (B4); `scene_narration` job (B6) | 🟩 | unit | |
+
+### Scene replies move the story forward (D57), merged in PR 8
+
+Dave, playtest 2026-12-16: suggested replies circled the problem instead of moving the story on.
+
+| Deliverable | Status | Tests | Notes |
+|---|---|---|---|
+| Every beat gets the scene goal (the option or lead step); beat labels only shape the moment | 🟩 | scenes.test | A lead like the sealed door no longer narrates "a lesson" |
+| Every beat must change the situation: progress, a clue, a new obstacle, someone stepping in, or a price | 🟩 | scenes.test | |
+| Suggested replies are concrete actions toward the goal, each a different route forward, never a manner alone | 🟩 | scenes.test | Offline placeholder suggestions are unchanged |
+
+### To-do from the audit (Part C, the childhood options PR)
+
+| Item | Status | Where |
+|---|---|---|
+| A lead's payoff teaches only that lead's knowledge (D51) | ✅ Done | PR 5 (166def1) |
+| D50 wording on the 45 options and 6 retags; proposal added as `docs/content/year-options-batch-03-childhood.md` | ✅ Done | PR 5 |
+| Engine facts and the plain fallback in first person, to match narrator v3 | ✅ Done | PR 5 |
+| The scene hint uses its own random stream | ✅ Done | PR 5. Saves from before PR 5 still fail the replay check (rule changes); fine for test builds |
+| Offline reading needs a real question word to pursue a hint, not a bare "?" | ✅ Done | PR 5 |
+| PROGRESS updated for the new options | ✅ Done | PR 5 and this audit |
+| A certain act could learn the hint with no roll | ✅ Done | Audit B1 |
+| "You die." and some action lines are still second person | 🟨 Partly | The death line is now third person ("Ilse dies.", D67, text in rules.yaml). Other action lines still to do, with Dave's OK on the text |
+
+### Death and epitaph (D65), in three steps
+
+Design: `docs/design/lifespan-and-ageing.md` and `docs/design/death-and-epitaph.md`.
+
+| Step | Status | Tests | Notes |
+|---|---|---|---|
+| 1. Event log importance: each line scored 1–10 by rules in `rules.yaml`, with reasons; Event log section in the debug panel | 🟩 | importance.test, debug.test, e2e | D66. Merged in PR 14 |
+| 2. Death: body age and strain, lifespan modifiers, old-age warnings, the life really ends, the death record | 🟨 | ageing.test, actions.test, debug.test, e2e | D67. Merged in PR 16. Bloodline ageing speeds wait for Dave (row below). Real-play balance sim (150 lives, working every year from 10): deaths at 61 / 68 / 73. Playtest round 1 fixes: earlier warnings, frailty |
+| Ageing speed per bloodline and which options add strain | ⛔ | | Waiting on Dave, before long playtest lives and step 3 at the latest. Set `ageing.bloodlines` in `lore/rules.yaml` (1 = normal, 0.6 = about 140 years). Claude's suggestions: Everlasting Spring 0.6, Unbroken Giant 0.8, Forgotten Genesis 0.8, Perfect Vessel 0.8; maybe a dark price for Devourer or Last Ember. Also which year options add strain (drink, hard trades: `ageing.optionStrain`). Every bloodline ages normally until then (D67) |
+| 3. Death screen and epitaph: headstone line, epithet, chronicle paragraph, hidden traits revealed, facts panel, deathbed scene, no-AI fallback | 🟨 | epitaph.test, ageing.test, e2e | D70. In review (PR 20). Content approved by Dave as drafted; all texts in `lore/epitaph.yaml` |
+| Review the epitaph texts | ⛔ | | Reminder (Dave, 2026-12-17): when Milestone 2 is finishing, go over `lore/epitaph.yaml`: the epithets and their rules, the last-moment choices and closing lines, the AI's tone line and the no-AI template. Each field is explained in `docs/design/death-and-epitaph.md`, "Where to change the epitaph". The drafted texts are in use until then (D70) |
+
+
+### Save fix (next after death and epitaph)
+
+| Deliverable | Status | Tests | Notes |
+|---|---|---|---|
+| Save fix: rule fingerprint on each action, checkpoints when rules change so "Check save integrity" replays only from the last one, save-format upgrades on load, a library of old saves that CI opens every run | ⬜ | | **Next step after death and epitaph** (Dave, 2026-12-17). Was parked by Dave on 2026-12-16; until it's built, old lives may break after updates. Today the integrity check reports FAILED for any life older than a rule change, though the life itself is fine |
+
+### Fixes from Dave's playtests
+
+| Issue | Status | Notes |
+|---|---|---|
+| A new life starts at 80% health (Dave, 2026-12-16) | ✅ Fixed | `startingHealth: 80` in `lore/rules.yaml` was a Milestone 1 placeholder; `createInitialState` copied it as the newborn's health. Dave chose 100, so newborns start at full health |
+
+## Milestone 2.5 — NPCs and relationships
+
+Big and complex, so it has its own milestone (D37). Comes after Milestone 2 is merged. Full design for Dave's review: [Milestone 2.5: NPCs and relationships design](https://claude.ai/artifact/EMxBtVuj8Yp8TQtqhjpnpD). Nothing here is built until Dave approves the design. Each step follows D29: plan, content to Dave, build and test in one PR, Windows build and playtest, approval.
+
+**Core rule:** NPCs are engine records, relationship numbers and memories are owned by the engine, and the AI only writes the words. The AI can propose relationship changes inside a scene's rule sheet, the same way scene rewards work (D34).
+
+| Step | Deliverable | Status | Tests | Notes |
+| --- | --- | --- | --- | --- |
+| Design | Dave's review of the Milestone 2.5 design, and its open questions: two numbers (affection and trust) or one score; family chosen, rolled or both; NPCs dying without you involved; who writes key NPCs per region; romance and marriage here or in Milestone 5 | ⛔ | | Waiting on Dave. Nothing here is built until the design is approved |
+| 2.5a NPC records | Key NPCs (hand-written, 5–10 per region), generated NPCs (10 per region, engine-rolled from owner tables, seeded, no AI call), passing NPCs from scenes; one record shape for all | ⬜ | | D16, D17. Record: name, age, sex, home, occupation, social rank, ten attributes, 5 traits with effects, bloodline, paths, memberships, alive, backstory |
+| 2.5a Key NPCs and NPC tables | 5–10 key NPCs per region; the contents of the generated-NPC tables (O11) | ⛔ | | Waiting on Dave's lore. Reminder (Dave, 2026-12-16): remind Dave before 2.5a starts |
+| 2.5a Rising to matter | Importance score; above a threshold a generated or passing NPC becomes a key NPC (backstory, goal, secret written once and stored) | ⬜ | | A village kid can become your lifelong rival |
+| 2.5b Family | Family situation at birth (chosen or rolled): both parents, one parent, kin, temple ward, orphanage, street child; parents and siblings as NPC records; background limits the situation; family options check it | ⬜ | | Placeholder situations; table and odds from Dave. Dave's note: year-card options like "Follow a parent at work", "Listen to bedtime stories", "Help at home", "Help in the kitchen" and "Tend the family animals" need a family; an orphan gets orphanage options instead. Backgrounds like Temple Orphan and War Orphan set it |
+| 2.5c Relationships | Affection and trust (−100 to +100), labels (friend, rival, enemy, mentor, lover, spouse, sworn, betrayed), changes capped per scene, traits shift changes, drift to neutral 2 a year | ⬜ | | Relationships feed the year card like standing does |
+| 2.5c Unlocks | Mentor boosts study, rival adds arena bouts, noble friend opens court options, enemies trigger scenes against you, spouse and children unlock family options | ⬜ | | Romance and marriage rules in a later content batch |
+| 2.5d NPC memory | Per-NPC memories of you (year, event, feeling, weight); top 5 go into the prompt; small ones fade, heavy ones never do; NPCs only know what they saw | ⬜ | | Guards against the AI forgetting or inventing history |
+| 2.5e Living world | Yearly tick for known and key NPCs: age, grow, marry, have children, move, fall ill, die, rise; NPC-to-NPC relationships; events that touch you become story lines | ⬜ | | No AI call; other regions ticked on arrival. NPCs age with the same body-age function as the player; powerful characters can live 150 years or more (D65) |
+| 2.5e Deaths with lasting effects | When a character dies, especially a powerful one, the world reacts: heirs, a grave as a place, rumours, a faction losing its leader | 💡 | | Dave, 2026-12-16. Builds on the death record; continues in later milestones |
+| 2.5f Hooks | People met in year scenes become NPC records; people options name real NPCs; new options from relationships (train with mentor, settle a score, visit your mother) | ⬜ | | Dave's note: "Make a friend" and "Court someone" should create or deepen a real relationship with a named NPC instead of only raising Charisma |
+| 2.5f Relevant lore per scene | Each scene gets the world core plus 1 to 3 relevant entries (places, people, bosses); wire the visibility and secret layer into prompts | ⬜ | | From the audit (D54). Today scenes get the world core and the character's knowledge lines; the secret layer exists and is tested but isn't in prompts yet |
+| 2.5f People tab | Bottom-bar tab: family, friends, rivals, others; affection and trust bars, labels, last memory; NPC card with portrait slot | ⬜ | | |
+
+**Risks:** the AI drifting from the records (a dead NPC returning, a forgotten betrayal), guarded by engine-owned records and tests; prompt size as you meet more people, guarded by only putting NPCs in the scene into the prompt.
+
+## Milestone 3 — Skills
+
+| Deliverable | Status | Tests | Notes |
+| --- | --- | --- | --- |
+| Magic lore pass: schools of magic and their laws (O2, O12), approve the Weapon Skills draft, what transcended techniques look like, rank names, the open magic and weapon items in `lore/game-rules.md` | ⛔ | | Waiting on Dave. Reminder (Dave, 2026-12-16): remind Dave at the start of Milestone 3 planning. Ranks and transcendence are used in Milestone 7 |
+| Skill creation from free text (magic and martial) | ⬜ | | |
+| Closed list of building blocks (magic and martial) | ⬜ | | |
+| Attempt results: success, prototype, failure with side effect, research goal | ⬜ | | |
+| Skill records with version history | ⬜ | | |
+| Skill book UI | ⬜ | | |
+| Usage log with context per use | ⬜ | | |
+| First evolutions (pattern-based, anti-farming) | ⬜ | | |
+| Emergent paths and their names | ⬜ | | Paths are recognised mainly from skills created and used (plan: systems without a milestone) |
+| Witness tracking: who saw a cast | ⬜ | | Logged from the first spell, so Milestone 7's world reaction to public feats has data |
+| Gods' ideals and themes | ⛔ | | Waiting on Dave: needed before trait awakening. Each god gets one core ideal and about 5 themes (draft in the traits design doc, not canon). The Unfinished God holds what people don't want, the things the gods were made to end: war and bloodshed, death, hunger and famine, plague, ruin, hollowness (Dave, 2026-12-16). Bloodshed for its own sake leads to the Unfinished God; fighting to protect leads to the Walking Cathedral |
+| Trait awakening (trait tier 2): a seed used enough evolves; the AI proposes branches from the fixed effect list, the engine checks the budget, you pick | 💡 | | Dave, 2026-12-16. Placed here as a proposal, since it reuses the skill evolution rules. Each branch belongs to a god; only gods your play leaned toward are open, the rest dimmed with a hint; the Unfinished God's branch appears only after you touch its themes. You may hold a seed to wait for a better branch. Traits stay passive; active powers are skills |
+
+## Milestone 4 — Items and combat
+
+| Deliverable | Status | Tests | Notes |
+| --- | --- | --- | --- |
+| Economy: prices, income, upkeep, what money buys | ⬜ | | D68, **high priority**, first step of M4; placeholder, not designed. Builds on gold and the reward system. Items, selling and property all need it. Prices and content go to Dave first |
+| AI-generated items with game-approved granting and rarity check | ⬜ | | |
+| Inventory (use, give, sell, examine) | ⬜ | | |
+| Turn-based fights (attack, skill, defend, observe, flee, item, custom) | ⬜ | | |
+| Lasting injuries and death in combat | ⬜ | | Dave, 2026-12-16 playtest: cutting off a leg in a scene should be a real lasting injury with effects, such as a lost limb. Today only a disaster roll gives a lasting wound, and what the player writes is only an attempt |
+| Illness and injury outside combat (disease, accidents, healers and cures) | ⬜ | | D68, placeholder, not designed. Builds on body age and strain (D65). Includes illness as a cause of death, left out of D65 because without an illness system it would be random dice. Plague as a world event waits for the Milestone 5b scheduler |
+| One owner-authored boss with phases and weaknesses | ⛔ | | Waiting on Dave: one boss's lore (O3) |
+| Arena fights as real combat (ranked tiers, champions) | ⬜ | | Dave, 2026-12-15 |
+
+## Milestone 5a — Society: crime, work and reputation
+
+Split from Milestone 5 (D68, Dave 2026-12-17) so World pressure doesn't hold five systems at once. Comes first because crime is high priority and none of these need the scheduler. Each system gets its own thread, plan and content round with Dave.
+
+| Deliverable | Status | Tests | Notes |
+| --- | --- | --- | --- |
+| Crime and law: stealing and other crimes, being seen, getting caught, fines, prison, bounties, outlaw status; laws that differ by realm | ⬜ | | D68, **high priority**; placeholder, not designed. Needs economy (M4) and NPC memory and witnesses (2.5d) |
+| Career and property: jobs with ranks and promotions; owning a house, shop or land, with upkeep and income | ⬜ | | D68, placeholder, not designed. Needs economy, paths and NPCs. Separate from the academy and military ideas in Milestone 7 |
+| Reputation: fame and infamy that NPCs, prices, laws and year-card options react to | ⬜ | | D68, placeholder, not designed. Builds on renown per realm and repute (M2) and NPC memory (2.5d); today few things read them. Milestone 7's world reaction to public feats is its big-feat part |
+
+## Milestone 5b — World pressure
+
+| Deliverable | Status | Tests | Notes |
+| --- | --- | --- | --- |
+| Central mystery and world deadline (O3) | ⛔ | | Waiting on Dave |
+| Full scheduler with lore events and choice follow-ups | ⬜ | | |
+| World events: a war, a plague, a new ruler happen on their own and show up in the story and on the year card | 💡 | | Dave, 2026-12-16. Runs on the scheduler |
+| Returning consequences: what you did years ago comes back (a rival you made, a debt, a favour owed, a crime someone saw) | 💡 | | Dave, 2026-12-16. Builds on story hooks, leads and the scheduler's choice follow-ups |
+| World deadline | ⛔ | | Waiting on Dave (row above) |
+| Key NPC progression (rules-based, no AI call) | ⬜ | | |
+| Four layers of truth (canon, save, player knowledge, NPC knowledge) | ⬜ | | |
+| Clue chains for secrets | ⬜ | | |
+| "Look up lore" tool mid-response | ⬜ | | Most useful once clue chains gate what the player may know |
+| Discovery encyclopedia | ⬜ | | |
+| Pacing director (tension value and phases) | ⬜ | | The simple tension value comes in Milestone 2 |
+| Batch API for summaries | ⬜ | | Only worth it once the summary jobs exist |
+| Lore leak tests | ⬜ | | |
+| Faith system: devotion, favor, joining, leaving, turning and renouncing, temples and priests reacting, blessings, divine quests, divine tension | 💡 | | Dave, 2026-12-15 and 2026-12-16; temples as places arrived in 2b. Needed before the Sovereign trait tier. A trait that resonates with a god you don't serve gives the choice to stay loyal (weaker), turn (traitor to your old faith) or hold both in secret (heretic). A trait's god changes only through a big story moment, at a cost. Come back to the traits design doc and thread when this is built |
+| Godless lives (Unbound): godless traits evolve along their own Unbound branches, unique but with no temple support | ⛔ | | Dave, 2026-12-16: a life with no god must be possible. Waiting on Dave: how you become godless |
+
+## Milestone 6 — Playtest and tune
+
+| Deliverable | Status | Tests | Notes |
+| --- | --- | --- | --- |
+| 30-minute session notes | ⬜ | | |
+| 1-hour session notes | ⬜ | | |
+| 3-hour session notes | ⬜ | | |
+| Repetition and boring-year fixes | ⬜ | | |
+| Longer big scenes: templates with 4 and 5 beats | ⬜ | | From the audit (D54, B2): big scenes promise 3 to 5 beats, but most templates have 3 written. A content step; texts go to Dave first |
+| Time-cost and dice tuning | ⬜ | | |
+| Model comparison on shared scenarios (tone, dark themes) | ⬜ | | |
+| Real cost per life measured | ⬜ | | |
+| Embeddings search | ⏸ | | Only if keyword retrieval misses too often; the handover says keywords and tags are enough to start |
+| Settings and onboarding: text speed, a spending cap per life the player sets, a short first-life tutorial | ⬜ | | D68, placeholder, not designed. Settings already has AI keys and models per function (D30, D41). Needed before anyone but Dave plays |
+
+## Milestone 7 — Depth
+
+| Deliverable | Status | Tests | Notes |
+| --- | --- | --- | --- |
+| Breakthroughs and transcendence | ⬜ | | |
+| Mutations, prototypes, lost knowledge, combining skills | ⬜ | | |
+| Magic and martial ranks | ⬜ | | Rank names are proposals |
+| Emergent paths with AI-named titles and per-path ranks (also for non-combat paths) | ⬜ | | |
+| Sovereign traits (trait tier 3): rare, late; the trait resonates with its god | 💡 | | Dave, 2026-12-16. Comes with breakthroughs, after the faith system |
+| Earned traits: traits from how you lived (years of fighting give *Scarred*) | 💡 | | Left out of the trait steps for now (Dave) |
+| Crafting paths (artificer, alchemist, scholar) | ⬜ | | Reuses the Milestone 3 create-and-evolve system |
+| World reaction to outstanding public feats | ⬜ | | The big-feat part of the reputation system (D68); uses Milestone 3's witness tracking |
+| Artifacts | ⬜ | | |
+| Titles with powers and obligations | ⬜ | | |
+| Factions and politics | ⬜ | | |
+| Ruling a realm and ruling style | ⬜ | | |
+| Kingdom management with buildings | 💡 | | Dave, 2026-12-16: idea only, no design yet. Goes with ruling a realm |
+| Academy or school system | 💡 | | Dave, 2026-12-16: idea only, no design yet. Placement is a proposal |
+| Military system | 💡 | | Dave, 2026-12-16: idea only, no design yet. Placement is a proposal |
+| Academy and army options leave the year card | 💡 | | Dave, 2026-12-16: when those systems are built. Each option removed gets a replacement on the same main path, so the 6-per-path balance holds (D60) |
+| Lore for the big institutions and buildings (universities, academies, fighting schools, guild halls, temples) | ⛔ | | Waiting on Dave. Reminder (Dave, 2026-12-16): remind Dave before the academy, military and kingdom-management planning starts |
+| Successor in the same world: after a death, a new character in the same world, where the old one is history (a grave, a legend NPCs remember) | 💡 | | Dave, 2026-12-16. Death records (D67) are kept apart from the world so this can be added without a rebuild |
+| Legacy after death (O5) | ⛔ | | Waiting on Dave: whether and how legacy continues. Finished lives are kept in the save. Placement is a proposal |
+
+## Milestone 8 — Special zones
+
+| Deliverable | Status | Tests | Notes |
+| --- | --- | --- | --- |
+| Dungeon mode (rooms or floors, traps, loot, rests, fights) | ⬜ | | |
+| Big multi-floor dungeons, each ending in a big boss | ⬜ | | Dave, 2026-12-15 |
+| Zone rules that bend the game | ⬜ | | |
+| World events opening and closing zones | ⬜ | | |
+| One owner-authored zone (for example the inverted sky castle) | ⛔ | | Waiting on Dave: one zone's layout and rules |
+
+## Milestone 9 — Presentation
+
+| Deliverable | Status | Tests | Notes |
+| --- | --- | --- | --- |
+| Dave's existing 2D art earlier than Milestone 9 | ⛔ | | Waiting on Dave (open question from the roadmap). Proposed: yes for existing 2D art as soon as image slots exist, since it costs nothing per life; generated images and 3D stay here |
+| Generated portraits at life stages | ⬜ | | |
+| Key-moment images (background, budget, cooldown, off switch) | ⬜ | | |
+| Batch API for image briefs | ⬜ | | |
+| Gallery | ⬜ | | |
+| 2D portraits and boss art with simple motion | ⬜ | | |
+| 3D models (Three.js viewer, static fallback) | ⛔ | | Waiting on Dave: which boss or character gets the first animation, and which animations (idle, attack, death). Proposed: the simplest humanoid model first |
+| Licence check for Meshy and art tools | ⬜ | | |
+| Final title, world map and regions (O1) | ⛔ | | Waiting on Dave, before release |
+
+## Acceptance checks
+
+From the handover. Each check gets a test once the milestone that introduces it is built.
+
+| Check | First milestone | Test | Status |
+| --- | --- | --- | --- |
+| Save and reload keeps everything | 1–2 | store.test, e2e | 🟦 M1 part passing |
+| Same seed and actions give the same mechanical results | 1–2 | actions.test, store.test (replay) | 🟦 M1 part passing |
+| AI responses can't grant unapproved items, money or powers | 2 | | ⬜ |
+| A retried action never applies twice | 2 | store.test | 🟦 M1 part passing |
+| The game stays playable with a plain summary when the AI fails | 2 | ai.test (fallback) | 🟦 adapter part passing |
+| Cost per life is tracked and stays within the set limit | 1–2 | ai.test | 🟦 M1 part passing |
+| Unsupported skill effects become research goals or failures, with a reason | 3 | | ⬜ |
+| The same skill evolves differently with different use | 3 | | ⬜ |
+| NPCs don't know secrets they never learned | 5 | lore.test (visibility) | 🟦 lore filter passing |
+| Owner lore is never contradicted | 5 | | ⬜ |
+
+---
+
+---
+
+## Reference: the original plan (merged from the roadmap doc)
+
+**Now (D69):** every open item from this plan is a row in its milestone's table above; this section is kept as reference only.
 
 This section is the full implementation roadmap, moved here on 2026-12-16 so that this tracker is the one planning document (Dave). It keeps the roadmap's text as written on 2026-12-14, with later notes marked **Now:** where a decision has since changed or answered it. The decision log (`docs/DECISIONS.md`) records every decision.
 
@@ -97,7 +428,7 @@ The biggest risks are the AI quietly becoming the database, M2 latency, and buil
 | Player text acts as instructions | Custom actions could try to steer the AI or extract secrets | Free text goes through intent parsing into a structured action; it is quoted as in-world speech, never placed in instruction position; secrets are never in the prompt to begin with | M2 |
 | Mock provider too dull to playtest with | If the mock produces flat content, M2 can be built but not judged | A seeded, template-based mock that returns varied, schema-valid years. The M2 playtest itself uses a real model with a small budget | M1 |
 | Provider refuses or softens dark content | Blood magic, violence and death are core to the tone | A short model bake-off at the end of M2 using the pig-blood scenario, across 3–4 models, before locking model choices. **Now (2026-12-16):** Dave has played on the ChatGPT API and the tone held up; speed and cost per life are still to be measured at the end of M2 | M2 |
-| Save and lore schemas change over 9 milestones | Old saves stop loading | Versioned schemas, SQL migrations from day one, lore version stamped on each save, a test that loads a save from every previous milestone. **Now (2026-12-16):** parked by Dave while we only test; see "Save fix (parked)" in Dave's roadmap notes | M1 |
+| Save and lore schemas change over 9 milestones | Old saves stop loading | Versioned schemas, SQL migrations from day one, lore version stamped on each save, a test that loads a save from every previous milestone. **Now (2026-12-16):** parked by Dave while we only test; see "Save fix" in Milestone 2, now the next step after death and epitaph | M1 |
 | M2 scope is very large | Too much to test at once; hard to find what broke | Six internal steps, each with its own tests, behind one playtest gate | M2 |
 | Lore isn't written yet | Retrieval, pacing and tone can't be tuned against placeholder text | Clearly marked placeholder lore pack so building isn't blocked; real starting-region lore needed before the M2 playtest | M2 |
 | API keys exposed in a desktop app | With no separate server, keys live on the player's own machine; a careless setup puts them in the UI process or a plain file | Keys only in the main process, encrypted with Windows DPAPI via safeStorage, never sent over IPC to the window; window sandboxed with context isolation | M1 |
@@ -205,7 +536,7 @@ Dave wants pictures throughout the game and one or two animated 3D models for bo
 | Batch API for summaries and image briefs | M5 for summaries, M9 for images | Only worth it once those jobs exist |
 | Legacy after death | Not scheduled; finished lives kept in the save for later | The handover leaves this open for Dave |
 
-Dave's later ideas (academy, military, kingdom management) are in "Roadmap notes from Dave" above.
+**Now (D69):** every system in this table is a row in its milestone above. Dave's later ideas (academy, military, kingdom management, successor, legacy) are rows in Milestone 7.
 
 ### Open questions from the roadmap
 
@@ -238,7 +569,7 @@ Questions marked Blocking M1 must be answered before any code is written. Before
 - Mid-M2 check-in. Do you want an optional short playtest halfway through M2 (creation, Age up, categories), with the formal gate at the end? Default: yes.
 - Authored ambitions. Any owner-written ambitions for the starting region in M2? Default: AI-proposed minor ambitions only.
 
-**Now:** starting age 0 (D19), backgrounds and bloodlines (D26, D27), the core world summary is Dave's Ejdrad entry (D54), the year card replaced the category names question (D31), model per function (D30, D41). Still open: the starting region, world events, the API budget per life (see "Waiting on the owner").
+**Now:** starting age 0 (D19), backgrounds and bloodlines (D26, D27), the core world summary is Dave's Ejdrad entry (D54), the year card replaced the category names question (D31), model per function (D30, D41). Still open: the starting region, world events, the API budget per life (rows in Milestone 2).
 
 #### Later
 
@@ -248,7 +579,7 @@ Questions marked Blocking M1 must be answered before any code is written. Before
 - Art earlier than M9? The handover adds art only after the loop is fun. Should Dave's existing 2D images (portraits, bosses, places) appear as soon as M2's image slots exist, with generated images and 3D staying in M9? Default: yes for existing 2D art, since it costs nothing per life.
 - Which boss or character gets the first animation, and which animations (idle, attack, death)? Default: the simplest humanoid model first.
 
-**Now:** still open. The game already enforces a cost limit per save (default $5) until Dave sets the final number.
+**Now:** still open, each a row in its milestone: cost limit (Milestone 2), legacy (Milestone 7), art earlier and the first animation (Milestone 9); the unassigned systems are placed (D69). The game already enforces a cost limit per save (default $5) until Dave sets the final number.
 
 #### The roadmap's first next step
 
@@ -257,343 +588,3 @@ Once Dave approves this roadmap and answers questions 1–7, Milestone 1 starts.
 **Now:** done. Milestone 1 was approved on 2026-12-14.
 
 ---
-
-## Milestone 1 — Setup
-
-Goal: a working foundation with no gameplay yet.
-
-| Deliverable | Status | Tests | Notes |
-| --- | --- | --- | --- |
-| Repository and project structure | 🟩 | CI | pnpm monorepo (D10) |
-| Electron desktop app shell that launches the UI and backend | 🟩 | e2e | Sandboxed window, typed IPC bridge |
-| Windows installer build | 🟩 | CI on Windows | NSIS installer + portable exe, unsigned (D14) |
-| Shared schemas (Zod) for core records | 🟩 | schemas.test | Plus the effect language (D11) |
-| SQLite save store with migrations and versioned schemas | 🟩 | store.test | |
-| AI adapter (provider and model per job, JSON schemas, retries, cost tracking) | 🟩 | ai.test | Anthropic provider not yet called live (M2 bake-off) |
-| Mock AI provider (default) | 🟩 | ai.test | |
-| Validator for AI responses | 🟩 | ai.test | Schema + unknown-id checks |
-| Seeded random number generator | 🟩 | rng.test | |
-| Lore importer (YAML/Markdown, rejects broken entries) | 🟩 | lore.test | Placeholder lore only |
-| Test harness | 🟩 | | Vitest + Playwright e2e |
-| README (quick start, configuration) | 🟩 | | |
-
-## Milestone 2 — Life loop (text only)
-
-Goal: a 15–20 minute life that feels alive.
-
-| Deliverable | Status | Tests | Notes |
-| --- | --- | --- | --- |
-| Character creation: pick from lists or Random | 🟨 | life.test, m2.test, e2e | Realm and attributes (points or roll); bloodline and background rolled at birth |
-| Character creation: free description to bloodline, background, 2–4 traits | ⬜ | | |
-| Trait records with point budget (upside and downside) | ⬜ | | |
-| Age up and yearly AI call (summary + sub-options, structured JSON) | 🟨 | life.test | Yearly story done; AI-written sub-options next |
-| Fixed categories with generated sub-options and option tags | 🟨 | m2.test | Engine categories: rest, train, work, travel, with age gates |
-| Follow-up chains (1–3 steps) | 🟩 | scenes.test | Leads: 1–3 step follow-ups found in scenes, shown on the next card (D48, D59) |
-| Custom free-text actions (intent parsing, same rules as buttons) | ⬜ | | |
-| Action pipeline: intent, validate, resolve and save, narrate | ⬜ | | |
-| Action ids so retries never apply twice | 🟩 | store.test | From M1 |
-| Plain-summary fallback when AI fails | 🟩 | life.test | |
-| Monthly time budget (12 months, diminishing returns) | 🟩 | actions.test, e2e | |
-| Activities that cross into the next year | ⬜ | | |
-| Option dependency checks and refresh | 🟨 | m2.test | Age and time checks |
-| Scene closer (summary, facts, threads, importance) | ⬜ | | Relationship changes moved to Milestone 2.5 |
-| NPC records, relationships, NPC memories, generated regional NPCs | ➡️ | | Moved to Milestone 2.5 |
-| Place records (key and generated) | 🟩 | m2.test, life.test | Capitals from lore, settlements generated per run (D20) |
-| Event log (append-only) and layered summaries | 🟨 | importance.test, debug.test, e2e | Every action's line is scored 1–10 by the engine with its reasons (D66), shown in the debug panel. Layered summaries are not built |
-| Open threads | ⬜ | | |
-| Context builder with token budget and prompt-cache ordering | ⬜ | | |
-| Minimal world scheduler and yearly chronicle | ⬜ | | |
-| Personal ambitions (steps ticked only by saved facts) | ⬜ | | |
-| Save and load | 🟩 | store.test, e2e | Every action saves at once; the title screen lists saved lives to continue |
-| Death and epitaph | 🟨 | ageing.test, importance.test, actions.test, debug.test, e2e | Designed with Dave (D65). Step 1, event log importance (D66), and step 2, ageing and the life ending for good (D67), merged. Step 3, the last moment, the death screen and the epitaph (D69), in review |
-| Debug panel for playtesting (F9) | 🟩 | debug.test, e2e | D63: set age (quiet years), health, gold, months, attributes, path ranks, standing, place, flags, conditions; kill; play any option now; reveal mode. Playtest builds only; marks the life "debug used" |
-| One starting region from the lore | ⬜ | | Owner lore needed |
-| Chat-style story feed UI with top bar, category buttons, Age up, option buttons | 🟩 | e2e | Dave's mockup layout (2b step 1, merged in PR 3) |
-
-### 2b step 2: the year card (D31, D32)
-
-| Deliverable | Status | Tests | Notes |
-|---|---|---|---|
-| Year card after each Age Up: 5 best matches + 1 wildcard, one free pick | 🟩 | unit, e2e | Merged in PR 4 |
-| Paths with growth, fading and rank bonuses; path weights (no classes) | 🟩 | unit | Mercenary-to-priest switch tested |
-| Standing: social rank, memberships, renown and name per realm | 🟩 | unit | Membership rank names are placeholders |
-| 40 options (batch 1) + 20 childhood (batch 2) + 45 childhood (batch 3): 105 in all | 🟩 | lore check, unit, e2e | All approved by Dave; every path is the main path of exactly 6 childhood options (D50). Merged in PR 5 |
-| Realm childhoods (batch 4): `needs.realms` plus 3 options per realm, 120 in all | 🟩 | lore check, unit, e2e | Approved by Dave (D55); playtested and merged in PR 8 |
-| Reward icons on the year card (knowledge, lead, item) | 🟩 | unit, e2e | Approved by Dave (D56); rewards made reachable (D58), follow-ups fixed (D59); playtested and merged in PR 8 |
-| Youth and adult options (batch 5): 44 options for 14+, 164 in all | 🟩 | lore check, unit, e2e | Approved by Dave (D60); every path is the main path of 6 adult options. Card tuning with it, chosen by Dave (D61). Playtested and merged in PR 10 |
-| Background head starts | 🟩 | unit | D40 |
-
-### 2b: year scenes and the scene package (D34-D49, D51, D52)
-
-| Deliverable | Status | Tests | Notes |
-|---|---|---|---|
-| Year scenes: 9 templates, beats, free-text replies, AI reads intent, engine rolls (D34, D36) | 🟩 | unit, e2e | Fights are one check until Milestone 4 (D35, D42) |
-| Odds before you roll, Rethink, roll at once (D44) | 🟩 | unit, e2e | |
-| Certain acts (D45) | 🟩 | unit | Refused on fight beats and against a foe; earn no aims (D54, B1) |
-| Scene sizes, rewards shaped by play, leads, momentum, knowledge, inventory (D46-D48, D51) | 🟩 | unit, e2e | Big scenes use every beat their template has; longer big scenes come later (D54, B2) |
-| Training works about 80% of the time (D49) | 🟩 | unit | Bands in `lore/rules.yaml` |
-| AI model per function (D30, D41) | 🟩 | unit, e2e | Built in playtest round 1 |
-| Narrator voice v3 (D52) | 🟩 | prompt snapshot | |
-
-### Foundation audit (D54), merged (PR 7)
-
-| Deliverable | Status | Tests | Notes |
-|---|---|---|---|
-| The window cannot send scene actions straight to the engine (A1) | 🟩 | foundation.test | |
-| Crash- and retry-safe scenes; one narration at a time (A2) | 🟩 | foundation.test | |
-| The app starts with a broken key or settings file (A3) | 🟩 | settings.test | |
-| CI on pull requests, lore Markdown checked, format check (A4) | 🟩 | CI | |
-| Big files split: play screen, title/new life/settings, scene rules, game service, styles (A5) | 🟩 | all, e2e | No behaviour change; 300-life balance run identical |
-| Rule numbers moved into the lore files with the same values (A6) | 🟩 | all, balance | |
-| Lint guards for package layers and bridge channels (A8) | 🟩 | lint | |
-| Docs rule: CI checks a game change updates the changelog; PR template (D53) | 🟩 | CI | |
-| World core is Dave's Ejdrad entry (B3); wounds 5% (B4); `scene_narration` job (B6) | 🟩 | unit | |
-
-### Scene replies move the story forward (D57), merged in PR 8
-
-Dave, playtest 2026-12-16: suggested replies circled the problem instead of moving the story on.
-
-| Deliverable | Status | Tests | Notes |
-|---|---|---|---|
-| Every beat gets the scene goal (the option or lead step); beat labels only shape the moment | 🟩 | scenes.test | A lead like the sealed door no longer narrates "a lesson" |
-| Every beat must change the situation: progress, a clue, a new obstacle, someone stepping in, or a price | 🟩 | scenes.test | |
-| Suggested replies are concrete actions toward the goal, each a different route forward, never a manner alone | 🟩 | scenes.test | Offline placeholder suggestions are unchanged |
-
-### To-do from the audit (Part C, the childhood options PR)
-
-| Item | Status | Where |
-|---|---|---|
-| A lead's payoff teaches only that lead's knowledge (D51) | ✅ Done | PR 5 (166def1) |
-| D50 wording on the 45 options and 6 retags; proposal added as `docs/content/year-options-batch-03-childhood.md` | ✅ Done | PR 5 |
-| Engine facts and the plain fallback in first person, to match narrator v3 | ✅ Done | PR 5 |
-| The scene hint uses its own random stream | ✅ Done | PR 5. Saves from before PR 5 still fail the replay check (rule changes); fine for test builds |
-| Offline reading needs a real question word to pursue a hint, not a bare "?" | ✅ Done | PR 5 |
-| PROGRESS updated for the new options | ✅ Done | PR 5 and this audit |
-| A certain act could learn the hint with no roll | ✅ Done | Audit B1 |
-| "You die." and some action lines are still second person | 🟨 Partly | The death line is now third person ("Ilse dies.", D67, text in rules.yaml). Other action lines still to do, with Dave's OK on the text |
-
-### Death and epitaph (D65), in three steps
-
-Design: `docs/design/lifespan-and-ageing.md` and `docs/design/death-and-epitaph.md`.
-
-| Step | Status | Tests | Notes |
-|---|---|---|---|
-| 1. Event log importance: each line scored 1–10 by rules in `rules.yaml`, with reasons; Event log section in the debug panel | 🟩 | importance.test, debug.test, e2e | D66. Merged in PR 14 |
-| 2. Death: body age and strain, lifespan modifiers, old-age warnings, the life really ends, the death record | 🟨 | ageing.test, actions.test, debug.test, e2e | D67. Merged in PR 16. Bloodline ageing speeds wait for Dave (see Waiting on the owner). Real-play balance sim (150 lives, working every year from 10): deaths at 61 / 68 / 73. Playtest round 1 fixes: earlier warnings, frailty |
-| 3. Death screen and epitaph: headstone line, epithet, chronicle paragraph, hidden traits revealed, facts panel, deathbed scene, no-AI fallback | 🟨 | epitaph.test, ageing.test, e2e | D69. In review. Content approved by Dave as drafted; all texts in `lore/epitaph.yaml` |
-
-### Known issues (reported by Dave)
-
-| Issue | Cause | Status |
-|---|---|---|
-| A new life starts at 80% health (Dave, 2026-12-16) | `startingHealth: 80` in `lore/rules.yaml`, a Milestone 1 placeholder never revisited; max health is 100. `createInitialState` (`packages/engine/src/state.ts`) copies it as the newborn's health. | ✅ Fixed: Dave chose 100, so newborns start at full health |
-
-### Roadmap notes from Dave (not in the current step)
-
-| Note | Goes with | Details |
-|---|---|---|
-| Family situation at birth | Milestone 2.5b (Family) | Choose or roll how you were born and raised: with both parents, one parent, orphanage, raised by the temple and so on. Year-card options then check it, e.g. "Follow a parent at work", "Listen to bedtime stories", "Help at home", "Help in the kitchen" and "Tend the family animals" need a family; an orphan gets orphanage options instead. Backgrounds like Temple Orphan and War Orphan should set it. |
-| "Make a friend" and other people options | Milestone 2.5 (NPCs and relationships) | Revisit when relationships and NPCs exist, so the option creates or deepens a real relationship with a named NPC instead of only raising Charisma. Same for "Court someone". |
-| Village variety (first content batch after the year-card playtest) | Done: batches 3 to 5 | Faith now wins 10% of simulated lives (was 64%). Original note: Dave sees today's 60 options as a test set and wants many more. Faith wins 58% of simulated lives because villages only have a tavern, temple, wilds and road. Draft more village spots (a smithy and market tested: faith 41%) and more village options for craft, trade, warrior and wilds, for Dave to approve. |
-| World events | Later milestone (not built) | Dave, 2026-12-16: things happen in the world on their own (a war, a plague, a new ruler) and show up in the story and on the year card. |
-| Returning consequences | Later milestone (not built) | Dave, 2026-12-16: what you did years ago comes back (a rival you made, a debt, a favour owed, a crime someone saw). Builds on story hooks and leads. |
-| Rewards for path ranks | Step after the year-card playtest | Approved: some year-card options only appear past a certain rank in a path (rank-gated options). Not decided: capstone perks and titles. Dave's concern is that fixed per-path perks and titles don't fit custom hybrid builds. Idea to design then: titles and perks come from the blend of the character's top 2-3 weighted paths, built from parts, so 13 paths don't need 78 hand-written combinations. |
-| Academy and army options leave the card | When the academy and military systems are built | Dave, 2026-12-16: the year-card options about the academy and the army move into those systems. Each option removed gets a replacement on the same main path, so the 6-per-path balance holds (D60). |
-| Academy or school system | Later milestone (not built) | Dave, 2026-12-16: idea only, no design yet. |
-| Military system | Later milestone (not built) | Dave, 2026-12-16: idea only, no design yet. |
-| Kingdom management with buildings | Later milestone (not built) | Dave, 2026-12-16: a system for managing a kingdom and its buildings. Idea only, no design yet. |
-| Save fix (parked) | Before outside players or long test lives | Dave, 2026-12-16: saves may break after updates while we only test. The plan for later: stamp each action with a fingerprint of the rules it was played under, checkpoint the state when the rules change so "Check save integrity" replays only from the last checkpoint (today it reports FAILED for any life older than a rule change, though the life itself is fine), a chain of save-format upgrades run on load, and a library of saves from older builds that CI opens every run. |
-| Successor in the same world | Later milestone (not built) | Dave, 2026-12-16: after a death, start a new character in the same world, where the old one is history (a grave, a legend NPCs remember). Death records (D65 step 2) are kept separate from the world so this can be added without a rebuild. |
-| Deaths with lasting effects | Milestone 2.5 and later | Dave, 2026-12-16: when a character dies, especially a powerful one, the world reacts (heirs, a grave as a place, rumours, a faction losing its leader). Builds on the death record. |
-| NPC lifespans | Milestone 2.5e (living world) | NPCs age with the same body-age function as the player; powerful characters can live 150 years or more (D65). |
-| Illness as a cause of death | Illness and injury outside combat (Milestone 4, see "Missing base systems" below) | Left out of D65 because without an illness system it would be random dice. |
-| Lost limbs and lasting injuries with effects | Milestone 4 (lasting injuries) | Dave, 2026-12-16 playtest: cutting off a leg in a scene should be a real lasting injury with effects. Today only a disaster roll gives a lasting wound, and what the player writes is only an attempt. |
-| Debug panel: traits | When traits exist in the game | The debug panel (D63) has no trait section because no traits exist yet. Add one with the system that adds traits. |
-| Traits in three tiers | Milestone 2 (seeds), then later steps | Dave, 2026-12-16: no full trait set at birth. (1) **Seeds:** you choose 2 small seed traits at creation (or Roll); each has an upside, a downside and 1-2 themes, and the game counts how you use them. (2) **Awakening:** a seed that has been used enough evolves; the AI proposes branches from the fixed effect list, the engine checks the budget, you pick. Each branch belongs to a god; only gods your play leaned toward are open, the rest are dimmed with a hint, and the Unfinished God's branch appears only after you touch its themes. You may hold a seed to wait for a better branch. (3) **Sovereign:** rare, late; the trait resonates with its god (with breakthroughs, Milestone 7). Traits stay passive; active powers are skills. Design doc: [Traits: seeds, evolution and the gods](https://claude.ai/artifact/46m6rf6jRe848PVgzbWCuo). Seed list is Dave's to write. |
-| Gods' ideals and themes | Before trait awakening | Each god gets one core ideal and about 5 themes (draft in the design doc, not canon). The Unfinished God holds everything people don't want, the things the gods were made to end: war and bloodshed, death, hunger and famine, plague, ruin, hollowness (Dave, 2026-12-16). A trait built on bloodshed and fighting for its own sake leads to the Unfinished God; fighting to protect leads to the Walking Cathedral. |
-| Faith system | Before the Sovereign trait tier | Dave, 2026-12-16: which god you serve; joining, leaving, turning and renouncing; temples and priests reacting; blessings. A trait that resonates with a god you don't serve gives the choice to stay loyal (weaker), turn (traitor to your old faith) or hold both in secret (heretic). A trait's god can only change through a big story moment, at a cost. Come back to the traits design doc and thread when this is built. |
-| Godless lives (Unbound) | With the faith system | Dave, 2026-12-16: a life with no god must be possible. Godless traits evolve along their own Unbound branches instead of god branches: unique, but with no temple support. How you become godless is open (Dave decides). |
-| Earned traits | Later (not built) | Traits gained from how you lived (years of fighting give *Scarred*). Left out of the trait steps for now (Dave). |
-
-### Missing base systems (D68)
-
-Dave, 2026-12-17: six base systems the plan didn't cover, added as placeholders. Nothing is designed yet. Each one gets its own thread, a short plan for Dave, and any content (prices, crimes, jobs, illnesses and so on) goes to Dave first. **Economy and crime come first**, because much else hangs off them. The milestone choice is a proposal; Dave can move any of them.
-
-| System | Milestone | Priority | Builds on | What's missing today |
-|---|---|---|---|---|
-| Economy | 4 (first step) | **High** | Gold and the reward system (M2) | Prices, income, upkeep and what money buys. Items, selling and property all need it. |
-| Crime and law | 5a | **High** | Economy, NPC memory and witnesses (2.5d), standing | Stealing and other crimes, being seen, getting caught, fines, prison, bounties, outlaw status; laws that differ by realm. |
-| Illness and injury outside combat | 4 | Normal | Body age and strain (D65), lasting injuries (M4) | Disease, lasting wounds from accidents, healers and cures. Plague as a world event needs the Milestone 5b scheduler. Also illness as a cause of death (left out of D65). |
-| Career and property | 5a | Normal | Economy, paths and path ranks, NPCs | Jobs with ranks and promotions; owning a house, shop or land, with upkeep and income. Different from Dave's academy and military ideas, which stay their own notes. |
-| Reputation | 5a | Normal | Renown per realm and repute (M2), NPC memory (2.5d) | Fame and infamy as one system that NPCs, prices, laws and year-card options react to. Today renown and repute are numbers few things read. Overlaps M7's "world reaction to public feats"; that row becomes the big-feat part of this system. |
-| Settings and onboarding | 6 | Normal | Settings screen with AI keys and models per function (D30, D41) | Text speed, a spending cap per life the player sets (O6 is still open), and a short first-life tutorial. Needed before anyone but Dave plays. |
-
-### Roadmap notes from the audit (D54)
-
-| Note | Goes with | Details |
-|---|---|---|
-| Relevant lore per scene | Milestone 2.5 | Each scene gets the world core plus 1 to 3 relevant entries (places, people, bosses). Today scenes get the world core and the character's knowledge lines. The visibility and secret layer exists and is tested but is not wired into prompts yet. |
-| Longer big scenes | A later content step | Big scenes promise 3 to 5 beats, but most templates have 3 beats written. Add bigger scene templates later (Dave, B2). |
-
-## Milestone 2.5 — NPCs and relationships
-
-Big and complex, so it has its own milestone (D37). Comes after Milestone 2 is merged. Full design for Dave's review: [Milestone 2.5: NPCs and relationships design](https://claude.ai/artifact/EMxBtVuj8Yp8TQtqhjpnpD). Nothing here is built until Dave approves the design. Each step follows D29: plan, content to Dave, build and test in one PR, Windows build and playtest, approval.
-
-**Core rule:** NPCs are engine records, relationship numbers and memories are owned by the engine, and the AI only writes the words. The AI can propose relationship changes inside a scene's rule sheet, the same way scene rewards work (D34).
-
-| Step | Deliverable | Status | Tests | Notes |
-| --- | --- | --- | --- | --- |
-| 2.5a NPC records | Key NPCs (hand-written, 5–10 per region), generated NPCs (10 per region, engine-rolled from owner tables, seeded, no AI call), passing NPCs from scenes; one record shape for all | ⬜ | | D16, D17. Record: name, age, sex, home, occupation, social rank, ten attributes, 5 traits with effects, bloodline, paths, memberships, alive, backstory |
-| 2.5a Rising to matter | Importance score; above a threshold a generated or passing NPC becomes a key NPC (backstory, goal, secret written once and stored) | ⬜ | | A village kid can become your lifelong rival |
-| 2.5b Family | Family situation at birth (chosen or rolled): both parents, one parent, kin, temple ward, orphanage, street child; parents and siblings as NPC records; background limits the situation; family options check it | ⬜ | | Placeholder situations; table and odds from owner |
-| 2.5c Relationships | Affection and trust (−100 to +100), labels (friend, rival, enemy, mentor, lover, spouse, sworn, betrayed), changes capped per scene, traits shift changes, drift to neutral 2 a year | ⬜ | | Relationships feed the year card like standing does |
-| 2.5c Unlocks | Mentor boosts study, rival adds arena bouts, noble friend opens court options, enemies trigger scenes against you, spouse and children unlock family options | ⬜ | | Romance and marriage rules in a later content batch |
-| 2.5d NPC memory | Per-NPC memories of you (year, event, feeling, weight); top 5 go into the prompt; small ones fade, heavy ones never do; NPCs only know what they saw | ⬜ | | Guards against the AI forgetting or inventing history |
-| 2.5e Living world | Yearly tick for known and key NPCs: age, grow, marry, have children, move, fall ill, die, rise; NPC-to-NPC relationships; events that touch you become story lines | ⬜ | | No AI call; other regions ticked on arrival |
-| 2.5f Hooks | People met in year scenes become NPC records; people options name real NPCs; new options from relationships (train with mentor, settle a score, visit your mother) | ⬜ | | Picks up the roadmap notes above |
-| 2.5f People tab | Bottom-bar tab: family, friends, rivals, others; affection and trust bars, labels, last memory; NPC card with portrait slot | ⬜ | | |
-
-**Risks:** the AI drifting from the records (a dead NPC returning, a forgotten betrayal), guarded by engine-owned records and tests; prompt size as you meet more people, guarded by only putting NPCs in the scene into the prompt.
-
-**Open questions for Dave:** two numbers (affection and trust) or one score; family chosen, rolled or both; NPCs dying without you involved; who writes key NPCs per region; romance and marriage here or in Milestone 5.
-
-## Milestone 3 — Skills
-
-| Deliverable | Status | Tests | Notes |
-| --- | --- | --- | --- |
-| Skill creation from free text (magic and martial) | ⬜ | | |
-| Closed list of building blocks (magic and martial) | ⬜ | | |
-| Attempt results: success, prototype, failure with side effect, research goal | ⬜ | | |
-| Skill records with version history | ⬜ | | |
-| Skill book UI | ⬜ | | |
-| Usage log with context per use | ⬜ | | |
-| First evolutions (pattern-based, anti-farming) | ⬜ | | |
-
-## Milestone 4 — Items and combat
-
-| Deliverable | Status | Tests | Notes |
-| --- | --- | --- | --- |
-| AI-generated items with game-approved granting and rarity check | ⬜ | | |
-| Inventory (use, give, sell, examine) | ⬜ | | |
-| Turn-based fights (attack, skill, defend, observe, flee, item, custom) | ⬜ | | |
-| Lasting injuries and death in combat | ⬜ | | |
-| One owner-authored boss with phases and weaknesses | ⬜ | | Owner lore needed |
-| Arena fights as real combat (ranked tiers, champions) | ⬜ | | Dave, 2026-12-15 |
-| Economy: prices, income, upkeep, what money buys | ⬜ | | D68, **high priority**, first step of M4; placeholder |
-| Illness and injury outside combat (disease, accidents, healers) | ⬜ | | D68, placeholder; plague waits for the M5b scheduler |
-
-## Milestone 5a — Society: crime, work and reputation
-
-Split from Milestone 5 (D68, Dave 2026-12-17) so World pressure doesn't hold five systems at once. Comes first because crime is high priority and none of these need the scheduler. Each system gets its own thread, plan and content round with Dave.
-
-| Deliverable | Status | Tests | Notes |
-| --- | --- | --- | --- |
-| Crime and law (crimes, witnesses, prison, bounties, outlaw status) | ⬜ | | D68, **high priority**; placeholder; needs economy and NPC memory |
-| Career and property (jobs with ranks, owning a house, shop or land) | ⬜ | | D68, placeholder; needs economy |
-| Reputation: fame and infamy that NPCs and options react to | ⬜ | | D68, placeholder; builds on renown and repute |
-
-## Milestone 5b — World pressure
-
-
-| Deliverable | Status | Tests | Notes |
-| --- | --- | --- | --- |
-| Full scheduler with lore events and choice follow-ups | ⬜ | | |
-| World deadline | ⬜ | | Owner decision needed |
-| Key NPC progression (rules-based, no AI call) | ⬜ | | |
-| Four layers of truth (canon, save, player knowledge, NPC knowledge) | ⬜ | | |
-| Clue chains for secrets | ⬜ | | |
-| Discovery encyclopedia | ⬜ | | |
-| Pacing director (tension value and phases) | ⬜ | | |
-| Lore leak tests | ⬜ | | |
-| Faith system: devotion, favor, switching gods, divine quests, divine tension | ⬜ | | Dave, 2026-12-15; temples as places arrive in 2b |
-
-## Milestone 6 — Playtest and tune
-
-| Deliverable | Status | Tests | Notes |
-| --- | --- | --- | --- |
-| 30-minute session notes | ⬜ | | |
-| 1-hour session notes | ⬜ | | |
-| 3-hour session notes | ⬜ | | |
-| Repetition and boring-year fixes | ⬜ | | |
-| Time-cost and dice tuning | ⬜ | | |
-| Model comparison on shared scenarios (tone, dark themes) | ⬜ | | |
-| Real cost per life measured | ⬜ | | |
-| Settings and onboarding (text speed, spending cap, first-life tutorial) | ⬜ | | D68, placeholder |
-
-## Milestone 7 — Depth
-
-| Deliverable | Status | Tests | Notes |
-| --- | --- | --- | --- |
-| Breakthroughs and transcendence | ⬜ | | |
-| Mutations, prototypes, lost knowledge, combining skills | ⬜ | | |
-| Magic and martial ranks | ⬜ | | Rank names are proposals |
-| Emergent paths with AI-named titles and per-path ranks | ⬜ | | |
-| Crafting paths (artificer, alchemist, scholar) | ⬜ | | |
-| World reaction to outstanding public feats | ⬜ | | The big-feat part of the reputation system (D68) |
-| Artifacts | ⬜ | | |
-| Titles with powers and obligations | ⬜ | | |
-| Factions and politics | ⬜ | | |
-| Ruling a realm and ruling style | ⬜ | | |
-
-## Milestone 8 — Special zones
-
-| Deliverable | Status | Tests | Notes |
-| --- | --- | --- | --- |
-| Dungeon mode (rooms or floors, traps, loot, rests, fights) | ⬜ | | |
-| Big multi-floor dungeons, each ending in a big boss | ⬜ | | Dave, 2026-12-15 |
-| Zone rules that bend the game | ⬜ | | |
-| World events opening and closing zones | ⬜ | | |
-| One owner-authored zone (for example the inverted sky castle) | ⬜ | | Owner lore needed |
-
-## Milestone 9 — Presentation
-
-| Deliverable | Status | Tests | Notes |
-| --- | --- | --- | --- |
-| Generated portraits at life stages | ⬜ | | |
-| Key-moment images (background, budget, cooldown, off switch) | ⬜ | | |
-| Gallery | ⬜ | | |
-| 2D portraits and boss art with simple motion | ⬜ | | |
-| 3D models (Three.js viewer, static fallback) | ⬜ | | |
-| Licence check for Meshy and art tools | ⬜ | | |
-
----
-
-## Acceptance checks
-
-From the handover. Each check gets a test once the milestone that introduces it is built.
-
-| Check | First milestone | Test | Status |
-| --- | --- | --- | --- |
-| Save and reload keeps everything | 1–2 | store.test, e2e | 🟦 M1 part passing |
-| Same seed and actions give the same mechanical results | 1–2 | actions.test, store.test (replay) | 🟦 M1 part passing |
-| AI responses can't grant unapproved items, money or powers | 2 | | ⬜ |
-| A retried action never applies twice | 2 | store.test | 🟦 M1 part passing |
-| The game stays playable with a plain summary when the AI fails | 2 | ai.test (fallback) | 🟦 adapter part passing |
-| Cost per life is tracked and stays within the set limit | 1–2 | ai.test | 🟦 M1 part passing |
-| Unsupported skill effects become research goals or failures, with a reason | 3 | | ⬜ |
-| The same skill evolves differently with different use | 3 | | ⬜ |
-| NPCs don't know secrets they never learned | 5 | lore.test (visibility) | 🟦 lore filter passing |
-| Owner lore is never contradicted | 5 | | ⬜ |
-
----
-
-## Waiting on the owner
-
-| Item | Needed by | Status |
-| --- | --- | --- |
-| Starting region and its key locations | Milestone 2 | Open |
-| Starting age and backgrounds | Milestone 2 | Age 0 (D19); backgrounds in (D27), odds open |
-| Schools of magic and their laws | Milestone 3 | Open |
-| One boss's lore | Milestone 4 | Open |
-| Central mystery and world deadline | Milestone 5 | Open |
-| Legacy after death | Later | Open |
-| API budget per life | Milestone 2 | Open |
-| Desktop shell for the Windows app | Milestone 1 | Decided: Electron |
-| Generated NPC tables: trait kind, NPCs per region, promotion to key NPC (O11) | Milestone 2 | Decided (D17); table contents from owner |
-| Real stats and schools of magic (O12) | Milestone 2 | Stats decided (D22–D24) |
-| Final title, world map, regions | Before release | Open |
-| Reminder (Dave, 2026-12-16): lore for the big institutions and buildings (universities, academies, fighting schools, guild halls, temples and the like) | When the academy, military and kingdom-management systems are planned | Open. Remind Dave before that planning starts |
-| Reminder (Dave, 2026-12-16): key locations and key NPCs (capitals, starting region, 5–10 key NPCs per region) | Milestone 2 (locations), Milestone 2.5a (key NPCs) | Open. Remind Dave before those steps start |
-| Reminder (Dave, 2026-12-16): ageing speed per bloodline. Set which bloodlines age slower or faster (`ageing.bloodlines` in `lore/rules.yaml`, 1 = normal, 0.6 = about 140 years). Claude's suggestions: Everlasting Spring 0.6, Unbroken Giant 0.8, Forgotten Genesis 0.8, Perfect Vessel 0.8; maybe a dark price for Devourer or Last Ember. Also which year options add strain (drink, hard trades: `ageing.optionStrain`) | Before long playtest lives; death and epitaph step 3 at the latest | Open. Every bloodline ages normally until Dave sets them (D67) |
-| Reminder (Dave, 2026-12-17): review the epitaph texts. When Milestone 2 is finishing, go over `lore/epitaph.yaml`: the epithets and their rules, the last-moment choices and closing lines, the AI's tone line and the no-AI template. Each field is explained in `docs/design/death-and-epitaph.md`, "Where to change the epitaph" | The end of Milestone 2 | Open. The drafted texts are in use until then (D69) |
-| Reminder (Dave, 2026-12-16): magic lore pass. Schools of magic, approve the Weapon Skills draft, what transcended techniques look like, rank names, and the open magic and weapon items in lore/game-rules.md | Milestone 3 (Skills); ranks and transcendence in Milestone 7 | Open. Remind Dave at the start of Milestone 3 planning |

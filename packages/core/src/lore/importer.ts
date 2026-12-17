@@ -46,7 +46,7 @@ export interface LoreBible {
   /** The year card: paths, standing, tuning and all options (D31, D32). */
   yearContent: YearContent;
   entries: Map<string, LoreEntry>;
-  /** Epithets, the last moment and the epitaph's wording (lore/epitaph.yaml, D69). */
+  /** Epithets, the last moment and the epitaph's wording (lore/epitaph.yaml, D70). */
   epitaph: EpitaphContent;
   /** The narrator's voice (lore/narrator.txt), sent with every AI call. Empty if missing. */
   narrator: string;

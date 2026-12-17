@@ -220,7 +220,7 @@ export class GameService {
     return { year, age, story: r.value.story, mood: r.value.mood, source: r.source, note: null };
   }
 
-  // --- Death screen and epitaph (D69) ----------------------------------------
+  // --- Death screen and epitaph (D70) ----------------------------------------
 
   /**
    * The death screen for a finished life. The epitaph is written once (by the
