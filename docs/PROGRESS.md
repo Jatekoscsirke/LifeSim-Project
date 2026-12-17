@@ -119,6 +119,7 @@ Goal: a 15–20 minute life that feels alive.
 | Settlement rule tables: fields and values for every realm (O14, D20) | ⛔ | | Waiting on Dave; settlements use placeholder tables until then |
 | Cost limit per life (O6) | ⛔ | | Waiting on Dave. The game enforces a $5 limit per save until Dave sets the number; the handover targets about $4 per 80-year life. The player-set spending cap is in Milestone 6 |
 | Chat-style story feed UI with top bar, category buttons, Age up, option buttons | 🟩 | e2e | Dave's mockup layout (2b step 1, merged in PR 3) |
+| Attribute tooltips: hover an attribute to see what uses it | ⬜ | | Dave, 2026-12-17. The engine builds each tooltip from the data that reads the attribute (the paths it is key to, the year options that raise it, the scene steps that roll it, the Train and Work rules, ageing for Vitality, the wound and low-health penalty on physical attributes), so it stays correct as systems change and later systems (skills, combat, items) add their own lines. Shown in the Core Stats panel and on character creation. A one-line description per attribute is creative text for Dave. Build after "Years pass naturally" and before the Actions tab rework (Dave paused the Train design until this is done). Plan waits on Dave |
 
 ### Time model: years pass naturally (Dave, 2026-12-17)
 
