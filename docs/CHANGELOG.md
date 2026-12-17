@@ -19,6 +19,11 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Progress tracker reorganized (D69)
+
+### Changed
+- `docs/PROGRESS.md`: every loose section (known issues, roadmap notes, missing base systems, waiting on the owner and so on) is now a row in its milestone's table, with ⛔ marking what waits on Dave and why. Agreed build order added: death and epitaph, then the save fix, then the rest of Milestone 2 one item at a time; roadmap frozen until Milestone 2 is done. Docs only; no game change.
+
 ## [Unreleased] — Roadmap: missing base systems (D68)
 
 ### Changed
