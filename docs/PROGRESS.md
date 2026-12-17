@@ -36,7 +36,8 @@ The one planning document (D62): status of every milestone, the full plan (merge
 | 2.5 | NPCs and relationships | ⬜ Design for review | | | | | NPCs, family, relationships, NPC memory, living world, People tab (D37) |
 | 3 | Skills | ⬜ Not started | | | | | Needs schools of magic from owner |
 | 4 | Items and combat | ⬜ Not started | | | | | Needs one boss's lore from owner |
-| 5 | World pressure | ⬜ Not started | | | | | Needs world deadline and central mystery |
+| 5a | Society: crime, work and reputation | ⬜ Not started | | | | | Split from 5 (D68); crime is high priority |
+| 5b | World pressure | ⬜ Not started | | | | | Needs world deadline and central mystery |
 | 6 | Playtest and tune | ⬜ Not started | | | | | |
 | 7 | Depth | ⬜ Not started | | | | | |
 | 8 | Special zones | ⬜ Not started | | | | | Needs one zone's layout and rules |
@@ -168,6 +169,8 @@ Skill creation from free text for magic, martial and hybrid skills; the skill bu
 Generated items with a rarity check and grant decision by the game; inventory actions (use, give, sell, examine); turn-based fight scenes resolved by rules with AI describing only results; lasting injuries; one owner-authored boss with fixed abilities, phases and weaknesses. Cheap model for routine rounds, mid model for start and end.
 
 #### M5 — World pressure (plan)
+
+**Now:** Milestone 5 is split in two (D68, Dave 2026-12-17): 5a Society (crime and law, career and property, reputation) comes first, then 5b World pressure (everything below, plus the faith system).
 
 Full scheduler with lore events and the world deadline; key NPC progression rolled by rules with no AI call (about 20–50 NPCs per life); off-screen life events for NPCs; clue chains with eligible clues passed to the AI; discovery encyclopedia built from the player-knowledge layer; the full pacing director with phases.
 
@@ -419,10 +422,10 @@ Dave, 2026-12-17: six base systems the plan didn't cover, added as placeholders.
 | System | Milestone | Priority | Builds on | What's missing today |
 |---|---|---|---|---|
 | Economy | 4 (first step) | **High** | Gold and the reward system (M2) | Prices, income, upkeep and what money buys. Items, selling and property all need it. |
-| Crime and law | 5 | **High** | Economy, NPC memory and witnesses (2.5d), standing | Stealing and other crimes, being seen, getting caught, fines, prison, bounties, outlaw status; laws that differ by realm. |
-| Illness and injury outside combat | 4 | Normal | Body age and strain (D65), lasting injuries (M4) | Disease, lasting wounds from accidents, healers and cures. Plague as a world event needs the M5 scheduler. Also illness as a cause of death (left out of D65). |
-| Career and property | 5 | Normal | Economy, paths and path ranks, NPCs | Jobs with ranks and promotions; owning a house, shop or land, with upkeep and income. Different from Dave's academy and military ideas, which stay their own notes. |
-| Reputation | 5 | Normal | Renown per realm and repute (M2), NPC memory (2.5d) | Fame and infamy as one system that NPCs, prices, laws and year-card options react to. Today renown and repute are numbers few things read. Overlaps M7's "world reaction to public feats"; that row becomes the big-feat part of this system. |
+| Crime and law | 5a | **High** | Economy, NPC memory and witnesses (2.5d), standing | Stealing and other crimes, being seen, getting caught, fines, prison, bounties, outlaw status; laws that differ by realm. |
+| Illness and injury outside combat | 4 | Normal | Body age and strain (D65), lasting injuries (M4) | Disease, lasting wounds from accidents, healers and cures. Plague as a world event needs the Milestone 5b scheduler. Also illness as a cause of death (left out of D65). |
+| Career and property | 5a | Normal | Economy, paths and path ranks, NPCs | Jobs with ranks and promotions; owning a house, shop or land, with upkeep and income. Different from Dave's academy and military ideas, which stay their own notes. |
+| Reputation | 5a | Normal | Renown per realm and repute (M2), NPC memory (2.5d) | Fame and infamy as one system that NPCs, prices, laws and year-card options react to. Today renown and repute are numbers few things read. Overlaps M7's "world reaction to public feats"; that row becomes the big-feat part of this system. |
 | Settings and onboarding | 6 | Normal | Settings screen with AI keys and models per function (D30, D41) | Text speed, a spending cap per life the player sets (O6 is still open), and a short first-life tutorial. Needed before anyone but Dave plays. |
 
 ### Roadmap notes from the audit (D54)
@@ -477,9 +480,20 @@ Big and complex, so it has its own milestone (D37). Comes after Milestone 2 is m
 | One owner-authored boss with phases and weaknesses | ⬜ | | Owner lore needed |
 | Arena fights as real combat (ranked tiers, champions) | ⬜ | | Dave, 2026-12-15 |
 | Economy: prices, income, upkeep, what money buys | ⬜ | | D68, **high priority**, first step of M4; placeholder |
-| Illness and injury outside combat (disease, accidents, healers) | ⬜ | | D68, placeholder; plague waits for the M5 scheduler |
+| Illness and injury outside combat (disease, accidents, healers) | ⬜ | | D68, placeholder; plague waits for the M5b scheduler |
 
-## Milestone 5 — World pressure
+## Milestone 5a — Society: crime, work and reputation
+
+Split from Milestone 5 (D68, Dave 2026-12-17) so World pressure doesn't hold five systems at once. Comes first because crime is high priority and none of these need the scheduler. Each system gets its own thread, plan and content round with Dave.
+
+| Deliverable | Status | Tests | Notes |
+| --- | --- | --- | --- |
+| Crime and law (crimes, witnesses, prison, bounties, outlaw status) | ⬜ | | D68, **high priority**; placeholder; needs economy and NPC memory |
+| Career and property (jobs with ranks, owning a house, shop or land) | ⬜ | | D68, placeholder; needs economy |
+| Reputation: fame and infamy that NPCs and options react to | ⬜ | | D68, placeholder; builds on renown and repute |
+
+## Milestone 5b — World pressure
+
 
 | Deliverable | Status | Tests | Notes |
 | --- | --- | --- | --- |
@@ -492,9 +506,6 @@ Big and complex, so it has its own milestone (D37). Comes after Milestone 2 is m
 | Pacing director (tension value and phases) | ⬜ | | |
 | Lore leak tests | ⬜ | | |
 | Faith system: devotion, favor, switching gods, divine quests, divine tension | ⬜ | | Dave, 2026-12-15; temples as places arrive in 2b |
-| Crime and law (crimes, witnesses, prison, bounties, outlaw status) | ⬜ | | D68, **high priority**; placeholder; needs economy and NPC memory |
-| Career and property (jobs with ranks, owning a house, shop or land) | ⬜ | | D68, placeholder; needs economy |
-| Reputation: fame and infamy that NPCs and options react to | ⬜ | | D68, placeholder; builds on renown and repute |
 
 ## Milestone 6 — Playtest and tune
 

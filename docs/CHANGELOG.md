@@ -22,7 +22,7 @@ Section types used in each release:
 ## [Unreleased] — Roadmap: missing base systems (D68)
 
 ### Changed
-- `docs/PROGRESS.md`: six base systems added to the roadmap as placeholders (economy, crime and law, illness and injury outside combat, career and property, reputation, settings and onboarding), with economy and crime marked high priority. Docs only; no game change.
+- `docs/PROGRESS.md`: six base systems added to the roadmap as placeholders (economy, crime and law, illness and injury outside combat, career and property, reputation, settings and onboarding), with economy and crime marked high priority. Milestone 5 split into 5a Society (crime, career and property, reputation) and 5b World pressure. Docs only; no game change.
 
 ## [Unreleased] — Milestone 2: death and epitaph, step 2: ageing and the end of a life (D67)
 
