@@ -72,6 +72,12 @@
   color: var(--gold);
   font-size: 12px;
 }
+.yc-warning {
+  margin: 6px auto 4px;
+  max-width: 640px;
+  font-style: italic;
+  color: var(--crimson-bright);
+}
 .yc-head h2 {
   margin: 4px 0 2px;
   font-family: var(--display);

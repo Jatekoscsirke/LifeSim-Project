@@ -19,6 +19,27 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: death and epitaph, step 2: ageing and the end of a life (D67)
+
+### Added
+- **Ageing.** Every Age Up ages the body: slower with comfort (Gentry and above) and high Vitality, faster with each lasting wound and every arena year; poverty (Outcast) and work add strain that mostly heals once the hardship ends. Death of age is rolled from body age plus strain, with no hard cap, so how a life is lived changes how long it lasts. Children are spared the flat yearly risk. All numbers and lines are in `lore/rules.yaml` under `ageing`.
+- **Body condition** on the character panel: Hale, Sound, Worn, Failing or Dying, with a line about it. The year card warns when the body becomes Worn, and every year while Failing or Dying.
+- **The life really ends.** Any death marks the save as ended, writes a death record (year, age, cause, place, body age) shown on the character panel, greys out Age Up ("Life ended") and the scene box, and the title screen lists the life as ended.
+- **Frailty** (Dave's playtest): injuries cost more the older the body is. A heavy hit (a quarter of max health or more at once) adds hardship, and lasting wounds add body years, both scaled from x0.25 for a young body to x4 for an old one. A slow-ageing bloodline has a younger body, so the same hit matters less.
+- **Debug panel: Ageing section** shows body age, strain, ageing speed and this year's chance to die of age, and sets body age and strain ("Make frail" adds 40 body years).
+- The balance sim counts deaths at Age Up and reports causes of death and ages at death.
+
+### Changed
+- Body conditions also go by the yearly chance of dying of age (Worn from 1.5%, Failing from 3%, Dying from 20%), so an ordinary 65-year-old is warned before death (Dave's playtest: a 67-year-old died while still "Sound").
+- The death line is third person: "Ilse dies." instead of "You die." (text in `rules.yaml`).
+- Debug quiet years move the body with the calendar, without death rolls.
+
+### Save format
+- The character gains `body` and `death` (both default to empty, so older saves load; an older life's body starts as old as the character at its next Age Up).
+
+### Tests
+- `ageing.test` plays thousands of lives of the ageing rules and holds them to Dave's targets (careful commoner 65–80, arena brawler 40–60, a slow bloodline 120+, under 1% dead before 15, a poor childhood barely matters), and checks strain healing, wounds, conditions and warnings, death at Age Up, determinism and quiet years. The e2e smoke test kills a frail character at Age Up and checks the ended life after a restart.
+
 ## [Unreleased] — Milestone 2: death and epitaph, step 1: event log importance (D65, D66)
 
 ### Added

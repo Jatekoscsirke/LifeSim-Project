@@ -104,7 +104,7 @@ export function Play(props: {
 
       <button className="g-ageup" disabled={busy || !c.alive} data-testid="age-up" onClick={ageUp}>
         <Icon name="hourglass" size={30} />
-        <span>AGE UP</span>
+        <span>{c.alive ? 'AGE UP' : 'LIFE ENDED'}</span>
       </button>
 
       {ageWarn && (

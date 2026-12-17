@@ -1,5 +1,7 @@
 /** The year card view (D31, D32, D46): the card's options, paths, standing and belongings. */
 import {
+  bodyOf,
+  bodyWarning,
   nameHere,
   pathRank,
   pathWeights,
@@ -79,7 +81,21 @@ export function buildYearCardView(state: GameState, lore: LoreBible): YearCardVi
     hasCard: Boolean(card),
     pickedId: card?.pickedId ?? null,
     options,
+    warning: bodyWarning(state, lore.rules),
     profile: {
+      body: (() => {
+        const b = bodyOf(state);
+        const lines = lore.rules.ageing.conditions[b.condition];
+        return { condition: b.condition, name: lines.name, about: lines.about };
+      })(),
+      death: c.death
+        ? {
+            causeText: c.death.causeText,
+            age: c.death.age,
+            year: c.death.year,
+            place: c.death.placeId ? (state.places[c.death.placeId]?.name ?? null) : null,
+          }
+        : null,
       paths: file.paths
         .map((p) => ({
           id: p.id,

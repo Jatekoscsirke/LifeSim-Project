@@ -77,6 +77,8 @@ export function createInitialState(input: NewLifeInput, rules: Ruleset): GameSta
       discoveries: [],
       leads: [],
       leadsDone: [],
+      body: null,
+      death: null,
     },
     npcs: {},
     places: input.world?.places ?? {},

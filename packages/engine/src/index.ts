@@ -11,3 +11,4 @@ export * from './yearcard';
 export * from './scenes';
 export * from './rewards';
 export * from './importance';
+export * from './ageing';

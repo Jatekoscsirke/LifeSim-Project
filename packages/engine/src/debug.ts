@@ -6,6 +6,7 @@
 import type { AppliedChange, DebugSet, GameState, Ruleset, YearContent } from '@hollow/shared';
 import { applyEffects } from './effects';
 import { startNewYear } from './actions';
+import { bodyOf, shiftBodyYears } from './ageing';
 import { realmHere, socialIndex } from './yearcard';
 
 /** Later ages are reached by quiet years; more than this many at once is refused. */
@@ -58,6 +59,8 @@ export function applyDebugSet(
     if (set.age > from) {
       for (let i = 0; c().age < set.age; i++)
         startNewYear(next, content, rules, `${actionId}:${i}`, changes);
+      // The body keeps pace with the calendar in quiet years; no death rolls (D67).
+      shiftBodyYears(next, set.age - from, rules);
       done.push(`skipped ${set.age - from} quiet year(s) to age ${set.age}`);
     } else {
       const back = from - set.age;
@@ -71,10 +74,24 @@ export function applyDebugSet(
       c().age -= 1;
       next.meta.currentYear -= 1;
       startNewYear(next, content, rules, `${actionId}:back`, changes);
+      shiftBodyYears(next, -back, rules);
       done.push(`turned back to age ${set.age}`);
     }
   }
 
+  if (set.bodyAge !== undefined || set.strain !== undefined) {
+    const before = bodyOf(next);
+    const body = {
+      ...before,
+      age: set.bodyAge ?? before.age,
+      strain: set.strain ?? before.strain,
+    };
+    record('character.body.age', before.age, body.age);
+    record('character.body.strain', before.strain, body.strain);
+    c().body = body;
+    shiftBodyYears(next, 0, rules);
+    done.push('body set');
+  }
   if (set.stats) {
     for (const [key, value] of Object.entries(set.stats)) {
       record(`character.stats.${key}`, c().stats[key], value);

@@ -57,6 +57,41 @@ export const BeingCoreSchema = z.object({
   flags: z.array(z.string()),
 });
 
+export const BODY_CONDITIONS = ['hale', 'sound', 'worn', 'failing', 'dying'] as const;
+export type BodyCondition = (typeof BODY_CONDITIONS)[number];
+
+/**
+ * Ageing (D65): body age is how worn the body is, strain is wear that heals.
+ * Death risk comes from body age plus strain, never from the calendar age.
+ */
+export const BodyStateSchema = z.object({
+  age: z.number().min(0),
+  strain: z.number().min(0),
+  /** Lasting wounds already counted into body age. */
+  woundsCounted: z.number().int().min(0),
+  condition: z.enum(BODY_CONDITIONS),
+  /** The calendar year the condition last changed. */
+  conditionSince: z.number().int(),
+});
+export type BodyState = z.infer<typeof BodyStateSchema>;
+
+export const DEATH_CAUSES = ['old_age', 'wounds', 'arena', 'scene', 'debug'] as const;
+export type DeathCause = (typeof DEATH_CAUSES)[number];
+
+/** The permanent record of a death (D65), kept for the epitaph and later systems. */
+export const DeathRecordSchema = z.object({
+  year: z.number().int(),
+  age: z.number().int(),
+  cause: z.enum(DEATH_CAUSES),
+  /** The cause in words, as recorded (from rules.yaml). */
+  causeText: z.string(),
+  placeId: IdSchema.nullable(),
+  /** The scene option the character died in, if any. */
+  optionId: z.string().nullable(),
+  bodyAge: z.number(),
+});
+export type DeathRecord = z.infer<typeof DeathRecordSchema>;
+
 export const CharacterSchema = BeingCoreSchema.extend({
   id: IdSchema,
   bloodlineId: IdSchema.nullable(),
@@ -97,6 +132,11 @@ export const CharacterSchema = BeingCoreSchema.extend({
   leads: z.array(OpenLeadSchema).default([]),
   /** Lead ids finished or faded, so they don't come back. */
   leadsDone: z.array(z.string()).default([]),
+  // --- Death and epitaph, step 2 (D65, D67). Defaults keep older saves loading. ---
+  /** How worn the body is. Null until the first Age Up tracks it (then it starts at the age). */
+  body: BodyStateSchema.nullable().default(null),
+  /** Set once, when the life ends. */
+  death: DeathRecordSchema.nullable().default(null),
 });
 export type Character = z.infer<typeof CharacterSchema>;
 

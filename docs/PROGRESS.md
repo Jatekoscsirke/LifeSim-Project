@@ -302,7 +302,7 @@ Goal: a 15–20 minute life that feels alive.
 | Minimal world scheduler and yearly chronicle | ⬜ | | |
 | Personal ambitions (steps ticked only by saved facts) | ⬜ | | |
 | Save and load | 🟩 | store.test, e2e | Every action saves at once; the title screen lists saved lives to continue |
-| Death and epitaph | 🟨 | actions.test, debug.test | Designed with Dave (D65); step 1 of 3, event log importance, built (D66). Today a character dies at 0 health and can't act; ageing, the death screen and the epitaph come in steps 2 and 3 |
+| Death and epitaph | 🟨 | ageing.test, importance.test, actions.test, debug.test, e2e | Designed with Dave (D65). Step 1, event log importance (D66), and step 2, ageing and the life ending for good (D67), built. The death screen and the epitaph come in step 3 |
 | Debug panel for playtesting (F9) | 🟩 | debug.test, e2e | D63: set age (quiet years), health, gold, months, attributes, path ranks, standing, place, flags, conditions; kill; play any option now; reveal mode. Playtest builds only; marks the life "debug used" |
 | One starting region from the lore | ⬜ | | Owner lore needed |
 | Chat-style story feed UI with top bar, category buttons, Age up, option buttons | 🟩 | e2e | Dave's mockup layout (2b step 1, merged in PR 3) |
@@ -367,7 +367,7 @@ Dave, playtest 2026-12-16: suggested replies circled the problem instead of movi
 | Offline reading needs a real question word to pursue a hint, not a bare "?" | ✅ Done | PR 5 |
 | PROGRESS updated for the new options | ✅ Done | PR 5 and this audit |
 | A certain act could learn the hint with no roll | ✅ Done | Audit B1 |
-| "You die." and some action lines are still second person | ⬜ Open | Small wording pass, with Dave's OK on the text |
+| "You die." and some action lines are still second person | 🟨 Partly | The death line is now third person ("Ilse dies.", D67, text in rules.yaml). Other action lines still to do, with Dave's OK on the text |
 
 ### Death and epitaph (D65), in three steps
 
@@ -375,8 +375,8 @@ Design: `docs/design/lifespan-and-ageing.md` and `docs/design/death-and-epitaph.
 
 | Step | Status | Tests | Notes |
 |---|---|---|---|
-| 1. Event log importance: each line scored 1–10 by rules in `rules.yaml`, with reasons; Event log section in the debug panel | 🟨 | importance.test, debug.test, e2e | D66. In review |
-| 2. Death: body age and strain, lifespan modifiers, old-age warnings, the life really ends, the death record | ⬜ | | Dave writes the warning lines first |
+| 1. Event log importance: each line scored 1–10 by rules in `rules.yaml`, with reasons; Event log section in the debug panel | 🟩 | importance.test, debug.test, e2e | D66. Merged in PR 14 |
+| 2. Death: body age and strain, lifespan modifiers, old-age warnings, the life really ends, the death record | 🟨 | ageing.test, actions.test, debug.test, e2e | D67. Merged in PR 16. Bloodline ageing speeds wait for Dave (see Waiting on the owner). Real-play balance sim (150 lives, working every year from 10): deaths at 61 / 68 / 73. Playtest round 1 fixes: earlier warnings, frailty |
 | 3. Death screen and epitaph: headstone line, epithet, chronicle paragraph, hidden traits revealed, facts panel, deathbed scene, no-AI fallback | ⬜ | | Dave writes the epithet table, fallback wording and deathbed choices first |
 
 ### Known issues (reported by Dave)
@@ -404,6 +404,7 @@ Design: `docs/design/lifespan-and-ageing.md` and `docs/design/death-and-epitaph.
 | Deaths with lasting effects | Milestone 2.5 and later | Dave, 2026-12-16: when a character dies, especially a powerful one, the world reacts (heirs, a grave as a place, rumours, a faction losing its leader). Builds on the death record. |
 | NPC lifespans | Milestone 2.5e (living world) | NPCs age with the same body-age function as the player; powerful characters can live 150 years or more (D65). |
 | Illness as a cause of death | With a health or living-world step | Left out of D65 because without an illness system it would be random dice. |
+| Lost limbs and lasting injuries with effects | Milestone 4 (lasting injuries) | Dave, 2026-12-16 playtest: cutting off a leg in a scene should be a real lasting injury with effects. Today only a disaster roll gives a lasting wound, and what the player writes is only an attempt. |
 | Debug panel: traits | When traits exist in the game | The debug panel (D63) has no trait section because no traits exist yet. Add one with the system that adds traits. |
 | Traits in three tiers | Milestone 2 (seeds), then later steps | Dave, 2026-12-16: no full trait set at birth. (1) **Seeds:** you choose 2 small seed traits at creation (or Roll); each has an upside, a downside and 1-2 themes, and the game counts how you use them. (2) **Awakening:** a seed that has been used enough evolves; the AI proposes branches from the fixed effect list, the engine checks the budget, you pick. Each branch belongs to a god; only gods your play leaned toward are open, the rest are dimmed with a hint, and the Unfinished God's branch appears only after you touch its themes. You may hold a seed to wait for a better branch. (3) **Sovereign:** rare, late; the trait resonates with its god (with breakthroughs, Milestone 7). Traits stay passive; active powers are skills. Design doc: [Traits: seeds, evolution and the gods](https://claude.ai/artifact/46m6rf6jRe848PVgzbWCuo). Seed list is Dave's to write. |
 | Gods' ideals and themes | Before trait awakening | Each god gets one core ideal and about 5 themes (draft in the design doc, not canon). The Unfinished God holds everything people don't want, the things the gods were made to end: war and bloodshed, death, hunger and famine, plague, ruin, hollowness (Dave, 2026-12-16). A trait built on bloodshed and fighting for its own sake leads to the Unfinished God; fighting to protect leads to the Walking Cathedral. |
@@ -563,4 +564,5 @@ From the handover. Each check gets a test once the milestone that introduces it 
 | Final title, world map, regions | Before release | Open |
 | Reminder (Dave, 2026-12-16): lore for the big institutions and buildings (universities, academies, fighting schools, guild halls, temples and the like) | When the academy, military and kingdom-management systems are planned | Open. Remind Dave before that planning starts |
 | Reminder (Dave, 2026-12-16): key locations and key NPCs (capitals, starting region, 5–10 key NPCs per region) | Milestone 2 (locations), Milestone 2.5a (key NPCs) | Open. Remind Dave before those steps start |
+| Reminder (Dave, 2026-12-16): ageing speed per bloodline. Set which bloodlines age slower or faster (`ageing.bloodlines` in `lore/rules.yaml`, 1 = normal, 0.6 = about 140 years). Claude's suggestions: Everlasting Spring 0.6, Unbroken Giant 0.8, Forgotten Genesis 0.8, Perfect Vessel 0.8; maybe a dark price for Devourer or Last Ember. Also which year options add strain (drink, hard trades: `ageing.optionStrain`) | Before long playtest lives; death and epitaph step 3 at the latest | Open. Every bloodline ages normally until Dave sets them (D67) |
 | Reminder (Dave, 2026-12-16): magic lore pass. Schools of magic, approve the Weapon Skills draft, what transcended techniques look like, rank names, and the open magic and weapon items in lore/game-rules.md | Milestone 3 (Skills); ranks and transcendence in Milestone 7 | Open. Remind Dave at the start of Milestone 3 planning |

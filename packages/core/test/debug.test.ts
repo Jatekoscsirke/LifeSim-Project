@@ -120,7 +120,9 @@ describe('debug panel actions', () => {
       set: { health: 0 },
     });
     expect(r.state.character.alive).toBe(false);
-    expect(r.outcome.plainSummary).toContain('You die.');
+    expect(r.outcome.plainSummary).toContain('Ilse dies.');
+    expect(r.state.meta.endedAt).not.toBeNull();
+    expect(r.state.character.death?.causeText).toBe('Killed by the debug panel');
     const after = t.game.performPlayerAction(t.id, { id: uid(), kind: 'age_up' });
     expect(after.outcome.result).toBe('rejected');
   });
