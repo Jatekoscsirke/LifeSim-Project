@@ -243,7 +243,9 @@ export function resolveAction(
   // An own deed's months come from its size (D75); every other action's from timeCosts.
   const cost =
     action.kind === 'own_deed'
-      ? rules.deeds.sizes[action.size].months
+      ? action.continues
+        ? 0
+        : rules.deeds.sizes[action.size].months
       : (rules.timeCosts[key] ?? rules.timeCosts[action.kind] ?? 0);
   const free = ['age_up', 'year_pick', 'scene_reply', 'scene_leave', 'last_moment'].includes(
     action.kind,
@@ -439,7 +441,9 @@ export function resolveAction(
         intent.situations ?? [],
         changes,
       );
-      const g = deedGains(state, content, rules, action.size, action.intent, r.step);
+      // A follow-up in the same moment gives nothing new; a risky one can still hurt.
+      const full = deedGains(state, content, rules, action.size, action.intent, r.step);
+      const g = action.continues ? { ...full, stats: 0, gold: 0 } : full;
       const parts: string[] = [];
       if (g.stats > 0) {
         apply([{ type: 'stat_change', stat: r.attribute, amount: g.stats }]);
@@ -470,10 +474,13 @@ export function resolveAction(
       result = r.step >= 3 ? 'success' : r.step === 2 ? 'partial' : 'failure';
       beatStep = r.step;
       const word = OUTCOME_STEPS[r.step]!;
+      const what = action.continues
+        ? 'In the same moment'
+        : `Own deed (${rules.deeds.sizes[action.size].name})`;
       const head =
         r.roll === null
-          ? `Own deed (${rules.deeds.sizes[action.size].name}), no roll needed: it happens as they wrote it.`
-          : `Own deed (${rules.deeds.sizes[action.size].name}): ${word}.`;
+          ? `${what}, no roll needed: it happens as they wrote it.`
+          : `${what}: ${word}.`;
       summary = `${head}${parts.length ? ` ${parts.join(', ')}.` : ''}`;
       break;
     }

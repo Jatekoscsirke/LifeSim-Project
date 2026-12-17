@@ -33,6 +33,12 @@ export const DeedRulesSchema = z.object({
   }),
   /** Extra difficulty on a deed's roll, on top of the scene base and age. */
   difficulty: z.number().int().default(0),
+  /**
+   * Follow-ups in one moment (Dave): lines that carry on the moment just told (answering
+   * someone, the next line of a talk) cost no months and give no gains. After this many
+   * in a row, the next line is a new deed again.
+   */
+  followUps: z.number().int().min(0).default(8),
 });
 export type DeedRules = z.infer<typeof DeedRulesSchema>;
 
@@ -43,6 +49,7 @@ export const DEFAULT_DEED_RULES: DeedRules = {
     half_year: { name: 'half a year', months: 6, stats: 2, gold: 30, healthPct: 30 },
   },
   difficulty: 0,
+  followUps: 8,
 };
 
 /** What the engine needs from the AI's reading of a deed. It rolls with it. */
@@ -93,5 +100,7 @@ export const CustomReadSchema = z.object({
   risky: z.boolean(),
   /** A deed needs a roll: someone or something resists, danger, skill under pressure, or chance. */
   roll: z.boolean(),
+  /** The words carry on the moment just told (answer someone, the next line of a talk). */
+  continues: z.boolean(),
 });
 export type CustomRead = z.infer<typeof CustomReadSchema>;

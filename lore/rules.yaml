@@ -160,6 +160,9 @@ ageGates:
 # (disaster loses the full share of max health, failure half). Placeholders: Dave's to tune.
 deeds:
   difficulty: 0 # extra difficulty on top of the scene base and age
+  # Lines that carry on the moment just told (answering someone, the next line of a talk)
+  # cost no months and give no gains. After this many in a row, the next line is a new deed.
+  followUps: 8
   sizes:
     brief: { name: brief, months: 1, stats: 1, gold: 5, healthPct: 10 }
     season: { name: a season, months: 3, stats: 1, gold: 15, healthPct: 20 }

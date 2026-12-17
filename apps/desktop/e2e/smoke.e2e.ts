@@ -392,6 +392,15 @@ try {
       /no roll needed/.test((await win.textContent('[data-testid=scene-reply] >> nth=-1')) ?? ''),
     'an ordinary act just happens, with no roll and no card',
   );
+  // A talk stays one moment (Dave): an answer costs no months and needs no card.
+  const monthsBefore = await win.textContent('[data-testid=months]');
+  await win.fill('[data-testid=scene-input]', 'no im all alone now you can come over');
+  await win.click('[data-testid=scene-send]');
+  await win.waitForSelector('[data-testid=custom-read] >> text=In the same moment');
+  check(
+    (await win.textContent('[data-testid=months]')) === monthsBefore,
+    'an answer in the same moment costs no months',
+  );
   if (shots) await win.screenshot({ path: join(shots, 'm2-play.png') });
 
   // A teenager in a village sees a full card: 5 matches and a wildcard.

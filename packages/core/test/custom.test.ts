@@ -226,6 +226,32 @@ describe('typed actions in the game (D75)', () => {
     expect(t.run(s, deed('brief', { roll: false })).outcome.rolls).toHaveLength(0);
   });
 
+  it('keep a talk in one moment: follow-ups cost no months and the story remembers (Dave)', async () => {
+    const t = life();
+    const start = t.state().meta.monthsLeft;
+    await t.game.customAction(t.id, uid(), 'I walk up to a girl in the village and talk to her');
+    expect(t.state().meta.monthsLeft).toBe(start - 1);
+    const id = uid();
+    const p = await t.game.customPreview(t.id, id, 'no im all alone now you can come over');
+    expect(p).toMatchObject({ kind: 'deed', label: 'In the same moment', months: 0 });
+    await t.game.customAction(t.id, id, 'no im all alone now you can come over');
+    expect(t.state().meta.monthsLeft).toBe(start - 1);
+    const story = t.mock.requests.filter((r) => r.schemaName === 'custom_story').at(-1)!;
+    expect(story.prompt).toMatch(/Story so far in this moment[\s\S]*walk up to a girl/);
+    const read = t.mock.requests.filter((r) => r.schemaName === 'custom_read').at(-1)!;
+    expect(read.prompt).toMatch(/Moment so far/);
+    // Only so many follow-ups in a row, then it is a new deed again.
+    for (let i = 1; i < t.lore.rules.deeds.followUps; i++)
+      await t.game.customAction(t.id, uid(), `and then we talk some more ${i}`);
+    expect(t.state().meta.monthsLeft).toBe(start - 1);
+    const next = await t.game.customPreview(t.id, uid(), 'and then we talk even more');
+    expect(next.label).toMatch(/^Own deed/);
+    // A button action ends the moment.
+    await t.game.customAction(t.id, uid(), 'I rest');
+    const after = await t.game.customPreview(t.id, uid(), 'I wave at her');
+    expect(after.label).toMatch(/^Own deed/);
+  });
+
   it('refuse the impossible and words aimed at the game, spending nothing', async () => {
     const t = life();
     const count = t.store.actionCount(t.id);

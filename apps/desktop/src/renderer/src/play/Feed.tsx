@@ -89,10 +89,12 @@ function feedItems(log: EventLogEntry[]): FeedItem[] {
       const last = out.at(-1);
       if (last && last.kind !== 'reply' && last.e.actionId === e.data.forAction) {
         out.pop();
-        after = {
-          forAction: e.data.forAction,
-          item: { kind: 'facts', e: last.e, text: last.e.summary },
-        };
+        // Nothing to report beyond the words (no roll, nothing gained): no result line.
+        if (!/no roll needed: it happens as they wrote it\.$/.test(last.e.summary))
+          after = {
+            forAction: e.data.forAction,
+            item: { kind: 'facts', e: last.e, text: last.e.summary },
+          };
       }
       out.push({ kind: 'reply', e });
     } else if (e.kind === 'scene' && e.data.job === 'custom_story') {

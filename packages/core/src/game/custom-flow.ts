@@ -28,6 +28,7 @@ import {
   CustomStorySchema,
   customTargets,
   guessCustom,
+  type MomentLine,
 } from './custom';
 import { seedLine } from './scene';
 import { oddsView } from './scene-flow';
@@ -64,6 +65,46 @@ export class CustomFlow {
     return this.deps.lore;
   }
 
+  /**
+   * The moment being played out (Dave): this year's typed own deeds at the end of the
+   * story, with nothing else since. Returns their words and stories, oldest first, and
+   * how many follow-ups in a row it already has.
+   */
+  private moment(
+    saveId: string,
+    year: number,
+    exclude: string | null = null,
+  ): { lines: MomentLine[]; followUps: number } {
+    const log = this.deps.store.eventLog(saveId);
+    const tail: EventLogEntry[] = [];
+    for (let i = log.length - 1; i >= 0; i--) {
+      const e = log[i]!;
+      if (e.year !== year) break;
+      if (exclude && (e.actionId === exclude || e.data.forAction === exclude)) continue;
+      const part =
+        (e.kind === 'scene' && (e.data.job === 'custom' || e.data.job === 'custom_story')) ||
+        (e.kind === 'action' && e.data.kind === 'own_deed');
+      if (!part) {
+        // The words and story of a typed button action belong to it, not to a moment.
+        if (e.kind === 'action' && e.actionId)
+          tail.splice(0, tail.length, ...tail.filter((x) => x.data.forAction !== e.actionId));
+        break;
+      }
+      tail.unshift(e);
+    }
+    const said = tail.filter((e) => e.data.job === 'custom');
+    const lines = said.map((e) => ({
+      words: String(e.data.text ?? ''),
+      narration: String(
+        tail.find((x) => x.data.job === 'custom_story' && x.data.forAction === e.data.forAction)
+          ?.data.text ?? '',
+      ),
+    }));
+    let followUps = 0;
+    for (let i = said.length - 1; i >= 0 && said[i]!.data.continues === true; i--) followUps++;
+    return { lines, followUps };
+  }
+
   /** Reads the words once per save, year, month and action count. Keywords when the AI fails. */
   private async read(
     saveId: string,
@@ -84,7 +125,13 @@ export class CustomFlow {
       'intent',
       {
         cachedPrefix: buildFixedPrefix(this.lore),
-        prompt: buildCustomReadPrompt(state, this.lore, targets, words),
+        prompt: buildCustomReadPrompt(
+          state,
+          this.lore,
+          targets,
+          words,
+          this.moment(saveId, state.meta.currentYear).lines,
+        ),
         schemaName: CUSTOM_READ_SCHEMA_NAME,
         schema: CustomReadSchema,
       },
@@ -92,7 +139,15 @@ export class CustomFlow {
     );
     const got = r.ok
       ? { key, read: r.value, ok: true }
-      : { key, read: guessCustom(words, targets), ok: false };
+      : {
+          key,
+          read: guessCustom(
+            words,
+            targets,
+            this.moment(saveId, state.meta.currentYear).lines.length > 0,
+          ),
+          ok: false,
+        };
     this.reads.set(saveId, got);
     return got;
   }
@@ -101,7 +156,13 @@ export class CustomFlow {
    * Turns a reading into one engine action. A match whose target doesn't exist
    * (a stat, place or card path the reader made up) is done as an own deed instead.
    */
-  private plan(state: GameState, read: CustomRead, words: string, id: string): Plan {
+  private plan(
+    saveId: string,
+    state: GameState,
+    read: CustomRead,
+    words: string,
+    id: string,
+  ): Plan {
     if (read.kind === 'refuse') return { kind: 'refused', reason: read.note || DEFAULT_REFUSAL };
     const rules = this.lore.rules;
     const targets = customTargets(state, this.lore);
@@ -147,6 +208,9 @@ export class CustomFlow {
       }
     }
     const known = rules.stats.some((s) => s.key === read.attribute);
+    // A follow-up only counts while a moment is going on, and only so many in a row.
+    const m = this.moment(saveId, state.meta.currentYear);
+    const continues = read.continues && m.lines.length > 0 && m.followUps < rules.deeds.followUps;
     return {
       kind: 'deed',
       action: {
@@ -165,8 +229,9 @@ export class CustomFlow {
           risky: read.risky,
           roll: read.roll,
         },
+        continues,
       },
-      label: `Own deed, ${rules.deeds.sizes[read.size].name}`,
+      label: continues ? 'In the same moment' : `Own deed, ${rules.deeds.sizes[read.size].name}`,
     };
   }
 
@@ -180,7 +245,8 @@ export class CustomFlow {
   }
 
   private months(state: GameState, action: ActionRequest): number {
-    if (action.kind === 'own_deed') return this.lore.rules.deeds.sizes[action.size].months;
+    if (action.kind === 'own_deed')
+      return action.continues ? 0 : this.lore.rules.deeds.sizes[action.size].months;
     if (action.kind === 'year_pick') return 0;
     const r = resolveAction(state, action, this.lore.rules, {
       allowDebug: false,
@@ -209,7 +275,7 @@ export class CustomFlow {
     const state = this.deps.store.loadState(saveId);
     if (state.character.scene) throw new Error("This year's scene is open: answer it there.");
     const { read, ok } = await this.read(saveId, actionId, state, words);
-    const p = this.plan(state, read, words, actionId);
+    const p = this.plan(saveId, state, read, words, actionId);
     const source = ok ? 'ai' : 'plain';
     if (p.kind === 'refused')
       return {
@@ -262,7 +328,7 @@ export class CustomFlow {
     const state = store.loadState(saveId);
     if (state.character.scene) throw new Error("This year's scene is open: answer it there.");
     const { read } = await this.read(saveId, actionId, state, words);
-    const p = this.plan(state, read, words, actionId);
+    const p = this.plan(saveId, state, read, words, actionId);
     if (p.kind === 'refused') return { refused: p.reason, opensScene: false, note: null };
     const odds = this.deedOdds(state, p.action, words);
     const done = this.deps.perform(saveId, p.action, (outcome) => [
@@ -279,6 +345,7 @@ export class CustomFlow {
           forAction: actionId,
           text: words,
           read: p.label,
+          continues: p.action.kind === 'own_deed' && p.action.continues,
           ...this.rollData(outcome, p.action, odds),
         },
       },
@@ -327,6 +394,7 @@ export class CustomFlow {
           label,
           words,
           outcome.plainSummary,
+          this.moment(saveId, state.meta.currentYear, actionId).lines,
         ),
         schemaName: CUSTOM_STORY_SCHEMA_NAME,
         schema: CustomStorySchema,

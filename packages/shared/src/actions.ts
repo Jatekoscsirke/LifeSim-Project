@@ -76,6 +76,8 @@ export const ActionRequestSchema = z.discriminatedUnion('kind', [
     text: z.string().min(1).max(600),
     size: DeedSizeSchema,
     intent: DeedIntentSchema,
+    /** Carries on the moment just told: no months, no gains (the service checks it may). */
+    continues: z.boolean().default(false),
   }),
   /** Walk away from the year's scene; it ends with what was done so far. */
   z.object({ id: ActionIdSchema, kind: z.literal('scene_leave') }),

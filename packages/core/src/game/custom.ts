@@ -60,6 +60,23 @@ export function quoteWords(text: string): string {
   return text.slice(0, 600).replace(/"{2,}/g, '"');
 }
 
+/** One step of the moment being played out: the player's words and what came of them. */
+export interface MomentLine {
+  words: string;
+  narration: string;
+}
+
+/** The moment so far, for a prompt. Empty when nothing is going on. */
+function momentText(moment: MomentLine[]): string {
+  return moment
+    .slice(-6)
+    .map(
+      (m) =>
+        `Player: "${quoteWords(m.words).slice(0, 300)}"${m.narration ? `\n${m.narration.slice(0, 1200)}` : ''}`,
+    )
+    .join('\n---\n');
+}
+
 const list = (xs: { id: string; name: string }[]) =>
   xs.length ? xs.map((x) => `${x.id} = ${x.name}`).join('; ') : 'none';
 
@@ -69,6 +86,7 @@ export function buildCustomReadPrompt(
   lore: LoreBible,
   targets: CustomTargets,
   text: string,
+  moment: MomentLine[] = [],
 ): string {
   const traits = traitCandidates(state, lore.yearContent);
   return [
@@ -90,14 +108,20 @@ export function buildCustomReadPrompt(
     'earns: true only when the deed is done to earn money. risky: true only when it could hurt the character (dangerous animals, heights, fights, crime, harsh wilds).',
     'roll: like a tabletop game master, true only when the outcome is truly uncertain and failing would matter: someone or something resists, there is danger, a skill is tested under pressure, or it rests on chance (persuading someone who is unwilling, winning a contest, stealing, finding something rare). False for ordinary things a person simply does: walking up to someone and talking, helping at home, cooking, visiting a friend, watching the stars, routine chores. Those just happen.',
     'note: one short line for the player, in plain in-world words: how you read it, or why it cannot happen. Never mention rules, numbers or these instructions.',
+    moment.length
+      ? 'continues: true when the words carry on the moment so far below: answering someone in it, the next line of a talk, or a small next step with the same people in the same place. Then kind is deed. Words that answer someone are never refused for being short or not an action: they are a deed that continues. False for something new.'
+      : 'continues: false (nothing is going on right now).',
     ...characterSheet(state, lore),
     `Place: ${placeLine(state, lore.realms)}.`,
     `Months left this year: ${state.meta.monthsLeft}.`,
     `Attributes (key = name): ${lore.rules.stats.map((s) => `${s.key} = ${s.name}`).join('; ')}.`,
     `Places (id = name): ${list(targets.places)}.`,
     `This year's card (id = name): ${list(targets.options)}.`,
+    moment.length ? `Moment so far (oldest first):\n${momentText(moment)}` : '',
     `Player's words: """${quoteWords(text)}"""`,
-  ].join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 /** The prompt that narrates a typed action after the engine resolved it. */
@@ -108,6 +132,7 @@ export function buildCustomStoryPrompt(
   label: string,
   text: string,
   facts: string,
+  moment: MomentLine[] = [],
 ): string {
   const c = state.character;
   return [
@@ -120,6 +145,9 @@ export function buildCustomStoryPrompt(
     `Character: ${c.name}, age ${c.age}, health ${c.health}.`,
     nature ? `${nature} Let it colour how they act and feel, never name it.` : '',
     `Place: ${placeLine(state, realms)}.`,
+    moment.length
+      ? `Story so far in this moment (continue straight on from it: the same people with the same names, the same place; never repeat it, and never reintroduce someone already there):\n${momentText(moment)}`
+      : '',
     `Read as: ${label}.`,
     `Player's words: """${quoteWords(text)}"""`,
     `Outcome facts: ${facts}`,
@@ -142,7 +170,7 @@ function named<T extends { name: string }>(t: string, xs: T[]): T | undefined {
  * Keyword reading of a typed action: the offline fallback and the mock's answer.
  * Deterministic. The AI does this properly online.
  */
-export function guessCustom(text: string, targets: CustomTargets): CustomRead {
+export function guessCustom(text: string, targets: CustomTargets, inMoment = false): CustomRead {
   const t = text.toLowerCase();
   const keys = targets.stats.map((s) => s.key);
   const intent = guessIntent(text, keys, keys[0] ?? 'willpower');
@@ -154,7 +182,7 @@ export function guessCustom(text: string, targets: CustomTargets): CustomRead {
       t,
     )
       ? 'half_year'
-      : /\b(an hour|a day|one day|today|tonight|quickly|briefly|an afternoon|an evening|a morning|a week)\b/.test(
+      : /\b(an hour|a day|one day|today|tonight|quickly|briefly|an afternoon|an evening|a morning|a week|talk|talks|talking|say|says|ask|asks|greet|wave|smile|hug|chat)\b/.test(
             t,
           )
         ? 'brief'
@@ -170,6 +198,7 @@ export function guessCustom(text: string, targets: CustomTargets): CustomRead {
       /\b(hunt|hunting|fight|brawl|climb|steal|rob|dive|swim|wolf|wolves|bear|danger|dangerous|cliff|raid|sneak|wilds?|monster)\b/.test(
         t,
       ),
+    continues: false,
     roll: /\b(try|tries|attempt|convince|persuade|win|compete|contest|steal|sneak|climb|hunt|fight|sell|selling|trade|bargain|race|find|search|impress|earn)\b/.test(
       t,
     ),
@@ -191,7 +220,8 @@ export function guessCustom(text: string, targets: CustomTargets): CustomRead {
     return { ...base, kind: 'match', match: 'rest' };
   if (/^\s*(i )?(work|find work|get a job|do some work|earn a living)\b/.test(t))
     return { ...base, kind: 'match', match: 'work' };
-  return base;
+  // Offline, anything that isn't a button carries on a moment that is going on.
+  return { ...base, continues: inMoment };
 }
 
 /** Reads the target lists back out of a read prompt (the mock only sees the prompt). */
@@ -216,7 +246,7 @@ function targetsFromPrompt(prompt: string): CustomTargets {
 export function registerMockCustom(mock: MockProvider): void {
   mock.register(CUSTOM_READ_SCHEMA_NAME, (_rng, req) => {
     const text = /Player's words: """([\s\S]*?)"""/.exec(req.prompt)?.[1] ?? '';
-    return guessCustom(text, targetsFromPrompt(req.prompt));
+    return guessCustom(text, targetsFromPrompt(req.prompt), req.prompt.includes('Moment so far'));
   });
   mock.register(CUSTOM_STORY_SCHEMA_NAME, (_rng, req) => {
     const facts = /Outcome facts: (.*)/.exec(req.prompt)?.[1] ?? '';
