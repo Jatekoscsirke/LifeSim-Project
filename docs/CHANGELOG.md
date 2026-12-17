@@ -34,7 +34,7 @@ Section types used in each release:
 
 ### AI
 - New schema `custom_read` on the "Reading your replies" function: one action from a fixed list (match with button and target, deed with size, attribute, boldness, judgement, traits, situations, earns, risky and whether it needs a roll, or refuse). The engine checks it: a match whose target doesn't exist becomes an own deed. The player's words are quoted and can't close their quotes. Without the AI, keywords are used and the card says so.
-- The narrator never speaks or acts for the player's character (Dave, after playtest): in typed actions and in scenes it plays out only what the player wrote, then lets the world react. The rule is in `packages/core/src/game/voice.ts`.
+- The narrator never speaks or acts for the player's character (Dave, after playtest): in typed actions and in scenes it plays out only what the player wrote, never retells it (your line is already on screen), and starts with how the world reacts. The rule is in `packages/core/src/game/voice.ts`.
 - New schema `custom_story` on the "Scene narration" function: 1-2 paragraphs telling what came of the typed action, from the engine's outcome facts.
 
 ### Tests
