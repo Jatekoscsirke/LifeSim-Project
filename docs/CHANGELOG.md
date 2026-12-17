@@ -32,6 +32,12 @@ Section types used in each release:
 ### Tests
 - `music.test`: fade-in, loop seam, fade-out, mute and volume. `settings.test`: music volume and mute are saved, defaulted and clamped. e2e: the slider starts at 45% and mute is saved.
 
+## [Unreleased] — Milestone 4: roadmap (inventory and equipment) and a planning rule
+
+### Changed
+- Docs only: Milestone 4 now plans a full inventory and equipment system (Dave's request). The inventory row is extended and a new row adds equip slots and gear effects on stats and combat, placed before turn-based fights. The engine owns every number. Not designed yet; the design waits on Dave.
+- Docs only: new rule in the build order (Dave's request): before any idea, brainstorm or design proposal, read the newest PROGRESS.md on main and fit the idea to where the roadmap already places it.
+
 ## [Unreleased] — Milestone 2: custom free-text actions (D75)
 
 ### Added
