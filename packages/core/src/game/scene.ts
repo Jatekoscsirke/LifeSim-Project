@@ -18,6 +18,7 @@ import {
 import { seedOfKey, seedsOf, traitCandidates, type RollModifier } from '@hollow/engine';
 import type { MockProvider } from '../ai/mock';
 import type { LoreBible } from '../lore/importer';
+import { PLAYER_VOICE_RULE } from './voice';
 
 export const SCENE_INTENT_SCHEMA_NAME = 'scene_intent';
 export const SCENE_BEAT_SCHEMA_NAME = 'scene_beat';
@@ -304,6 +305,7 @@ export function buildBeatPrompt(
     'Players declare actions, not outcomes. A rolled outcome measures how well what they attempted went, and never turns into the opposite of what they declared doing: a disaster while trying to fall on purpose is a fall that goes worse than meant, not a clean climb.',
     "The outcome measures how well the character's own aim went. If they meant to lose, fail or be caught (for example throwing a fight), a good outcome means the ruse worked; a failure or disaster means it backfired, at a cost. A bad outcome is never a hidden success.",
     'Give the people in the scene a first name and a voice the first time they appear (a short line of dialogue), and keep the same names afterwards.',
+    PLAYER_VOICE_RULE,
     'Continue the story so far without repeating it: never reuse its sentences, and do not open with the place or realm name.',
     "The player already sees the year, age, health, gold, attributes, place and last year's results on screen. Never restate them; write only what is new: what happens now and how it feels.",
     'Do not list the numbers in the outcome facts either (the game shows them under your text); describe them in story terms.',
