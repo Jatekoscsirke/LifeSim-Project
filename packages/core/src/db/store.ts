@@ -56,11 +56,11 @@ export interface AiCallRow {
 
 export class ActionConflictError extends Error {}
 
-/** A snapshot of a life that the integrity check replays from (D71). */
+/** A snapshot of a life that the integrity check replays from (D72). */
 export interface Checkpoint {
   /** How many of the life's stored actions came before this state. */
   actions: number;
-  /** The rules fingerprint it was taken under ('unknown' for lives from before D71). */
+  /** The rules fingerprint it was taken under ('unknown' for lives from before D72). */
   rules: string;
   state: GameState;
   createdAt: string;
@@ -195,7 +195,7 @@ export class SaveStore {
 
   /**
    * The life as saved. A life saved in an older format is upgraded first and
-   * written back, so the upgrade runs only once (D71).
+   * written back, so the upgrade runs only once (D72).
    */
   loadState(saveId: string): GameState {
     let raw = this.rawState(saveId);
@@ -279,7 +279,7 @@ export class SaveStore {
     })();
   }
 
-  // --- Checkpoints (D71) ------------------------------------------------------
+  // --- Checkpoints (D72) ------------------------------------------------------
 
   /** Stores a snapshot of a life after its first `actions` stored actions. */
   addCheckpoint(saveId: string, actions: number, rules: string, state: GameState): void {

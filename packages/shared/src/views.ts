@@ -179,7 +179,7 @@ export interface DeathView {
   neverKnew: string[];
 }
 
-/** The integrity check's result (D71). */
+/** The integrity check's result (D72). */
 export interface ReplayCheck {
   ok: boolean;
   /** Actions replayed, from the latest checkpoint on. */

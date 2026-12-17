@@ -1,5 +1,5 @@
 /**
- * Makes a sample save for the save library (D71): one SQLite file with a few
+ * Makes a sample save for the save library (D72): one SQLite file with a few
  * lives played by this build, kept in the repository so every later build is
  * tested against it (save-library.test.ts).
  *

@@ -107,7 +107,7 @@ export const MIGRATIONS: Migration[] = [
   },
   {
     version: 3,
-    description: 'Save fix (D71): rules fingerprint on each action, checkpoints',
+    description: 'Save fix (D72): rules fingerprint on each action, checkpoints',
     sql: `
       -- The rules an action was played under. NULL for actions from before this column.
       ALTER TABLE actions ADD COLUMN rules TEXT;

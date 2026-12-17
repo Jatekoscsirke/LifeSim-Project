@@ -1,4 +1,4 @@
-/** Saves that survive updates (D71): format upgrades, rules fingerprints, checkpoints. */
+/** Saves that survive updates (D72): format upgrades, rules fingerprints, checkpoints. */
 import Database from 'better-sqlite3';
 import { describe, expect, it } from 'vitest';
 import {

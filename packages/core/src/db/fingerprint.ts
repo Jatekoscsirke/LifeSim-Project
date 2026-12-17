@@ -1,5 +1,5 @@
 /**
- * The rules fingerprint (D71): a short code for everything that decides what an
+ * The rules fingerprint (D72): a short code for everything that decides what an
  * action does. Stored on every action, so the game can tell when a life was
  * played under rules that have since changed.
  */

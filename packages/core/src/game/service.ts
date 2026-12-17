@@ -109,12 +109,12 @@ export class GameService {
   /** Year scenes: opening, replies, odds and walking away (scene-flow.ts). */
   private readonly scenes: SceneFlow;
 
-  /** The fingerprint of this build's rules, stored on every action (D71). */
+  /** The fingerprint of this build's rules, stored on every action (D72). */
   readonly rules: string;
 
   /**
    * Takes a checkpoint when a life was last played under other rules, so its
-   * later actions can be checked under today's (D71). Returns true if it took one.
+   * later actions can be checked under today's (D72). Returns true if it took one.
    */
   ensureCheckpoint(saveId: string): boolean {
     if (this.store.latestCheckpointRules(saveId) === this.rules) return false;
@@ -418,7 +418,7 @@ export class GameService {
   /**
    * Rebuilds a save from its latest checkpoint and the actions after it, and
    * checks that the result matches what is saved. Proves determinism on real
-   * saves. Actions played under older rules are not replayed (D71).
+   * saves. Actions played under older rules are not replayed (D72).
    */
   verifyReplay(saveId: string): ReplayCheck {
     this.ensureCheckpoint(saveId);

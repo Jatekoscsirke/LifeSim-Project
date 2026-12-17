@@ -1,4 +1,4 @@
-# Save library (D71)
+# Save library (D72)
 
 Sample save files made by earlier builds of the game. Every test run opens a
 copy of each one, upgrades it, runs the integrity check and plays one more year
@@ -12,4 +12,4 @@ copy of each one, upgrades it, runs the integrity check and plays one more year
 | File                             | Made by                                                         | Format               |
 | -------------------------------- | --------------------------------------------------------------- | -------------------- |
 | `2026-12-before-save-fix.sqlite` | The build before the save fix (death and epitaph step 3, PR 20) | database v2, save v1 |
-| `2026-12-m2-death.sqlite`        | The save fix build (D71)                                        | database v3, save v1 |
+| `2026-12-m2-death.sqlite`        | The save fix build (D72)                                        | database v3, save v1 |

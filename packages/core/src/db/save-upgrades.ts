@@ -1,5 +1,5 @@
 /**
- * Save-format upgrades (D71). When a change to the game state's shape can't be
+ * Save-format upgrades (D72). When a change to the game state's shape can't be
  * filled in by a schema default, raise SAVE_SCHEMA_VERSION and add one upgrade
  * here that turns a state of the old version into the new one. An old life runs
  * through the upgrades in order the first time it is opened, then is written back.

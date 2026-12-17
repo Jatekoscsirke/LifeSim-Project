@@ -25,9 +25,10 @@ The one planning document (D62). Every piece of work, idea, known issue and thin
 ## Build order (agreed with Dave, 2026-12-17)
 
 1. Finish death and epitaph (step 3: death screen and epitaph) and make it work.
-2. **Save fix next**, so saves survive updates and long test lives stay safe (Milestone 2, "Save fix"). Built (D71), awaiting Dave's playtest.
+2. **Save fix next**, so saves survive updates and long test lives stay safe (Milestone 2, "Save fix"). Built (D72), awaiting Dave's playtest.
 3. Then the remaining Milestone 2 items, one at a time.
-4. **The roadmap is frozen until Milestone 2 is done.** New ideas still get a row in their milestone here, but no planning sessions for them. Brainstorming in parallel is fine as long as it doesn't become a second build.
+4. **Traits (Dave, 2026-12-17):** only the seed traits and trait evolution are built; the Sovereign tier waits until every system it needs is in the game (last row of Milestone 7).
+5. **The roadmap is frozen until Milestone 2 is done.** New ideas still get a row in their milestone here, but no planning sessions for them. Brainstorming in parallel is fine as long as it doesn't become a second build.
 
 ## How each step is done (D29)
 
@@ -66,7 +67,7 @@ Goal: a working foundation with no gameplay yet.
 | Electron desktop app shell that launches the UI and backend | 🟩 | e2e | Sandboxed window, typed IPC bridge. Electron chosen by Dave (D9) |
 | Windows installer build | 🟩 | CI on Windows | NSIS installer + portable exe, unsigned (D14) |
 | Shared schemas (Zod) for core records | 🟩 | schemas.test | Plus the effect language (D11) |
-| SQLite save store with migrations and versioned schemas | 🟩 | store.test, save-fix.test, save-library.test | Save-format upgrades on load and a library of sample saves (D71) |
+| SQLite save store with migrations and versioned schemas | 🟩 | store.test, save-fix.test, save-library.test | Save-format upgrades on load and a library of sample saves (D72) |
 | AI adapter (provider and model per job, JSON schemas, retries, cost tracking) | 🟩 | ai.test | Anthropic provider not yet called live (M2 bake-off) |
 | Mock AI provider (default) | 🟩 | ai.test | |
 | Validator for AI responses | 🟩 | ai.test | Schema + unknown-id checks |
@@ -86,7 +87,7 @@ Goal: a 15–20 minute life that feels alive.
 | Bloodline details: rewording of overlapping pairs, Unmarked perk, Mythical extra perks, inheritance rule (O15) | ⛔ | | Waiting on Dave |
 | Character creation: free description to bloodline, background, 2–4 traits | ⬜ | | |
 | Trait records with point budget (upside and downside) | ⬜ | | Comes with the seed traits below |
-| Seed traits (trait tier 1): choose 2 small seed traits at creation, or Roll; each has an upside, a downside and 1–2 themes, and the game counts how you use them | ⛔ | | Waiting on Dave's seed list. Dave, 2026-12-16: no full trait set at birth. Design doc: [Traits: seeds, evolution and the gods](https://claude.ai/artifact/46m6rf6jRe848PVgzbWCuo). Tiers 2 and 3 are in Milestones 3 and 7 |
+| Seed traits (trait tier 1): choose 2 of Dave's 10 seeds at creation, or Roll; each has an upside and a downside, and the game counts how you use them | ⬜ | | Seed list from Dave, 2026-12-17 (Hungry, Curious, Possessive, Competitive, Imaginative, Attached, Stubborn, Sensitive, Watchful, Restless), in the [traits doc](https://claude.ai/artifact/46m6rf6jRe848PVgzbWCuo). Step 1 uses only systems that exist; a seed grows only when something real is at stake. Tiers 2 and 3 are in Milestone 3, the Sovereign tier at the end of Milestone 7 |
 | Debug panel: traits section | ⬜ | | Added with the seed traits; the debug panel (D63) has none because no traits exist yet |
 | Age up and yearly AI call (summary + sub-options, structured JSON) | 🟨 | life.test | Yearly story done; AI-written sub-options next |
 | Fixed categories with generated sub-options and option tags | 🟨 | m2.test | Engine categories: rest, train, work, travel, with age gates |
@@ -175,7 +176,7 @@ Dave, playtest 2026-12-16: suggested replies circled the problem instead of movi
 | A lead's payoff teaches only that lead's knowledge (D51) | ✅ Done | PR 5 (166def1) |
 | D50 wording on the 45 options and 6 retags; proposal added as `docs/content/year-options-batch-03-childhood.md` | ✅ Done | PR 5 |
 | Engine facts and the plain fallback in first person, to match narrator v3 | ✅ Done | PR 5 |
-| The scene hint uses its own random stream | ✅ Done | PR 5. Saves from before PR 5 failed the replay check (rule changes); since D71 they check OK from a checkpoint |
+| The scene hint uses its own random stream | ✅ Done | PR 5. Saves from before PR 5 failed the replay check (rule changes); since D72 they check OK from a checkpoint |
 | Offline reading needs a real question word to pursue a hint, not a bare "?" | ✅ Done | PR 5 |
 | PROGRESS updated for the new options | ✅ Done | PR 5 and this audit |
 | A certain act could learn the hint with no roll | ✅ Done | Audit B1 |
@@ -194,11 +195,11 @@ Design: `docs/design/lifespan-and-ageing.md` and `docs/design/death-and-epitaph.
 | Review the epitaph texts | ⛔ | | Reminder (Dave, 2026-12-17): when Milestone 2 is finishing, go over `lore/epitaph.yaml`: the epithets and their rules, the last-moment choices and closing lines, the AI's tone line and the no-AI template. Each field is explained in `docs/design/death-and-epitaph.md`, "Where to change the epitaph". The drafted texts are in use until then (D70) |
 
 
-### Save fix (D71)
+### Save fix (D72)
 
 | Deliverable | Status | Tests | Notes |
 |---|---|---|---|
-| Save fix: rule fingerprint on each action, checkpoints when rules change so "Check save integrity" replays only from the last one, save-format upgrades on load, a library of old saves that CI opens every run | 🟩 | save-fix.test, save-library.test, store.test, e2e | D71. Plan approved by Dave 2026-12-17 without the backup step. Lives from before it get a checkpoint the first time they are opened, so the integrity check no longer reports a false FAILED. Awaiting Dave's playtest |
+| Save fix: rule fingerprint on each action, checkpoints when rules change so "Check save integrity" replays only from the last one, save-format upgrades on load, a library of old saves that CI opens every run | 🟩 | save-fix.test, save-library.test, store.test, e2e | D72. Plan approved by Dave 2026-12-17 without the backup step. Lives from before it get a checkpoint the first time they are opened, so the integrity check no longer reports a false FAILED. Awaiting Dave's playtest |
 
 ### Fixes from Dave's playtests
 
@@ -244,8 +245,24 @@ Big and complex, so it has its own milestone (D37). Comes after Milestone 2 is m
 | First evolutions (pattern-based, anti-farming) | ⬜ | | |
 | Emergent paths and their names | ⬜ | | Paths are recognised mainly from skills created and used (plan: systems without a milestone) |
 | Witness tracking: who saw a cast | ⬜ | | Logged from the first spell, so Milestone 7's world reaction to public feats has data |
-| Gods' ideals and themes | ⛔ | | Waiting on Dave: needed before trait awakening. Each god gets one core ideal and about 5 themes (draft in the traits design doc, not canon). The Unfinished God holds what people don't want, the things the gods were made to end: war and bloodshed, death, hunger and famine, plague, ruin, hollowness (Dave, 2026-12-16). Bloodshed for its own sake leads to the Unfinished God; fighting to protect leads to the Walking Cathedral |
-| Trait awakening (trait tier 2): a seed used enough evolves; the AI proposes branches from the fixed effect list, the engine checks the budget, you pick | 💡 | | Dave, 2026-12-16. Placed here as a proposal, since it reuses the skill evolution rules. Each branch belongs to a god; only gods your play leaned toward are open, the rest dimmed with a hint; the Unfinished God's branch appears only after you touch its themes. You may hold a seed to wait for a better branch. Traits stay passive; active powers are skills |
+| Gods' ideals and themes | 🟩 | | Approved by Dave, 2026-12-17: six gods with one ideal each and about 5 themes (table in the [traits doc](https://claude.ai/artifact/46m6rf6jRe848PVgzbWCuo)). The Unfinished God holds what humanity rejected; its name and themes stay out of player-facing text until its secret is unlocked |
+| Trait evolution (trait tiers 2 and 3, Awakened and Ascended): a seed used enough evolves; the AI proposes branches from the fixed effect list, the engine checks each tier's own point budget, you pick | ⬜ | | Dave, 2026-12-16 and 2026-12-17. Reuses the skill evolution rules. Each branch belongs to a god (or is Self-Made); only gods your play leaned toward are open, the rest dimmed with a hint; before its secret is unlocked the Unfinished God's branch is unnamed, with no god slot. You may hold a seed up to about 5 years, then you choose a branch yourself. Traits never add a menu button; active powers are skills. **Cap (Dave):** seeds and evolution are the only trait work until every system the Sovereigns need is in the game |
+| Real exclusions between powers (holy magic versus necromancy, opposing affinities, rival gods' blessings) | 💡 | | Dave, 2026-12-17: choices should close doors, and Adam (Sovereign) needs something to break. Also for the faith system |
+
+**Reminder: what Dave's Sovereign traits assume about skills** (Dave, 2026-12-17; see the [traits doc](https://claude.ai/artifact/46m6rf6jRe848PVgzbWCuo)). Design Milestone 3 so these stay possible, or reword the legends that depend on them:
+
+- [ ] Witness tracking: learning a skill by seeing it (Solomon)
+- [ ] Combining two skills into a new one (Daedalus) and chaining two existing skills into one action (Orpheus)
+- [ ] Ability slots and cooldowns, if the skill system uses them (Orpheus)
+- [ ] Skills evolving past mastery limits (Icarus) and evolving from use (Daedalus)
+- [ ] Subconscious research toward a spell or mystery, gated by evidence (Solomon)
+- [ ] Teaching a unique skill to an NPC who can then improve it (Prometheus)
+- [ ] Mastered physical techniques acting as instincts (Hephaestus)
+- [ ] Skills and knowledge inherited from a dead bonded NPC (Legion)
+- [ ] Strain that stays a real limit even when abilities cost nothing (Midas)
+- [ ] Real exclusions between disciplines, affinities and blessings, or Adam does nothing (Adam)
+- [ ] Skills and items made of separable parts that can be moved between them, still checked against the point budget (Leonardo)
+- [ ] Each ability has a stable identity, with variations told apart, so counters can target it (Musashi)
 
 ## Milestone 4 — Items and combat
 
@@ -259,6 +276,32 @@ Big and complex, so it has its own milestone (D37). Comes after Milestone 2 is m
 | Illness and injury outside combat (disease, accidents, healers and cures) | ⬜ | | D68, placeholder, not designed. Builds on body age and strain (D65). Includes illness as a cause of death, left out of D65 because without an illness system it would be random dice. Plague as a world event waits for the Milestone 5b scheduler |
 | One owner-authored boss with phases and weaknesses | ⛔ | | Waiting on Dave: one boss's lore (O3) |
 | Arena fights as real combat (ranked tiers, champions) | ⬜ | | Dave, 2026-12-15 |
+
+**Reminder: what Dave's Sovereign traits assume about items and combat** (Dave, 2026-12-17; see the [traits doc](https://claude.ai/artifact/46m6rf6jRe848PVgzbWCuo)). Design Milestone 4 so these stay possible, or reword the legends that depend on them:
+
+- [ ] Strength gap between you and a foe, measured as a ratio, scaling you during a fight and paid for after (Icarus)
+- [ ] Created items that evolve through use and can gain consciousness (Daedalus, Pygmalion)
+- [ ] Status effects that can be inflicted and stolen (Psyche)
+- [ ] Combat rounds where enemies commit to actions and targets first (Tiresias)
+- [ ] Interrupting an enemy action and redirecting it later (Arachne)
+- [ ] Damage and healing shared between two combatants (Castor and Pollux)
+- [ ] Injuries moved to or from other people (Atlas, Narcissus)
+- [ ] Permanent body adaptations from surviving hardship, with limited slots (Heracles)
+- [ ] Delayed death while keeping a promise (Hachikō)
+- [ ] Several actions per turn and borrowing future turns (Phaethon)
+- [ ] Restrictions (silence, binding, stun, sealed abilities, compulsion) that can be defied at a health cost (Fenrir)
+- [ ] Creature traits that can be taken from a kill, each with a weakness (Orion)
+- [ ] Rerolling a failed check, with a debt that rerolls a later success (Fortuna; scene rolls already exist, so this one could be built early)
+- [ ] Hidden temporary destinations generated by the engine from place tables while travelling (Sinbad)
+- [ ] Slain foes kept as summonable allies, reserving max health (Apollyon)
+- [ ] Recovery only from outside sources (Midas)
+- [ ] Hidden weak points that permanently break a property such as regeneration or a barrier (Eyes of Entropy)
+- [ ] Rebirth into the same world as a newborn, keeping skills and memories; needs the successor system (Lazarus)
+- [ ] An infection that creates a new people descended from you; needs bloodlines and NPC generation (Lilith)
+- [ ] Equipment blueprints summoned in combat, locking essence capacity (Gilgamesh)
+- [ ] Permanent immunity to a specific ability once countered; bosses must be designed with this in mind (Musashi)
+- [ ] Borrowing future skills by spending lifespan (Faust)
+- [ ] Convictions from a fixed list, tracked from life choices, that become personal laws (Joan)
 
 ## Milestone 5a — Society: crime, work and reputation
 
@@ -288,7 +331,7 @@ Split from Milestone 5 (D68, Dave 2026-12-17) so World pressure doesn't hold fiv
 | Batch API for summaries | ⬜ | | Only worth it once the summary jobs exist |
 | Lore leak tests | ⬜ | | |
 | Faith system: devotion, favor, joining, leaving, turning and renouncing, temples and priests reacting, blessings, divine quests, divine tension | 💡 | | Dave, 2026-12-15 and 2026-12-16; temples as places arrived in 2b. Needed before the Sovereign trait tier. A trait that resonates with a god you don't serve gives the choice to stay loyal (weaker), turn (traitor to your old faith) or hold both in secret (heretic). A trait's god changes only through a big story moment, at a cost. Come back to the traits design doc and thread when this is built |
-| Godless lives (Unbound): godless traits evolve along their own Unbound branches, unique but with no temple support | ⛔ | | Dave, 2026-12-16: a life with no god must be possible. Waiting on Dave: how you become godless |
+| Godless lives (the Self-Made): godless traits evolve along their own Self-Made branches, unique but with no temple support | ⬜ | | Dave, 2026-12-16: a life with no god must be possible. Decided 2026-12-17: you become godless by renouncing at a story moment, never by drifting |
 
 ## Milestone 6 — Playtest and tune
 
@@ -313,8 +356,10 @@ Split from Milestone 5 (D68, Dave 2026-12-17) so World pressure doesn't hold fiv
 | Mutations, prototypes, lost knowledge, combining skills | ⬜ | | |
 | Magic and martial ranks | ⬜ | | Rank names are proposals |
 | Emergent paths with AI-named titles and per-path ranks (also for non-combat paths) | ⬜ | | |
-| Sovereign traits (trait tier 3): rare, late; the trait resonates with its god | 💡 | | Dave, 2026-12-16. Comes with breakthroughs, after the faith system |
 | Earned traits: traits from how you lived (years of fighting give *Scarred*) | 💡 | | Left out of the trait steps for now (Dave) |
+| Strain testing with Midas | 💡 | | Dave, 2026-12-17: Midas (Sovereign) makes abilities cost nothing, so strain is the only limit left. Playtest strain hard when Midas is built |
+| Races and peoples | 💡 | | Dave, 2026-12-17: needed for Lilith (Sovereign), whose infection creates a new people descended from the player. Placement is a proposal |
+| Stress and morale (mental strain, motivation, rest quality, emotional distress) | 💡 | | Dave, 2026-12-17: seven of the ten seed downsides need it (Hungry, Possessive, Competitive, Attached, Sensitive, Watchful, Restless). Until it exists, seeds use only systems that exist. Placement is a proposal |
 | Crafting paths (artificer, alchemist, scholar) | ⬜ | | Reuses the Milestone 3 create-and-evolve system |
 | World reaction to outstanding public feats | ⬜ | | The big-feat part of the reputation system (D68); uses Milestone 3's witness tracking |
 | Artifacts | ⬜ | | |
@@ -326,8 +371,9 @@ Split from Milestone 5 (D68, Dave 2026-12-17) so World pressure doesn't hold fiv
 | Military system | 💡 | | Dave, 2026-12-16: idea only, no design yet. Placement is a proposal |
 | Academy and army options leave the year card | 💡 | | Dave, 2026-12-16: when those systems are built. Each option removed gets a replacement on the same main path, so the 6-per-path balance holds (D60) |
 | Lore for the big institutions and buildings (universities, academies, fighting schools, guild halls, temples) | ⛔ | | Waiting on Dave. Reminder (Dave, 2026-12-16): remind Dave before the academy, military and kingdom-management planning starts |
-| Successor in the same world: after a death, a new character in the same world, where the old one is history (a grave, a legend NPCs remember) | 💡 | | Dave, 2026-12-16. Death records (D67) are kept apart from the world so this can be added without a rebuild |
+| Successor in the same world: after a death, a new character in the same world, where the old one is history (a grave, a legend NPCs remember) | 💡 | | Dave, 2026-12-16. Death records (D67) are kept apart from the world so this can be added without a rebuild. Lazarus (Sovereign reincarnation, Dave likes it) is parked until this exists |
 | Legacy after death (O5) | ⛔ | | Waiting on Dave: whether and how legacy continues. Finished lives are kept in the save. Placement is a proposal |
+| Sovereign traits (trait tier 4): Dave's 36 hand-written legends, one thread per god (plus the Self-Made), built only after every system they need is in the game | 💡 | | Dave, 2026-12-17: this is the last trait work, after skills (M3), items and combat (M4), NPCs (M2.5), faith (M5b), and the Milestone 7 rows above (breakthroughs, mastery, races and peoples, stress and morale, successor). Rules from the audit (Dave, 2026-12-17, see the [traits doc](https://claude.ai/artifact/46m6rf6jRe848PVgzbWCuo)): one per life, never copied, inherited, fused or carried into a new life; one holder per Sovereign per world; its own point budget; Joan, Hammurabi, the debt legend, Faust, Tiresias and Odysseus run on engine records, never AI judgement. **When designing this tier:** define the triggers and vague terms ("big moment", "far stronger", "under your protection", "deep bond") and revisit hidden conditions that have no system behind them |
 
 ## Milestone 8 — Special zones
 
@@ -428,7 +474,7 @@ The biggest risks are the AI quietly becoming the database, M2 latency, and buil
 | Player text acts as instructions | Custom actions could try to steer the AI or extract secrets | Free text goes through intent parsing into a structured action; it is quoted as in-world speech, never placed in instruction position; secrets are never in the prompt to begin with | M2 |
 | Mock provider too dull to playtest with | If the mock produces flat content, M2 can be built but not judged | A seeded, template-based mock that returns varied, schema-valid years. The M2 playtest itself uses a real model with a small budget | M1 |
 | Provider refuses or softens dark content | Blood magic, violence and death are core to the tone | A short model bake-off at the end of M2 using the pig-blood scenario, across 3–4 models, before locking model choices. **Now (2026-12-16):** Dave has played on the ChatGPT API and the tone held up; speed and cost per life are still to be measured at the end of M2 | M2 |
-| Save and lore schemas change over 9 milestones | Old saves stop loading | Versioned schemas, SQL migrations from day one, lore version stamped on each save, a test that loads a save from every previous milestone. **Now (2026-12-17):** built (D71): save-format upgrades on load, rules fingerprints, checkpoints, and a library of sample saves that CI opens every run | M1 |
+| Save and lore schemas change over 9 milestones | Old saves stop loading | Versioned schemas, SQL migrations from day one, lore version stamped on each save, a test that loads a save from every previous milestone. **Now (2026-12-17):** built (D72): save-format upgrades on load, rules fingerprints, checkpoints, and a library of sample saves that CI opens every run | M1 |
 | M2 scope is very large | Too much to test at once; hard to find what broke | Six internal steps, each with its own tests, behind one playtest gate | M2 |
 | Lore isn't written yet | Retrieval, pacing and tone can't be tuned against placeholder text | Clearly marked placeholder lore pack so building isn't blocked; real starting-region lore needed before the M2 playtest | M2 |
 | API keys exposed in a desktop app | With no separate server, keys live on the player's own machine; a careless setup puts them in the UI process or a plain file | Keys only in the main process, encrypted with Windows DPAPI via safeStorage, never sent over IPC to the window; window sandboxed with context isolation | M1 |
