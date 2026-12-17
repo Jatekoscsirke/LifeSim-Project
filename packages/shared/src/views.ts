@@ -178,3 +178,14 @@ export interface DeathView {
   /** Hidden things the life never learned. */
   neverKnew: string[];
 }
+
+/** The integrity check's result (D72). */
+export interface ReplayCheck {
+  ok: boolean;
+  /** Actions replayed, from the latest checkpoint on. */
+  actions: number;
+  /** Earlier actions, played under older rules, that were not replayed. */
+  skipped: number;
+  /** When the checkpoint the replay started from was taken; null for the life's start. */
+  since: string | null;
+}

@@ -9,6 +9,7 @@ import type {
   DebugInfoView,
   EventLogEntry,
   GameState,
+  ReplayCheck,
   SaveMeta,
   SceneOddsView,
   SceneView,
@@ -125,7 +126,7 @@ export interface HollowApi {
   sceneLeave(saveId: string, actionId: string): Promise<SceneView | null>;
   eventLog(saveId: string): Promise<EventLogEntry[]>;
   cost(saveId: string): Promise<CostSummary>;
-  verifyReplay(saveId: string): Promise<{ ok: boolean; actions: number }>;
+  verifyReplay(saveId: string): Promise<ReplayCheck>;
   debugInfo(saveId: string): Promise<DebugInfoView>;
   /** The death screen of a finished life (D70). */
   deathView(saveId: string): Promise<DeathView>;

@@ -25,6 +25,7 @@ import {
   type GameState,
   type DebugInfoView,
   type DeathView,
+  type ReplayCheck,
   type SaveMeta,
   type EventLogEntry,
   type SceneOddsView,
@@ -46,6 +47,7 @@ import {
   plainEpitaph,
 } from './epitaph';
 import type { SaveStore } from '../db/store';
+import { rulesFingerprint } from '../db/fingerprint';
 import type { LoreBible } from '../lore/importer';
 import {
   buildYearPrompt,
@@ -95,6 +97,7 @@ export class GameService {
     private readonly ai: AiAdapter,
     private readonly opts: GameServiceOptions,
   ) {
+    this.rules = rulesFingerprint(lore);
     this.scenes = new SceneFlow({
       store,
       lore,
@@ -105,6 +108,24 @@ export class GameService {
 
   /** Year scenes: opening, replies, odds and walking away (scene-flow.ts). */
   private readonly scenes: SceneFlow;
+
+  /** The fingerprint of this build's rules, stored on every action (D72). */
+  readonly rules: string;
+
+  /**
+   * Takes a checkpoint when a life was last played under other rules, so its
+   * later actions can be checked under today's (D72). Returns true if it took one.
+   */
+  ensureCheckpoint(saveId: string): boolean {
+    if (this.store.latestCheckpointRules(saveId) === this.rules) return false;
+    this.store.addCheckpoint(
+      saveId,
+      this.store.actionCount(saveId),
+      this.rules,
+      this.store.loadState(saveId),
+    );
+    return true;
+  }
 
   createLife(input: NewLifeRequest): GameState {
     const rules = this.lore.rules;
@@ -147,17 +168,21 @@ export class GameService {
         ? `an awakened ${bloodName(blood.bloodlineId)} bloodline`
         : `the ${bloodName(blood.bloodlineId)} bloodline of their ${blood.source}`;
     // The save and its birth line are written together, so a crash leaves neither half.
-    this.store.createSave(state, [
-      {
-        year: state.meta.currentYear,
-        age: 0,
-        actionId: null,
-        kind: 'system',
-        summary: `${state.character.name} is born in ${home.name}, ${realm.name}, with ${inherited}.`,
-        importance: 5,
-        data: { realmId, homeId: world.homeId, backgroundId, ...blood },
-      },
-    ]);
+    this.store.createSave(
+      state,
+      [
+        {
+          year: state.meta.currentYear,
+          age: 0,
+          actionId: null,
+          kind: 'system',
+          summary: `${state.character.name} is born in ${home.name}, ${realm.name}, with ${inherited}.`,
+          importance: 5,
+          data: { realmId, homeId: world.homeId, backgroundId, ...blood },
+        },
+      ],
+      this.rules,
+    );
     return state;
   }
 
@@ -317,7 +342,9 @@ export class GameService {
     return this.store.listSaves();
   }
 
+  /** Opens a life: upgrades its format if needed, and checkpoints it if the rules changed. */
   load(saveId: string): GameState {
+    this.ensureCheckpoint(saveId);
     return this.store.loadState(saveId);
   }
 
@@ -346,6 +373,7 @@ export class GameService {
         throw new Error(`Action ${action.id} belongs to another save`);
       return { outcome: existing.outcome, duplicate: true, state: this.store.loadState(saveId) };
     }
+    this.ensureCheckpoint(saveId);
     const before = this.store.loadState(saveId);
     const { state, outcome } = resolveAction(before, action, this.lore.rules, {
       allowDebug: this.opts.allowDebugActions,
@@ -357,23 +385,29 @@ export class GameService {
     }
     // How much this line matters to the life's story, from the lore's rules (never the AI).
     const importance = scoreImportance(outcome, this.lore.rules);
-    const committed = this.store.commitAction(action, state, outcome, [
-      {
-        // A new year is logged under the year it starts; other actions under the current year.
-        year: action.kind === 'age_up' ? state.meta.currentYear : before.meta.currentYear,
-        age: action.kind === 'age_up' ? state.character.age : before.character.age,
-        actionId: action.id,
-        kind: action.kind === 'age_up' ? 'year' : 'action',
-        summary: outcome.plainSummary,
-        importance: importance.score,
-        data: {
-          kind: action.kind,
-          result: outcome.result,
-          ...(importance.why.length ? { why: importance.why } : {}),
+    const committed = this.store.commitAction(
+      action,
+      state,
+      outcome,
+      [
+        {
+          // A new year is logged under the year it starts; other actions under the current year.
+          year: action.kind === 'age_up' ? state.meta.currentYear : before.meta.currentYear,
+          age: action.kind === 'age_up' ? state.character.age : before.character.age,
+          actionId: action.id,
+          kind: action.kind === 'age_up' ? 'year' : 'action',
+          summary: outcome.plainSummary,
+          importance: importance.score,
+          data: {
+            kind: action.kind,
+            result: outcome.result,
+            ...(importance.why.length ? { why: importance.why } : {}),
+          },
         },
-      },
-      ...(extraEvents?.(outcome) ?? []),
-    ]);
+        ...(extraEvents?.(outcome) ?? []),
+      ],
+      this.rules,
+    );
     return {
       outcome: committed.outcome,
       duplicate: committed.duplicate,
@@ -382,12 +416,15 @@ export class GameService {
   }
 
   /**
-   * Rebuilds a save from its starting state and its stored actions, and checks
-   * that the result matches what is saved. Proves determinism on real saves.
+   * Rebuilds a save from its latest checkpoint and the actions after it, and
+   * checks that the result matches what is saved. Proves determinism on real
+   * saves. Actions played under older rules are not replayed (D72).
    */
-  verifyReplay(saveId: string): { ok: boolean; actions: number } {
-    let state = this.store.initialState(saveId);
-    const actions = this.store.listActions(saveId);
+  verifyReplay(saveId: string): ReplayCheck {
+    this.ensureCheckpoint(saveId);
+    const cp = this.store.latestCheckpoint(saveId);
+    let state = cp.state;
+    const actions = this.store.listActions(saveId, cp.actions);
     for (const a of actions) {
       state = resolveAction(state, a, this.lore.rules, {
         allowDebug: true,
@@ -395,7 +432,12 @@ export class GameService {
       }).state;
     }
     const saved = this.store.loadState(saveId);
-    return { ok: canonicalJson(state) === canonicalJson(saved), actions: actions.length };
+    return {
+      ok: canonicalJson(state) === canonicalJson(saved),
+      actions: actions.length,
+      skipped: cp.actions,
+      since: cp.actions > 0 ? cp.createdAt : null,
+    };
   }
 
   /** One small AI call through the full adapter path, logged against the save. */

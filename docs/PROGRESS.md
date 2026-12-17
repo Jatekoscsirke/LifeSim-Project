@@ -25,7 +25,7 @@ The one planning document (D62). Every piece of work, idea, known issue and thin
 ## Build order (agreed with Dave, 2026-12-17)
 
 1. Finish death and epitaph (step 3: death screen and epitaph) and make it work.
-2. **Save fix next**, so saves survive updates and long test lives stay safe (Milestone 2, "Save fix").
+2. **Save fix next**, so saves survive updates and long test lives stay safe (Milestone 2, "Save fix"). Done (D72): Dave playtested and approved it on 2026-12-17.
 3. Then the remaining Milestone 2 items, one at a time.
 4. **Traits (Dave, 2026-12-17):** only the seed traits and trait evolution are built; the Sovereign tier waits until every system it needs is in the game (last row of Milestone 7).
 5. **The roadmap is frozen until Milestone 2 is done.** New ideas still get a row in their milestone here, but no planning sessions for them. Brainstorming in parallel is fine as long as it doesn't become a second build.
@@ -67,7 +67,7 @@ Goal: a working foundation with no gameplay yet.
 | Electron desktop app shell that launches the UI and backend | 🟩 | e2e | Sandboxed window, typed IPC bridge. Electron chosen by Dave (D9) |
 | Windows installer build | 🟩 | CI on Windows | NSIS installer + portable exe, unsigned (D14) |
 | Shared schemas (Zod) for core records | 🟩 | schemas.test | Plus the effect language (D11) |
-| SQLite save store with migrations and versioned schemas | 🟩 | store.test | |
+| SQLite save store with migrations and versioned schemas | 🟩 | store.test, save-fix.test, save-library.test | Save-format upgrades on load and a library of sample saves (D72) |
 | AI adapter (provider and model per job, JSON schemas, retries, cost tracking) | 🟩 | ai.test | Anthropic provider not yet called live (M2 bake-off) |
 | Mock AI provider (default) | 🟩 | ai.test | |
 | Validator for AI responses | 🟩 | ai.test | Schema + unknown-id checks |
@@ -176,7 +176,7 @@ Dave, playtest 2026-12-16: suggested replies circled the problem instead of movi
 | A lead's payoff teaches only that lead's knowledge (D51) | ✅ Done | PR 5 (166def1) |
 | D50 wording on the 45 options and 6 retags; proposal added as `docs/content/year-options-batch-03-childhood.md` | ✅ Done | PR 5 |
 | Engine facts and the plain fallback in first person, to match narrator v3 | ✅ Done | PR 5 |
-| The scene hint uses its own random stream | ✅ Done | PR 5. Saves from before PR 5 still fail the replay check (rule changes); fine for test builds |
+| The scene hint uses its own random stream | ✅ Done | PR 5. Saves from before PR 5 failed the replay check (rule changes); since D72 they check OK from a checkpoint |
 | Offline reading needs a real question word to pursue a hint, not a bare "?" | ✅ Done | PR 5 |
 | PROGRESS updated for the new options | ✅ Done | PR 5 and this audit |
 | A certain act could learn the hint with no roll | ✅ Done | Audit B1 |
@@ -195,11 +195,11 @@ Design: `docs/design/lifespan-and-ageing.md` and `docs/design/death-and-epitaph.
 | Review the epitaph texts | ⛔ | | Reminder (Dave, 2026-12-17): when Milestone 2 is finishing, go over `lore/epitaph.yaml`: the epithets and their rules, the last-moment choices and closing lines, the AI's tone line and the no-AI template. Each field is explained in `docs/design/death-and-epitaph.md`, "Where to change the epitaph". The drafted texts are in use until then (D70) |
 
 
-### Save fix (next after death and epitaph)
+### Save fix (D72)
 
 | Deliverable | Status | Tests | Notes |
 |---|---|---|---|
-| Save fix: rule fingerprint on each action, checkpoints when rules change so "Check save integrity" replays only from the last one, save-format upgrades on load, a library of old saves that CI opens every run | ⬜ | | **Next step after death and epitaph** (Dave, 2026-12-17). Was parked by Dave on 2026-12-16; until it's built, old lives may break after updates. Today the integrity check reports FAILED for any life older than a rule change, though the life itself is fine |
+| Save fix: rule fingerprint on each action, checkpoints when rules change so "Check save integrity" replays only from the last one, save-format upgrades on load, a library of old saves that CI opens every run | ✅ | save-fix.test, save-library.test, store.test, e2e | D72. Plan approved by Dave 2026-12-17 without the backup step; playtested and approved by Dave 2026-12-17. Lives from before it get a checkpoint the first time they are opened, so the integrity check no longer reports a false FAILED. |
 
 ### Fixes from Dave's playtests
 
@@ -474,7 +474,7 @@ The biggest risks are the AI quietly becoming the database, M2 latency, and buil
 | Player text acts as instructions | Custom actions could try to steer the AI or extract secrets | Free text goes through intent parsing into a structured action; it is quoted as in-world speech, never placed in instruction position; secrets are never in the prompt to begin with | M2 |
 | Mock provider too dull to playtest with | If the mock produces flat content, M2 can be built but not judged | A seeded, template-based mock that returns varied, schema-valid years. The M2 playtest itself uses a real model with a small budget | M1 |
 | Provider refuses or softens dark content | Blood magic, violence and death are core to the tone | A short model bake-off at the end of M2 using the pig-blood scenario, across 3–4 models, before locking model choices. **Now (2026-12-16):** Dave has played on the ChatGPT API and the tone held up; speed and cost per life are still to be measured at the end of M2 | M2 |
-| Save and lore schemas change over 9 milestones | Old saves stop loading | Versioned schemas, SQL migrations from day one, lore version stamped on each save, a test that loads a save from every previous milestone. **Now (2026-12-16):** parked by Dave while we only test; see "Save fix" in Milestone 2, now the next step after death and epitaph | M1 |
+| Save and lore schemas change over 9 milestones | Old saves stop loading | Versioned schemas, SQL migrations from day one, lore version stamped on each save, a test that loads a save from every previous milestone. **Now (2026-12-17):** built (D72): save-format upgrades on load, rules fingerprints, checkpoints, and a library of sample saves that CI opens every run | M1 |
 | M2 scope is very large | Too much to test at once; hard to find what broke | Six internal steps, each with its own tests, behind one playtest gate | M2 |
 | Lore isn't written yet | Retrieval, pacing and tone can't be tuned against placeholder text | Clearly marked placeholder lore pack so building isn't blocked; real starting-region lore needed before the M2 playtest | M2 |
 | API keys exposed in a desktop app | With no separate server, keys live on the player's own machine; a careless setup puts them in the UI process or a plain file | Keys only in the main process, encrypted with Windows DPAPI via safeStorage, never sent over IPC to the window; window sandboxed with context isolation | M1 |

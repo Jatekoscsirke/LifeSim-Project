@@ -19,6 +19,21 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: save fix (D72)
+
+### Changed
+- **Saves survive updates.** A life saved by an older build is upgraded the first time it is opened, instead of being refused. A life saved by a newer build is still refused, with a clear message.
+- **"Check save integrity" after an update.** When a life is opened under rules that changed since it was last played, the game stores a checkpoint. The check replays only from the latest checkpoint and says so, for example "Replay OK since the update of 17 Dec (6 actions; 120 earlier not rechecked)". Lives from before this change get their checkpoint the first time they are opened, so the false FAILED is gone.
+
+### Save format
+- Database migration 3: a `rules` column on `actions` (the rules fingerprint each action was played under) and a new `checkpoints` table. Existing lives get their starting state as a first checkpoint under unknown rules.
+- Save-format upgrades (`packages/core/src/db/save-upgrades.ts`): one function per format version step, run in order on load, applied to the life, its starting state and its checkpoints. None are needed yet (format v1).
+- `ENGINE_RULES_VERSION` (`packages/engine/src/version.ts`), part of the rules fingerprint: raise it whenever the engine's results change.
+
+### Tests
+- `save-fix.test`: upgrades run once and in order, newer saves refused, fingerprints stored on every action, a rule change checkpoints the life and the check passes, lives from before migration 3 get a checkpoint.
+- **Save library** (`save-library.test`, `packages/core/test/fixtures/saves`): two sample save files, one made by the build before this change and one by this build. Every CI run opens each life, upgrades it, runs the integrity check and plays one more year. CI fails if no sample is in the current save format; make one with `pnpm saves:sample <name>`.
+
 ## [Unreleased] — Milestone 3 prep: bloodline names (D71)
 
 ### Lore

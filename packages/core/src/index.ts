@@ -9,6 +9,8 @@ export * from './ai/types';
 export * from './ai/validator';
 export * from './db/migrations';
 export * from './db/store';
+export * from './db/fingerprint';
+export * from './db/save-upgrades';
 export * from './game/service';
 export * from './lore/importer';
 export * from './lore/schema';
