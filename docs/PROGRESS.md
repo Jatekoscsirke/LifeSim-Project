@@ -100,7 +100,7 @@ Goal: a 15–20 minute life that feels alive.
 | Plain-summary fallback when AI fails | 🟩 | life.test | |
 | Monthly time budget (12 months, diminishing returns) | 🟩 | actions.test, e2e | |
 | Main menu music | 🟪 | music.test, settings.test, e2e | D76: Dave's "Empire of Ashes" on the title and New Life screens, fade in, looped with a dip at the seam, fade out when a life starts; volume (45% default) and mute in Settings. Waiting on Dave's playtest |
-| Years pass naturally: no Age Up button | 🟩 | actions.test, yearpass.test, e2e | D77, step 1 of "Time model: years pass naturally" below. When the last month is spent the year ends on its own (after a warning) and the new year card opens; a small "Let the year pass" button turns unused months into one quiet rest (1d6+2 health plus 1 per 3 unused months, Dave). Awaiting Dave's playtest |
+| Years pass naturally: no Age Up button | 🟩 | actions.test, yearpass.test, e2e | D77, step 1 of "Time model: years pass naturally" below. When the last month is spent the year ends on its own (after a warning) and the new year card opens; a small "Let the year pass" button turns unused months into one quiet rest (1d6+2 health plus 1 per 3 unused months, Dave). Playtested and approved by Dave, 2026-12-17 |
 | Activities that cross into the next year | ⬜ | | Step 3 of the time model below: a deed longer than the months left carries the rest into next year. Its data shape (a pending commitment: kind, months left) is designed with the Actions rework so prison (5a) and academy or army (M7) reuse it |
 | Option dependency checks and refresh | 🟨 | m2.test | Age and time checks |
 | Scene closer (summary, facts, threads, importance) | ⬜ | | Relationship changes moved to Milestone 2.5 |
@@ -153,7 +153,7 @@ Goal: a 15–20 minute life that feels alive.
 | Dungeons (M8) | An expedition spends months |
 
 **Build order:**
-1. Automatic rollover, "Let the year pass" with the quiet-rest rule, and the warning. Built (D77), awaiting Dave's playtest.
+1. Automatic rollover, "Let the year pass" with the quiet-rest rule, and the warning. Done (D77): playtested and approved by Dave, 2026-12-17.
 2. Actions tab rework (Work, Train, Rest), with month costs designed with Dave.
 3. Activities that cross into the next year (carry-over).
 
