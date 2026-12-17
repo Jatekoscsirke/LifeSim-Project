@@ -27,7 +27,8 @@ The one planning document (D62). Every piece of work, idea, known issue and thin
 1. Finish death and epitaph (step 3: death screen and epitaph) and make it work.
 2. **Save fix next**, so saves survive updates and long test lives stay safe (Milestone 2, "Save fix").
 3. Then the remaining Milestone 2 items, one at a time.
-4. **The roadmap is frozen until Milestone 2 is done.** New ideas still get a row in their milestone here, but no planning sessions for them. Brainstorming in parallel is fine as long as it doesn't become a second build.
+4. **Traits (Dave, 2026-12-17):** only the seed traits and trait evolution are built; the Sovereign tier waits until every system it needs is in the game (last row of Milestone 7).
+5. **The roadmap is frozen until Milestone 2 is done.** New ideas still get a row in their milestone here, but no planning sessions for them. Brainstorming in parallel is fine as long as it doesn't become a second build.
 
 ## How each step is done (D29)
 
@@ -86,7 +87,7 @@ Goal: a 15–20 minute life that feels alive.
 | Bloodline details: rewording of overlapping pairs, Unmarked perk, Mythical extra perks, inheritance rule (O15) | ⛔ | | Waiting on Dave |
 | Character creation: free description to bloodline, background, 2–4 traits | ⬜ | | |
 | Trait records with point budget (upside and downside) | ⬜ | | Comes with the seed traits below |
-| Seed traits (trait tier 1): choose 2 small seed traits at creation, or Roll; each has an upside, a downside and 1–2 themes, and the game counts how you use them | ⛔ | | Waiting on Dave's seed list. Dave, 2026-12-16: no full trait set at birth. Design doc: [Traits: seeds, evolution and the gods](https://claude.ai/artifact/46m6rf6jRe848PVgzbWCuo). Tiers 2 and 3 are in Milestones 3 and 7 |
+| Seed traits (trait tier 1): choose 2 of Dave's 10 seeds at creation, or Roll; each has an upside and a downside, and the game counts how you use them | ⬜ | | Seed list from Dave, 2026-12-17 (Hungry, Curious, Possessive, Competitive, Imaginative, Attached, Stubborn, Sensitive, Watchful, Restless), in the [traits doc](https://claude.ai/artifact/46m6rf6jRe848PVgzbWCuo). Step 1 uses only systems that exist; a seed grows only when something real is at stake. Tiers 2 and 3 are in Milestone 3, the Sovereign tier at the end of Milestone 7 |
 | Debug panel: traits section | ⬜ | | Added with the seed traits; the debug panel (D63) has none because no traits exist yet |
 | Age up and yearly AI call (summary + sub-options, structured JSON) | 🟨 | life.test | Yearly story done; AI-written sub-options next |
 | Fixed categories with generated sub-options and option tags | 🟨 | m2.test | Engine categories: rest, train, work, travel, with age gates |
@@ -244,8 +245,8 @@ Big and complex, so it has its own milestone (D37). Comes after Milestone 2 is m
 | First evolutions (pattern-based, anti-farming) | ⬜ | | |
 | Emergent paths and their names | ⬜ | | Paths are recognised mainly from skills created and used (plan: systems without a milestone) |
 | Witness tracking: who saw a cast | ⬜ | | Logged from the first spell, so Milestone 7's world reaction to public feats has data |
-| Gods' ideals and themes | ⛔ | | Waiting on Dave: needed before trait awakening. Each god gets one core ideal and about 5 themes (draft in the traits design doc, not canon). The Unfinished God holds what people don't want, the things the gods were made to end: war and bloodshed, death, hunger and famine, plague, ruin, hollowness (Dave, 2026-12-16). Bloodshed for its own sake leads to the Unfinished God; fighting to protect leads to the Walking Cathedral |
-| Trait awakening (trait tier 2): a seed used enough evolves; the AI proposes branches from the fixed effect list, the engine checks the budget, you pick | 💡 | | Dave, 2026-12-16. Placed here as a proposal, since it reuses the skill evolution rules. Each branch belongs to a god; only gods your play leaned toward are open, the rest dimmed with a hint; the Unfinished God's branch appears only after you touch its themes. You may hold a seed to wait for a better branch. Traits stay passive; active powers are skills |
+| Gods' ideals and themes | 🟩 | | Approved by Dave, 2026-12-17: six gods with one ideal each and about 5 themes (table in the [traits doc](https://claude.ai/artifact/46m6rf6jRe848PVgzbWCuo)). The Unfinished God holds what humanity rejected; its name and themes stay out of player-facing text until its secret is unlocked |
+| Trait evolution (trait tiers 2 and 3, Awakened and Ascended): a seed used enough evolves; the AI proposes branches from the fixed effect list, the engine checks each tier's own point budget, you pick | ⬜ | | Dave, 2026-12-16 and 2026-12-17. Reuses the skill evolution rules. Each branch belongs to a god (or is Self-Made); only gods your play leaned toward are open, the rest dimmed with a hint; before its secret is unlocked the Unfinished God's branch is unnamed, with no god slot. You may hold a seed up to about 5 years, then you choose a branch yourself. Traits never add a menu button; active powers are skills. **Cap (Dave):** seeds and evolution are the only trait work until every system the Sovereigns need is in the game |
 | Real exclusions between powers (holy magic versus necromancy, opposing affinities, rival gods' blessings) | 💡 | | Dave, 2026-12-17: choices should close doors, and Adam (Sovereign) needs something to break. Also for the faith system |
 
 **Reminder: what Dave's Sovereign traits assume about skills** (Dave, 2026-12-17; see the [traits doc](https://claude.ai/artifact/46m6rf6jRe848PVgzbWCuo)). Design Milestone 3 so these stay possible, or reword the legends that depend on them:
@@ -330,7 +331,7 @@ Split from Milestone 5 (D68, Dave 2026-12-17) so World pressure doesn't hold fiv
 | Batch API for summaries | ⬜ | | Only worth it once the summary jobs exist |
 | Lore leak tests | ⬜ | | |
 | Faith system: devotion, favor, joining, leaving, turning and renouncing, temples and priests reacting, blessings, divine quests, divine tension | 💡 | | Dave, 2026-12-15 and 2026-12-16; temples as places arrived in 2b. Needed before the Sovereign trait tier. A trait that resonates with a god you don't serve gives the choice to stay loyal (weaker), turn (traitor to your old faith) or hold both in secret (heretic). A trait's god changes only through a big story moment, at a cost. Come back to the traits design doc and thread when this is built |
-| Godless lives (Unbound): godless traits evolve along their own Unbound branches, unique but with no temple support | ⛔ | | Dave, 2026-12-16: a life with no god must be possible. Waiting on Dave: how you become godless |
+| Godless lives (the Self-Made): godless traits evolve along their own Self-Made branches, unique but with no temple support | ⬜ | | Dave, 2026-12-16: a life with no god must be possible. Decided 2026-12-17: you become godless by renouncing at a story moment, never by drifting |
 
 ## Milestone 6 — Playtest and tune
 
@@ -355,7 +356,6 @@ Split from Milestone 5 (D68, Dave 2026-12-17) so World pressure doesn't hold fiv
 | Mutations, prototypes, lost knowledge, combining skills | ⬜ | | |
 | Magic and martial ranks | ⬜ | | Rank names are proposals |
 | Emergent paths with AI-named titles and per-path ranks (also for non-combat paths) | ⬜ | | |
-| Sovereign traits (trait tier 3): rare, late; the trait resonates with its god | 💡 | | Dave, 2026-12-16. Comes with breakthroughs, after the faith system. Rules from the audit (Dave, 2026-12-17, see the [traits doc](https://claude.ai/artifact/46m6rf6jRe848PVgzbWCuo)): one per life, never copied, inherited, fused or carried into a new life; one holder per Sovereign per world; its own point budget; Joan, Hammurabi, the debt legend, Faust, Tiresias and Odysseus run on engine records, never AI judgement. **When designing this tier:** define the triggers and vague terms ("big moment", "far stronger", "under your protection", "deep bond") and revisit hidden conditions that have no system behind them |
 | Earned traits: traits from how you lived (years of fighting give *Scarred*) | 💡 | | Left out of the trait steps for now (Dave) |
 | Strain testing with Midas | 💡 | | Dave, 2026-12-17: Midas (Sovereign) makes abilities cost nothing, so strain is the only limit left. Playtest strain hard when Midas is built |
 | Races and peoples | 💡 | | Dave, 2026-12-17: needed for Lilith (Sovereign), whose infection creates a new people descended from the player. Placement is a proposal |
@@ -373,6 +373,7 @@ Split from Milestone 5 (D68, Dave 2026-12-17) so World pressure doesn't hold fiv
 | Lore for the big institutions and buildings (universities, academies, fighting schools, guild halls, temples) | ⛔ | | Waiting on Dave. Reminder (Dave, 2026-12-16): remind Dave before the academy, military and kingdom-management planning starts |
 | Successor in the same world: after a death, a new character in the same world, where the old one is history (a grave, a legend NPCs remember) | 💡 | | Dave, 2026-12-16. Death records (D67) are kept apart from the world so this can be added without a rebuild. Lazarus (Sovereign reincarnation, Dave likes it) is parked until this exists |
 | Legacy after death (O5) | ⛔ | | Waiting on Dave: whether and how legacy continues. Finished lives are kept in the save. Placement is a proposal |
+| Sovereign traits (trait tier 4): Dave's 36 hand-written legends, one thread per god (plus the Self-Made), built only after every system they need is in the game | 💡 | | Dave, 2026-12-17: this is the last trait work, after skills (M3), items and combat (M4), NPCs (M2.5), faith (M5b), and the Milestone 7 rows above (breakthroughs, mastery, races and peoples, stress and morale, successor). Rules from the audit (Dave, 2026-12-17, see the [traits doc](https://claude.ai/artifact/46m6rf6jRe848PVgzbWCuo)): one per life, never copied, inherited, fused or carried into a new life; one holder per Sovereign per world; its own point budget; Joan, Hammurabi, the debt legend, Faust, Tiresias and Odysseus run on engine records, never AI judgement. **When designing this tier:** define the triggers and vague terms ("big moment", "far stronger", "under your protection", "deep bond") and revisit hidden conditions that have no system behind them |
 
 ## Milestone 8 — Special zones
 
