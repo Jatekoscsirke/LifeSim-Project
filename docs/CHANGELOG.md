@@ -41,6 +41,10 @@ Section types used in each release:
 - New action kind `own_deed`. No change to the save or the database, so older lives load as before; the rules fingerprint changes with `rules.yaml`.
 
 ---
+## [Unreleased] — Milestone 2: plan change (D74)
+
+### Changed
+- Docs only: AI-written sub-options for the Actions tab are dropped (D74). The year card and year scenes are the yearly choices; next up is custom free-text actions. The Actions tab is recorded as a placeholder; Work, Train and Rest get a full rework later (roadmap row).
 
 ## [Unreleased] — Milestone 2: seed traits at birth (D73)
 
