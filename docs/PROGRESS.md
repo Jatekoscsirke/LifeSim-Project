@@ -91,7 +91,7 @@ Goal: a 15–20 minute life that feels alive.
 | Debug panel: traits section | 🟩 | seeds.test | D73: set seeds and growth points | Added with the seed traits; the debug panel (D63) has none because no traits exist yet |
 | Age up and yearly AI call (summary + sub-options, structured JSON) | ✅ | life.test | Yearly story done. No AI-written sub-options (D74): the year card and scenes are the yearly choices |
 | Fixed categories with generated sub-options and option tags | ✅ | m2.test | Engine categories: rest, train, work, travel, with age gates and tags. Generated sub-options dropped (D74): the year card (D31) fills that role |
-| Ways to do an activity (steady or hard work, a paid teacher), so the Actions tab has real choices | 💡 | | Idea from D74, for the economy step (Milestone 4) |
+| Rework the Actions tab: Work, Train and Rest | ⛔ | | Dave, 2026-12-17: the Actions tab is a placeholder; Work, Train and Rest need a full rework, designed with Dave. Not planned yet. Idea from D74 to bring to it: ways to do an activity (steady or hard work, a paid teacher) |
 | Follow-up chains (1–3 steps) | 🟩 | scenes.test | Leads: 1–3 step follow-ups found in scenes, shown on the next card (D48, D59) |
 | Custom free-text actions (intent parsing, same rules as buttons) | ⬜ | | |
 | Action pipeline: intent, validate, resolve and save, narrate | ⬜ | | |
