@@ -19,6 +19,11 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: plan change (years pass naturally)
+
+### Changed
+- Docs only: roadmap row for letting years pass naturally. The Age Up button goes; the year rolls over once all 12 months are spent, with a small "Let the year pass" button and a warning before an action that ends the year. Not built yet.
+
 ## [Unreleased] — Milestone 2: plan change (D74)
 
 ### Changed
