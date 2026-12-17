@@ -39,7 +39,13 @@ const id = () => `00000000-0000-4000-b000-${(++n).toString(16).padStart(12, '0')
 
 /** Plays a life like the balance run does: the card's top pick, steady scene replies, work and rest. */
 function play(seed: string, realmId: string, years: number): void {
-  let s = game.createLife({ name: `Sample ${seed}`, characterName: 'Sample', realmId, seed });
+  let s = game.createLife({
+    name: `Sample ${seed}`,
+    characterName: 'Sample',
+    realmId,
+    seed,
+    seeds: { mode: 'roll' },
+  });
   const saveId = s.meta.saveId;
   const choose = Rng.stream(seed, 'sample', 'choices');
   for (let y = 0; y < years && s.character.alive; y++) {

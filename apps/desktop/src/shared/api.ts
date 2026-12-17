@@ -78,6 +78,21 @@ export interface CreationInfo {
   settlementsPlaceholder: boolean;
   bloodlines: { id: string; name: string; tier: string; benefit: string }[];
   backgrounds: { id: string; name: string; tier: string; benefit: string }[];
+  /** Seed traits (D73): how many to pick, and Dave's list. */
+  seeds: {
+    pick: number;
+    list: { id: string; name: string; about: string; upside: string; downside: string }[];
+  };
+}
+
+/** Seed traits at birth (D73): chosen (with the omen if described) or rolled. */
+export type SeedChoice = { mode: 'pick'; ids: string[]; omen?: string | null } | { mode: 'roll' };
+
+/** "Describe it": the seeds the AI picked and the omen it spoke. */
+export interface SeedOmenView {
+  seeds: string[];
+  omen: string;
+  source: 'ai' | 'plain';
 }
 
 export type StatChoice = { mode: 'points'; values: Record<string, number> } | { mode: 'roll' };
@@ -108,7 +123,10 @@ export interface HollowApi {
     characterName: string;
     realmId: string;
     stats: StatChoice;
+    seeds: SeedChoice;
   }): Promise<GameState>;
+  /** "Describe it" (D73): seeds and an omen for the life the player describes. */
+  describeSeeds(wish: string): Promise<SeedOmenView>;
   load(saveId: string): Promise<GameState>;
   deleteSave(saveId: string): Promise<void>;
   perform(
@@ -144,6 +162,7 @@ export const CHANNELS = [
   'creationInfo',
   'listSaves',
   'createLife',
+  'describeSeeds',
   'load',
   'deleteSave',
   'perform',

@@ -14,3 +14,4 @@ export * from './importance';
 export * from './ageing';
 export * from './epitaph';
 export * from './version';
+export * from './seeds';

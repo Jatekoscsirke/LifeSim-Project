@@ -18,6 +18,7 @@ import type {
   Ruleset,
   YearContent,
 } from '@hollow/shared';
+import { seedPovertyStrain } from './seeds';
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -118,7 +119,8 @@ export function yearWear(
 ): { permanent: number; hardship: number } {
   const c = state.character;
   let hardship = 0;
-  if (a.povertyRanks.includes(c.socialRank)) hardship += a.poverty;
+  if (a.povertyRanks.includes(c.socialRank))
+    hardship += a.poverty * seedPovertyStrain(state, content);
   if (lived.worked) hardship += a.labour;
   if (lived.pickedId) hardship += a.optionStrain[lived.pickedId] ?? 0;
   let permanent = 0;

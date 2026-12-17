@@ -1,6 +1,6 @@
-/** Character creation: name, starting realm and attributes (points or roll, D19, D24). */
+/** Character creation: name, starting realm, attributes (points or roll, D19, D24) and seed traits (D73). */
 import { useState } from 'react';
-import type { CreationInfo, StatChoice } from '../../../shared/api';
+import type { CreationInfo, SeedChoice, SeedOmenView, StatChoice } from '../../../shared/api';
 import { Icon } from '../icons';
 import { api, Ribbon, SectionTitle } from '../ui';
 
@@ -30,8 +30,36 @@ export function NewLife(props: {
     return v;
   });
   const [busy, setBusy] = useState(false);
+  // Seed traits (D73): pick them, roll them, or describe the life and let fate choose.
+  const want = info.seeds.pick;
+  const [seedMode, setSeedMode] = useState<'pick' | 'roll' | 'describe'>('pick');
+  const [picked, setPicked] = useState<string[]>([]);
+  const [wish, setWish] = useState('');
+  const [fate, setFate] = useState<SeedOmenView | null>(null);
+  const [reading, setReading] = useState(false);
+  const seedName = (id: string) => info.seeds.list.find((s) => s.id === id)?.name ?? id;
+  const seedsReady =
+    seedMode === 'roll' ||
+    (seedMode === 'pick' && picked.length === want) ||
+    (seedMode === 'describe' && fate !== null);
   const left = points - Object.values(values).reduce((a, b) => a + b, 0);
-  const ready = name.trim().length > 0 && realmId && (mode === 'roll' || left === 0);
+  const ready = name.trim().length > 0 && realmId && (mode === 'roll' || left === 0) && seedsReady;
+
+  const toggleSeed = (id: string) =>
+    setPicked((p) =>
+      p.includes(id) ? p.filter((x) => x !== id) : p.length >= want ? p : [...p, id],
+    );
+
+  const readFate = async () => {
+    setReading(true);
+    try {
+      setFate(await api.describeSeeds(wish.trim()));
+    } catch (err) {
+      props.onError((err as Error).message);
+    } finally {
+      setReading(false);
+    }
+  };
 
   const step = (key: string, d: number) =>
     setValues((v) => {
@@ -44,7 +72,13 @@ export function NewLife(props: {
     setBusy(true);
     try {
       const stats: StatChoice = mode === 'roll' ? { mode: 'roll' } : { mode: 'points', values };
-      const s = await api.createLife({ characterName: name.trim(), realmId, stats });
+      const seeds: SeedChoice =
+        seedMode === 'roll'
+          ? { mode: 'roll' }
+          : seedMode === 'describe' && fate
+            ? { mode: 'pick', ids: fate.seeds, omen: fate.omen }
+            : { mode: 'pick', ids: picked };
+      const s = await api.createLife({ characterName: name.trim(), realmId, stats, seeds });
       await props.onCreated(s.meta.saveId);
     } catch (err) {
       props.onError((err as Error).message);
@@ -125,6 +159,94 @@ export function NewLife(props: {
         <p className="quiet small">
           The same {points} points are spread at random when you are born.
         </p>
+      )}
+      <div className="row spread">
+        <SectionTitle>Nature</SectionTitle>
+        <div className="row">
+          {(['pick', 'roll', 'describe'] as const).map((m) => (
+            <button
+              key={m}
+              className={seedMode === m ? 'active' : ''}
+              onClick={() => setSeedMode(m)}
+            >
+              {m === 'pick' ? 'Choose' : m === 'roll' ? 'Roll at birth' : 'Describe it'}
+            </button>
+          ))}
+        </div>
+      </div>
+      {seedMode === 'pick' && (
+        <>
+          <p className="quiet small">
+            Choose {want} seeds: small traits you are born with that can grow as you live.{' '}
+            <b className={picked.length === want ? 'ok' : 'bad'} data-testid="seeds-left">
+              {want - picked.length} left
+            </b>
+          </p>
+          <div className="cards seeds">
+            {info.seeds.list.map((s) => (
+              <button
+                key={s.id}
+                className={`card ${picked.includes(s.id) ? 'active' : ''}`}
+                onClick={() => toggleSeed(s.id)}
+                data-testid={`seed-${s.id}`}
+              >
+                <b>{s.name}</b>
+                <small>{s.about}</small>
+                <small className="ok">{s.upside}</small>
+                <small className="quiet">{s.downside}</small>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {seedMode === 'roll' && (
+        <p className="quiet small">You are born with {want} seeds chosen at random.</p>
+      )}
+      {seedMode === 'describe' && (
+        <>
+          <p className="quiet small">
+            What do you want from this life, and how do you want to play it? Fate chooses your
+            seeds.
+          </p>
+          <textarea
+            aria-label="Describe your life"
+            value={wish}
+            maxLength={600}
+            rows={3}
+            onChange={(e) => setWish(e.target.value)}
+            placeholder="I want to roam the world and bow to no one..."
+          />
+          <div className="row">
+            <button
+              disabled={!wish.trim() || reading}
+              onClick={() => void readFate()}
+              data-testid="read-fate"
+            >
+              {fate ? 'Ask again' : 'Read my fate'}
+            </button>
+            {fate && (
+              <button
+                onClick={() => {
+                  setPicked(fate.seeds);
+                  setFate(null);
+                  setSeedMode('pick');
+                }}
+              >
+                Change
+              </button>
+            )}
+          </div>
+          {fate && (
+            <div className="omen" data-testid="omen">
+              <p>
+                <i>{fate.omen}</i>
+              </p>
+              <p className="small">
+                Your nature: <b>{fate.seeds.map(seedName).join(' and ')}</b>
+              </p>
+            </div>
+          )}
+        </>
       )}
       <p className="quiet small">Your bloodline and background are decided at birth.</p>
 

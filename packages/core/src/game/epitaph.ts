@@ -5,7 +5,7 @@
  * Without the AI the fallback template from lore/epitaph.yaml is used.
  */
 import { z } from 'zod';
-import { bodyOf, pathWeights, pickEpithet, topPath } from '@hollow/engine';
+import { bodyOf, pathWeights, pickEpithet, seedsOf, topPath } from '@hollow/engine';
 import type { DeathView, EventLogEntry, GameState } from '@hollow/shared';
 import type { MockProvider } from '../ai/mock';
 import type { LoreBible } from '../lore/importer';
@@ -75,6 +75,14 @@ export function buildDeathFacts(
   ];
   if (steer && steer[1] > 0 && steer[0] !== top?.id)
     neverKnew.push(`Fate was leaning them toward the ${pathName(steer[0])} path.`);
+  // Seed traits (D73): which part of their nature had grown the most.
+  const grown = seedsOf(state, lore.yearContent)
+    .map((s) => ({ s, points: c.seedGrowth[s.id]?.points ?? 0 }))
+    .sort((a, b) => b.points - a.points)[0];
+  if (grown && grown.points > 0)
+    neverKnew.push(
+      `Their ${grown.s.name.toLowerCase()} nature had been stirring (${grown.points} times it truly mattered).`,
+    );
   return {
     name: c.name,
     epithet: pickEpithet(state, lore.epitaph),
@@ -93,6 +101,13 @@ export function buildDeathFacts(
       { label: 'Paths', value: paths.join(', ') || 'none' },
       { label: 'Standing', value: [rank, ...members].join(', ') },
       { label: 'Gold', value: String(c.money) },
+      {
+        label: 'Nature',
+        value:
+          seedsOf(state, lore.yearContent)
+            .map((s) => s.name)
+            .join(', ') || 'none',
+      },
       { label: 'Lasting wounds', value: String(c.wounds) },
       { label: 'Arena wins', value: String(c.arenaWins) },
     ],

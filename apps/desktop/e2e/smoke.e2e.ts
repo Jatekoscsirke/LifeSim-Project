@@ -78,7 +78,24 @@ try {
   );
   await win.click('button[aria-label="Lower Charisma"]');
   await win.click('button[aria-label="Raise Strength"]');
+  // Seed traits (D73): choose 2; a third is ignored.
+  await win.click('[data-testid=seed-curious]');
+  await win.click('[data-testid=seed-stubborn]');
+  await win.click('[data-testid=seed-hungry]');
+  check(
+    (await win.textContent('[data-testid=seeds-left]')) === '0 left',
+    'exactly 2 seeds are chosen',
+  );
   if (shots) await win.screenshot({ path: join(shots, 'm2-new-life.png') });
+  await win.click('button:has-text("Describe it")');
+  await win.fill('textarea[aria-label="Describe your life"]', 'I want to roam the world.');
+  await win.click('[data-testid=read-fate]');
+  await win.waitForSelector('[data-testid=omen]');
+  check(
+    ((await win.textContent('[data-testid=omen]')) ?? '').includes('Restless'),
+    'describing the life picks seeds and speaks an omen',
+  );
+  if (shots) await win.screenshot({ path: join(shots, 'm2-new-life-omen.png') });
   await win.click('button:has-text("Be born")');
   await win.waitForSelector('text=Ilse is born in');
   await win.waitForSelector('text=[Mock narration]');
@@ -97,6 +114,10 @@ try {
   check(
     /\(.+\)/.test((await win.textContent('[data-testid=bloodline]')) ?? ''),
     'the character is born with a bloodline',
+  );
+  check(
+    ((await win.textContent('[data-testid=seeds]')) ?? '').includes('Restless'),
+    'the character panel shows the seeds from the omen',
   );
 
   await win.click('[data-testid="option-rest"]');

@@ -21,6 +21,7 @@ import { applyEffects, passiveModifier } from './effects';
 import { beatEvents, finishScene, fitIntent, resolveBeat, startScene } from './scenes';
 import { fadeLeads, findOption, leadForCard } from './rewards';
 import { buildYearCard, fadePaths, ineligibleReason } from './yearcard';
+import { growSeeds, seedMonths, seedRest, seedWorkPay } from './seeds';
 
 export interface Resolution {
   state: GameState;
@@ -198,6 +199,7 @@ function beginPick(
         certain: false,
         aims: [],
         pursuesHint: false,
+        situations: [],
       },
       rng,
     );
@@ -295,6 +297,15 @@ export function resolveAction(
         pickedId: next.character.yearCard?.pickedId ?? null,
       };
       summary = closed + startNewYear(next, opts.content, rules, action.id, changes);
+      // Years in a row with work, for seeds that tire of routine (D73).
+      const workBefore = next.character.workYears;
+      next.character.workYears = lived.worked ? workBefore + 1 : 0;
+      if (workBefore !== next.character.workYears)
+        changes.push({
+          path: 'character.workYears',
+          before: workBefore,
+          after: next.character.workYears,
+        });
       const ageRng = Rng.stream(state.meta.seed, 'ageing', action.id);
       // An old-age death waits for the last moment (D70).
       if (ageOneYear(next, lived, rules, opts.content, ageRng, changes))
@@ -349,6 +360,18 @@ export function resolveAction(
       });
       n.scene!.results.push(r);
       beatStep = r.step;
+      // Seed traits (D73): growth on a risky rolled beat, and months a downside costs.
+      const beat = scene.plan[scene.results.length]!;
+      growSeeds(next, content, beat, r.roll !== null, r.mods, intent.situations ?? [], changes);
+      const lost = Math.min(next.meta.monthsLeft, seedMonths(r.mods, content));
+      if (lost > 0) {
+        changes.push({
+          path: 'meta.monthsLeft',
+          before: next.meta.monthsLeft,
+          after: next.meta.monthsLeft - lost,
+        });
+        next.meta.monthsLeft -= lost;
+      }
       // What the reply aimed at becomes real as the beat happens (D46).
       const found = r.possible
         ? beatEvents(next, content, intent.aims, intent.pursuesHint, r.step, rng, changes)
@@ -387,8 +410,11 @@ export function resolveAction(
       const repeats = countActivity('rest');
       const roll = rng.roll(rules.activities.restRoll);
       rolls.push({ label: 'recovery', expression: roll.expression, total: roll.total });
-      const heal = Math.round(
-        passiveModifier(next, 'healing_rate', roll.total) * diminishingFactor(repeats, rules),
+      const heal = Math.max(
+        0,
+        Math.round(
+          passiveModifier(next, 'healing_rate', roll.total) * diminishingFactor(repeats, rules),
+        ) + seedRest(next, opts.content),
       );
       apply([{ type: 'health_change', amount: heal }]);
       spendTime(cost);
@@ -432,9 +458,12 @@ export function resolveAction(
       rolls.push({ label: 'work', expression: roll.expression, total: roll.total });
       const stats = Object.values(next.character.stats);
       const average = stats.length ? stats.reduce((a, b) => a + b, 0) / stats.length : 0;
-      const pay = Math.round(
-        (roll.total + Math.floor(average / rules.activities.workAverageDivisor)) *
-          diminishingFactor(repeats, rules),
+      const pay = Math.max(
+        0,
+        Math.round(
+          (roll.total + Math.floor(average / rules.activities.workAverageDivisor)) *
+            diminishingFactor(repeats, rules),
+        ) + seedWorkPay(next, opts.content),
       );
       if (pay > 0) apply([{ type: 'money_change', amount: pay }]);
       spendTime(cost);

@@ -35,7 +35,12 @@ export function plainYearSummary(
   return lastYear.length ? `${head} Last year: ${lastYear.join(' ')}` : head;
 }
 
-export function buildYearPrompt(state: GameState, plain: string, realms: Realm[]): string {
+export function buildYearPrompt(
+  state: GameState,
+  plain: string,
+  realms: Realm[],
+  nature = '',
+): string {
   const c = state.character;
   const realm = realms.find((r) => r.id === c.realmId);
   const stats = Object.entries(c.stats)
@@ -47,6 +52,8 @@ export function buildYearPrompt(state: GameState, plain: string, realms: Realm[]
     "The player already sees the year, age, health, gold, attributes, place and last year's results on screen. Never restate them; write only what is new: what happens now and how it feels.",
     `Character: ${c.name}, age ${c.age}, health ${c.health}, gold ${c.money}.`,
     `Attributes: ${stats}.`,
+    nature ? `${nature} Let it colour how they feel, never name it.` : '',
+    c.age === 0 && c.omen ? `The omen spoken over their cradle: "${c.omen}"` : '',
     realm ? `Realm: ${realm.name} (${realm.type}), patron god ${realm.god}.` : '',
     `Plain summary (context only, do not repeat it): ${plain}`,
   ]

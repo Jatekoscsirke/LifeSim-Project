@@ -39,6 +39,7 @@ import {
   SCENE_BEAT_SCHEMA_NAME,
   SCENE_INTENT_SCHEMA_NAME,
   SceneNarrationSchema,
+  seedLine,
 } from './scene';
 
 import { once } from './once';
@@ -509,6 +510,7 @@ export class SceneFlow {
             goal: o
               ? `${o.name}${o.description ? ` (${o.description.replace(/\.$/, '')})` : ''}`
               : null,
+            nature: seedLine(state, this.lore),
           },
         ),
         schemaName: SCENE_BEAT_SCHEMA_NAME,

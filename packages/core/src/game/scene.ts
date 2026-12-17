@@ -15,7 +15,7 @@ import {
   type SceneState,
   type SceneTemplate,
 } from '@hollow/shared';
-import { traitCandidates, type RollModifier } from '@hollow/engine';
+import { seedOfKey, seedsOf, traitCandidates, type RollModifier } from '@hollow/engine';
 import type { MockProvider } from '../ai/mock';
 import type { LoreBible } from '../lore/importer';
 
@@ -40,6 +40,22 @@ function guessAims(t: string): StoryAim[] {
   if (/\b(ask|listen|study|read|learn|eavesdrop|question)\b/.test(t)) out.push('learn');
   if (/\b(show off|impress|perform|win them over|make a name)\b/.test(t)) out.push('impress');
   return out.slice(0, 2);
+}
+
+/** Offline reading of what kind of moment a reply is (D73). The AI does this properly online. */
+function guessSituations(t: string): string[] {
+  const out: string[] = [];
+  const rules: [RegExp, string][] = [
+    [/\b(search|hidden|secret|uncover|figure out)\b/, 'hidden_thing'],
+    [/\b(learn|study|practise|practice)\b/, 'learning'],
+    [/\b(lie|lying|liar|threat|ambush|trap|weak spot)\b/, 'threat_or_lie'],
+    [/\b(comfort|console|read (him|her|them))\b/, 'reading_people'],
+    [/\b(trick|invent|unusual|improvise)\b/, 'unusual_solution'],
+    [/\b(explore|first time|new place)\b/, 'new_ground'],
+    [/\b(try again|again)\b/, 'retry_after_cost'],
+  ];
+  for (const [re, id] of rules) if (re.test(t)) out.push(id);
+  return out.slice(0, 4);
 }
 
 export function guessIntent(text: string, allowed: string[], fallback: string): SceneIntent {
@@ -86,6 +102,7 @@ export function guessIntent(text: string, allowed: string[], fallback: string): 
     note: possible ? '' : 'That is not possible here.',
     traits: [],
     aims: guessAims(t),
+    situations: possible ? guessSituations(t) : [],
     // Offline: a question is taken as following up whatever came up.
     pursuesHint:
       possible && /\b(ask|asks|why|who|where|tell me|what happened|look into|follow)\b/.test(t),
@@ -149,6 +166,11 @@ export function modifierLabel(m: RollModifier, state: GameState, lore: LoreBible
       return m.value >= 0 ? 'Momentum from the last moment' : 'Shaken by the last moment';
     case 'item':
       return c.items.find((i) => i.id === id)?.name ?? 'Gear';
+    case 'seed': {
+      const k = seedOfKey(m.key);
+      const name = lore.yearContent.seeds.seeds.find((s) => s.id === k?.id)?.name ?? id ?? '';
+      return k?.down ? `${name} (seed downside)` : `${name} (seed)`;
+    }
     default:
       return traitLabel(m.key, lore);
   }
@@ -182,7 +204,16 @@ function characterSheet(state: GameState, lore: LoreBible): string[] {
     bg ? `Background: ${bg.name}: ${bg.benefit}` : '',
     bl ? `Bloodline: ${bl.name}: ${bl.benefit}` : '',
     `Standing: ${yc.socialRanks.find((x) => x.id === c.socialRank)?.name ?? c.socialRank}${members ? `; member of ${members}` : ''}.`,
+    seedLine(state, lore),
   ].filter(Boolean);
+}
+
+/** The character's seed traits in words (D73), for the AI's fact sheets. Empty without seeds. */
+export function seedLine(state: GameState, lore: LoreBible): string {
+  const seeds = seedsOf(state, lore.yearContent);
+  return seeds.length
+    ? `Nature (seed traits): ${seeds.map((s) => `${s.name}: ${s.about}`).join(' ')}`
+    : '';
 }
 
 export function buildIntentPrompt(
@@ -210,6 +241,7 @@ export function buildIntentPrompt(
     hintText(state, scene, lore)
       ? `pursuesHint: true only when this reply asks about, looks into or follows up this topic that came up in the scene: "${hintText(state, scene, lore)}". Otherwise false. Do not count a question about something else.`
       : 'pursuesHint: false.',
+    `situations: what kind of moment this is, from this list only, at most four (usually none or one). Judge the moment and what the character is doing in it, not the words they chose: ${lore.yearContent.seeds.situations.map((s) => `${s.id} = ${s.means}`).join('; ')}.`,
     'note: one short line explaining the judgement, in plain words for the player.',
     ...characterSheet(state, lore),
     `Scene: ${optionName}. Beat ${scene.results.length + 1} of ${scene.plan.length}: ${beat.label}${beat.foe ? `, against ${beat.foe}` : ''}.`,
@@ -235,6 +267,8 @@ export function buildBeatPrompt(
     goal?: string | null;
     /** Rewards still possible here (D56): one suggestion goes after one of them (D58). */
     rewards?: { knowledge: boolean; lead: boolean; item: boolean } | null;
+    /** The character's seed traits in words (D73). */
+    nature?: string;
   } = {},
 ): string {
   const c = state.character;
@@ -274,6 +308,7 @@ export function buildBeatPrompt(
     "The player already sees the year, age, health, gold, attributes, place and last year's results on screen. Never restate them; write only what is new: what happens now and how it feels.",
     'Do not list the numbers in the outcome facts either (the game shows them under your text); describe them in story terms.',
     `Character: ${c.name}, age ${c.age}, health ${c.health}.`,
+    extra.nature ? `${extra.nature} Let it colour how they act and feel, never name it.` : '',
     `Place: ${place(state, realms)}.`,
     `Scene: ${optionName} (${template.name}).`,
     extra.goal

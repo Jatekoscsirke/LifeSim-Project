@@ -45,6 +45,9 @@ export function applyDebugSet(
         return `There is no membership "${id}".`;
   if (set.locationId && !next.places[set.locationId])
     return `There is no place "${set.locationId}" in this world.`;
+  if (set.seeds && content)
+    for (const id of set.seeds)
+      if (!content.seeds.seeds.some((s) => s.id === id)) return `There is no seed "${id}".`;
   if (set.age !== undefined && set.age - c().age > MAX_QUIET_YEARS)
     return `Skip at most ${MAX_QUIET_YEARS} years at once.`;
 
@@ -158,6 +161,19 @@ export function applyDebugSet(
   if (realm && set.repute !== undefined) {
     record(`character.repute.${realm}`, c().repute[realm] ?? 0, set.repute);
     c().repute[realm] = set.repute;
+  }
+  if (set.seeds) {
+    record('character.seeds', c().seeds.join(', '), set.seeds.join(', '));
+    c().seeds = [...set.seeds];
+    done.push('seeds set');
+  }
+  if (set.seedGrowth) {
+    for (const [id, points] of Object.entries(set.seedGrowth)) {
+      const before = c().seedGrowth[id];
+      record(`character.seedGrowth.${id}.points`, before?.points ?? 0, points);
+      c().seedGrowth[id] = { points, last: before?.last ?? null, streak: 0 };
+    }
+    done.push('seed growth set');
   }
   const effects = [
     ...(set.addFlags ?? []).map((flag) => ({ type: 'set_flag' as const, flag })),

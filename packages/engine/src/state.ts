@@ -18,6 +18,9 @@ export interface NewLifeInput {
   start?: { paths?: Record<string, number>; socialRank?: string; arenaWins?: number };
   /** The generated world; the character starts in `homeId`. */
   world?: { places: Record<string, Place>; homeId: string };
+  /** Seed traits chosen or rolled at birth (D73), and the omen if the life was described. */
+  seeds?: string[];
+  omen?: string | null;
 }
 
 /** A new life at age 0. */
@@ -80,6 +83,10 @@ export function createInitialState(input: NewLifeInput, rules: Ruleset): GameSta
       body: null,
       deathbed: false,
       death: null,
+      seeds: [...(input.seeds ?? [])],
+      seedGrowth: {},
+      omen: input.omen ?? null,
+      workYears: 0,
     },
     npcs: {},
     places: input.world?.places ?? {},

@@ -14,6 +14,8 @@ import {
   listOptions,
   resolveAction,
   resolveStats,
+  checkSeeds,
+  rollSeeds,
   scoreImportance,
   type StatChoice,
   type YearOption,
@@ -50,6 +52,16 @@ import type { SaveStore } from '../db/store';
 import { rulesFingerprint } from '../db/fingerprint';
 import type { LoreBible } from '../lore/importer';
 import {
+  buildSeedPrompt,
+  fitSeedPick,
+  guessSeeds,
+  plainOmen,
+  SEED_PICK_SCHEMA_NAME,
+  SeedPickSchema,
+  type SeedOmen,
+} from './seeds';
+import { seedLine } from './scene';
+import {
   buildYearPrompt,
   plainYearSummary,
   YEAR_STORY_SCHEMA_NAME,
@@ -66,6 +78,8 @@ export interface NewLifeRequest {
   stats?: StatChoice;
   seed?: string;
   startYear?: number;
+  /** Seed traits (D73): chosen ids, or a roll. Defaults to a roll. */
+  seeds?: { mode: 'pick'; ids: string[]; omen?: string | null } | { mode: 'roll' };
 }
 
 export interface GameServiceOptions {
@@ -134,6 +148,12 @@ export class GameService {
       throw new Error(`Unknown realm "${realmId}"`);
     const seed = input.seed ?? randomUUID();
     const stats = resolveStats(input.stats ?? { mode: 'roll' }, seed, rules);
+    const content = this.lore.yearContent;
+    const seedChoice = input.seeds ?? { mode: 'roll' };
+    const seeds = seedChoice.mode === 'roll' ? rollSeeds(seed, content) : seedChoice.ids;
+    const seedProblems = checkSeeds(seeds, content);
+    if (seedProblems.length) throw new Error(seedProblems.join(' '));
+    const omen = seedChoice.mode === 'pick' ? seedChoice.omen?.trim() || null : null;
     const world = generateWorld(seed, this.lore.realms, this.lore.settlements, realmId);
     const blood = birthBloodline(seed, this.lore.bloodlines);
     const backgroundId = birthBackground(seed, this.lore.backgrounds);
@@ -156,6 +176,8 @@ export class GameService {
           socialRank: this.lore.yearContent.file.startingSocialRank,
           ...this.lore.yearContent.file.backgroundStarts[backgroundId],
         },
+        seeds,
+        omen: omen?.slice(0, 400) ?? null,
       },
       rules,
     );
@@ -178,12 +200,35 @@ export class GameService {
           kind: 'system',
           summary: `${state.character.name} is born in ${home.name}, ${realm.name}, with ${inherited}.`,
           importance: 5,
-          data: { realmId, homeId: world.homeId, backgroundId, ...blood },
+          data: { realmId, homeId: world.homeId, backgroundId, ...blood, seeds, omen },
         },
       ],
       this.rules,
     );
     return state;
+  }
+
+  /**
+   * "Describe it" (D73): the AI picks seeds for the life the player described and
+   * speaks an omen. The engine checks the pick; without the AI a keyword pick and
+   * a plain omen are used. Nothing is saved: the player accepts, asks again or changes it.
+   */
+  async describeSeeds(wish: string): Promise<SeedOmen> {
+    const file = this.lore.yearContent.seeds;
+    const r = await this.ai.run(
+      'character_creation',
+      {
+        cachedPrefix: buildFixedPrefix(this.lore),
+        prompt: buildSeedPrompt(file, wish),
+        schemaName: SEED_PICK_SCHEMA_NAME,
+        schema: SeedPickSchema,
+      },
+      { saveId: null, actionId: null, costLimitUsd: this.opts.defaultCostLimitUsd },
+    );
+    const ids = r.ok ? fitSeedPick(r.value, this.lore.yearContent) : null;
+    if (r.ok && ids) return { seeds: ids, omen: r.value.omen, source: 'ai' };
+    const seeds = guessSeeds(wish, file);
+    return { seeds, omen: plainOmen(seeds, file), source: 'plain' };
   }
 
   /** The choices for this year, with the reason any of them is unavailable. */
@@ -226,7 +271,7 @@ export class GameService {
       'year',
       {
         cachedPrefix: buildFixedPrefix(this.lore),
-        prompt: buildYearPrompt(state, plain, this.lore.realms),
+        prompt: buildYearPrompt(state, plain, this.lore.realms, seedLine(state, this.lore)),
         schemaName: YEAR_STORY_SCHEMA_NAME,
         schema: YearStorySchema,
       },
