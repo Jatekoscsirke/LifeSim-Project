@@ -24,6 +24,11 @@ export function Feed(props: { log: EventLogEntry[]; story: YearStoryView | null 
         ) : item.kind === 'reply' ? (
           <div key={item.e.seq} className="msg player" data-testid="scene-reply">
             <span>{String(item.e.data.text ?? '')}</span>
+            {typeof item.e.data.read === 'string' && (
+              <small className="read-as" data-testid="custom-read">
+                Read as: {item.e.data.read}
+              </small>
+            )}
             {typeof item.e.data.outcome === 'string' && (
               <small className={`outcome ${item.e.data.outcome}`}>
                 {item.e.data.outcome}
@@ -68,8 +73,34 @@ function feedItems(log: EventLogEntry[]): FeedItem[] {
   const out: FeedItem[] = [];
   // The scene's closing facts are logged before the closing narration; show them after it.
   let held: FeedItem | null = null;
+  // A typed action's own engine line (D75), shown after its story rather than before the words.
+  let after: { forAction: unknown; item: FeedItem } | null = null;
+  const flush = () => {
+    if (after) out.push(after.item);
+    after = null;
+  };
   for (const e of log) {
-    if (e.kind === 'scene' && e.data.job === 'scene_reply') out.push({ kind: 'reply', e });
+    if (
+      after &&
+      !(e.kind === 'scene' && e.data.job === 'custom_story' && e.data.forAction === after.forAction)
+    )
+      flush();
+    if (e.kind === 'scene' && e.data.job === 'custom') {
+      const last = out.at(-1);
+      if (last && last.kind !== 'reply' && last.e.actionId === e.data.forAction) {
+        out.pop();
+        // Nothing to report beyond the words (no roll, nothing gained): no result line.
+        if (!/no roll needed: it happens as they wrote it\.$/.test(last.e.summary))
+          after = {
+            forAction: e.data.forAction,
+            item: { kind: 'facts', e: last.e, text: last.e.summary },
+          };
+      }
+      out.push({ kind: 'reply', e });
+    } else if (e.kind === 'scene' && e.data.job === 'custom_story') {
+      out.push({ kind: 'entry', e });
+      flush();
+    } else if (e.kind === 'scene' && e.data.job === 'scene_reply') out.push({ kind: 'reply', e });
     else if (e.kind === 'action' && e.data.kind === 'year_pick')
       out.push({ kind: 'facts', e, text: e.summary });
     else if (
@@ -97,6 +128,7 @@ function feedItems(log: EventLogEntry[]): FeedItem[] {
       }
     }
   }
+  flush();
   if (held) out.push(held);
   return out;
 }

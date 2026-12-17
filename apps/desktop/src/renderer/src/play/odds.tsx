@@ -20,15 +20,19 @@ export function OddsCard(props: {
   busy: boolean;
   onRoll: () => void;
   onRethink: () => void;
+  /** The second button's word (Rethink in a scene, Change for a typed action). */
+  rethinkLabel?: string;
+  /** Inside another card that already shows the words and the note (D75). */
+  bare?: boolean;
 }) {
   const v = props.view;
   return (
-    <div className="odds-card" data-testid="odds-card">
+    <div className={`odds-card${props.bare ? ' bare' : ''}`} data-testid="odds-card">
       <div className="odds-head">
         <b>Your odds</b> · {v.attribute}, {v.boldness}
       </div>
-      <p className="odds-text">“{v.text}”</p>
-      {v.note && <p className="odds-note quiet small">{v.note}</p>}
+      {!props.bare && <p className="odds-text">“{v.text}”</p>}
+      {!props.bare && v.note && <p className="odds-note quiet small">{v.note}</p>}
       <ul className="odds-mods" data-testid="odds-mods">
         {v.mods.map((m) => (
           <li key={m.label} className={m.value < 0 ? 'minus' : m.value > 0 ? 'plus' : ''}>
@@ -58,7 +62,7 @@ export function OddsCard(props: {
           disabled={props.busy}
           onClick={props.onRethink}
         >
-          Rethink
+          {props.rethinkLabel ?? 'Rethink'}
         </button>
       </div>
     </div>

@@ -7,6 +7,7 @@ import { Icon } from '../icons';
 import { Ribbon } from '../ui';
 import type { Tab } from './BottomBar';
 import { ChoiceCard } from './ChoiceCard';
+import { CustomCard } from './CustomCard';
 import { Feed } from './Feed';
 import { OddsCard, oddsLine } from './odds';
 import type { PlayData } from './usePlay';
@@ -45,6 +46,10 @@ export function Chronicle(props: {
     leaveScene,
     reply,
     setReply,
+    custom,
+    sayCustom,
+    doCustom,
+    changeCustom,
   } = props.g;
   const { trainKey, setTrainKey, travelKey, setTravelKey } = props.keys;
   const c = state.character;
@@ -53,6 +58,8 @@ export function Chronicle(props: {
     list.find((o) => o.key === key) ?? list.find((o) => !o.blocked) ?? list[0];
   const train = pick(groups.train, trainKey);
   const travel = pick(groups.travel, travelKey);
+  // The box works all year (D75): in a scene it answers the scene, otherwise it is an action.
+  const canWrite = c.alive && !state.meta.endedAt && (Boolean(scene?.open) || !c.deathbed);
   return (
     <>
       <div className="ribbon-row">
@@ -189,16 +196,25 @@ export function Chronicle(props: {
           </div>
         </div>
       )}
+      {custom && !scene?.open && (
+        <CustomCard
+          view={custom.view}
+          busy={busy}
+          onDo={() => void doCustom(custom.id, custom.view.text)}
+          onChange={changeCustom}
+        />
+      )}
       <form
         className={`write ${scene?.open ? 'live' : ''}`}
         onSubmit={(e) => {
           e.preventDefault();
-          void say(reply);
+          // In a scene the words answer it; otherwise they are an action of their own (D75).
+          void (scene?.open ? say(reply) : sayCustom(reply));
         }}
       >
         <Icon name="pen" />
         <input
-          disabled={!scene?.open || busy || Boolean(odds)}
+          disabled={!canWrite || busy || Boolean(odds) || Boolean(custom)}
           aria-label="Write your own action"
           data-testid="scene-input"
           maxLength={600}
@@ -209,7 +225,9 @@ export function Chronicle(props: {
               ? 'This life has ended.'
               : scene?.open
                 ? 'What do you do? Say it in your own words…'
-                : "Choose this year's path to start its scene"
+                : c.deathbed
+                  ? 'Your last moment has come.'
+                  : 'Do something of your own this year, in your own words…'
           }
         />
         <button
@@ -217,7 +235,7 @@ export function Chronicle(props: {
           className="icon-button"
           aria-label="Send"
           data-testid="scene-send"
-          disabled={!scene?.open || busy || Boolean(odds) || !reply.trim()}
+          disabled={!canWrite || busy || Boolean(odds) || Boolean(custom) || !reply.trim()}
         >
           <Icon name="send" />
         </button>

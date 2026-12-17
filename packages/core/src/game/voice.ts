@@ -1,0 +1,4 @@
+/** Narration rules shared by every prompt that tells the player's story. */
+
+/** The narrator never speaks or acts for the player's character, nor retells them (Dave, D75 playtest). */
+export const PLAYER_VOICE_RULE = `Never speak or act for the player's character. Play out only what the player wrote, nothing more: no lines of dialogue, questions, thoughts, feelings about choices, decisions or further actions they did not write. Never retell or paraphrase what the player just wrote either (not "I told her she could come over", not "I asked her name"): their words are already shown above your text. Start straight with what comes of it: how the world and other people react, what they say and do, or, for something that takes time, how it went. Then stop, and leave the character's next words and actions to the player.`;

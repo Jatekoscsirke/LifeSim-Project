@@ -341,6 +341,66 @@ try {
   );
   check(true, 'at age 8 the character can travel within the realm');
   await win.click('.tab-panel-head button[aria-label="Close"]');
+  // Custom free-text actions (D75): outside a scene the box still works.
+  check(await win.isEnabled('[data-testid=scene-input]'), 'the box works outside a scene');
+  await win.fill('[data-testid=scene-input]', 'I rest at home');
+  await win.click('[data-testid=scene-send]');
+  await win.waitForSelector('[data-testid=custom-card]');
+  check(
+    (await win.textContent('[data-testid=custom-label]')) === 'Rest',
+    'typed words that match a button are read as that action',
+  );
+  await win.click('[data-testid=custom-do]');
+  await win.waitForSelector('[data-testid=custom-card]', { state: 'detached' });
+  await win.waitForSelector('[data-testid=custom-read] >> text=Read as: Rest');
+  check(true, 'the typed action is done and shown in the story with what it was read as');
+  await win.fill('[data-testid=scene-input]', 'I spend the season gathering herbs to sell');
+  await win.click('[data-testid=scene-send]');
+  await win.waitForSelector('[data-testid=custom-card][data-kind=deed]');
+  check(
+    (await win.isVisible('[data-testid=custom-card] [data-testid=odds-chances]')) &&
+      (await win.isVisible('[data-testid=custom-caps]')),
+    'an own deed shows its odds and the most it can give or take',
+  );
+  if (shots) await win.screenshot({ path: join(shots, 'm2-own-deed.png') });
+  await win.click('[data-testid=odds-rethink]');
+  await win.waitForSelector('[data-testid=custom-card]', { state: 'detached' });
+  check(
+    (await win.inputValue('[data-testid=scene-input]')).includes('gathering herbs'),
+    'Change puts the words back in the box without doing anything',
+  );
+  await win.click('[data-testid=scene-send]');
+  await win.waitForSelector('[data-testid=custom-card][data-kind=deed]');
+  await win.click('[data-testid=odds-roll]');
+  await win.waitForSelector('[data-testid=custom-read] >> text=Own deed, a season');
+  check(true, 'an own deed is rolled and told in the story');
+  await win.fill('[data-testid=scene-input]', 'I take out my phone and film it');
+  await win.click('[data-testid=scene-send]');
+  await win.waitForSelector('[data-testid=custom-card][data-kind=refused]');
+  check(
+    !(await win.isVisible('[data-testid=custom-do]')),
+    'the impossible is refused and cannot be done',
+  );
+  await win.click('[data-testid=custom-change]');
+  await win.fill('[data-testid=scene-input]', '');
+  // Roll only for what needs it (Dave): an ordinary act just happens, with no card.
+  await win.fill('[data-testid=scene-input]', 'I walk up to a girl in the village and talk to her');
+  await win.click('[data-testid=scene-send]');
+  await win.waitForSelector('[data-testid=custom-read] >> nth=2');
+  check(
+    !(await win.isVisible('[data-testid=custom-card]')) &&
+      /no roll needed/.test((await win.textContent('[data-testid=scene-reply] >> nth=-1')) ?? ''),
+    'an ordinary act just happens, with no roll and no card',
+  );
+  // A talk stays one moment (Dave): an answer costs no months and needs no card.
+  const monthsBefore = await win.textContent('[data-testid=months]');
+  await win.fill('[data-testid=scene-input]', 'no im all alone now you can come over');
+  await win.click('[data-testid=scene-send]');
+  await win.waitForSelector('[data-testid=custom-read] >> text=In the same moment');
+  check(
+    (await win.textContent('[data-testid=months]')) === monthsBefore,
+    'an answer in the same moment costs no months',
+  );
   if (shots) await win.screenshot({ path: join(shots, 'm2-play.png') });
 
   // A teenager in a village sees a full card: 5 matches and a wildcard.

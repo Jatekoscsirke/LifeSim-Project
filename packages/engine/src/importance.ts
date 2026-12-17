@@ -49,7 +49,8 @@ export function scoreImportance(outcome: ActionOutcome, rules: Ruleset): Importa
   if (outcome.beatStep !== undefined) {
     const step = OUTCOME_STEPS[outcome.beatStep];
     const s = step ? cfg.sceneOutcomes[step] : undefined;
-    if (s !== undefined) hits.push({ score: s, why: `Scene ${step}` });
+    if (s !== undefined)
+      hits.push({ score: s, why: `${outcome.kind === 'own_deed' ? 'Deed' : 'Scene'} ${step}` });
   }
   const base = cfg.base[outcome.kind] ?? cfg.default;
   hits.sort((a, b) => b.score - a.score);

@@ -38,6 +38,7 @@ importance:
   base:
     year_pick: 2 # choosing what the year is about
     travel: 2
+    own_deed: 2 # a deed of your own, typed in the box (D75)
   sceneOutcomes: # how a scene step turned out
     disaster: 4
     triumph: 4
@@ -150,3 +151,19 @@ ageGates:
   work: 10
   travel: 8 # to another village or town in your realm
   travel_realm: 14 # to another realm
+  own_deed: 3 # a deed of your own, typed in the box (D75); placeholder
+
+# Own deeds (D75): something typed in the "write your own" box that no button does.
+# The AI picks a size; the engine sets the months and the most the deed can give or take.
+# One roll by the scene rules: success or triumph gives the full cap, mixed gives half.
+# Gold only when the deed is done for money; health only when it is risky
+# (disaster loses the full share of max health, failure half). Placeholders: Dave's to tune.
+deeds:
+  difficulty: 0 # extra difficulty on top of the scene base and age
+  # Lines that carry on the moment just told (answering someone, the next line of a talk)
+  # cost no months and give no gains. After this many in a row, the next line is a new deed.
+  followUps: 8
+  sizes:
+    brief: { name: brief, months: 1, stats: 1, gold: 5, healthPct: 10 }
+    season: { name: a season, months: 3, stats: 1, gold: 15, healthPct: 20 }
+    half_year: { name: half a year, months: 6, stats: 2, gold: 30, healthPct: 30 }

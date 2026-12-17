@@ -22,6 +22,7 @@ import { beatEvents, finishScene, fitIntent, resolveBeat, startScene } from './s
 import { fadeLeads, findOption, leadForCard } from './rewards';
 import { buildYearCard, fadePaths, ineligibleReason } from './yearcard';
 import { growSeeds, seedMonths, seedRest, seedWorkPay } from './seeds';
+import { deedGains, deedGrowthBeat, deedScene, deedSceneIntent } from './deeds';
 
 export interface Resolution {
   state: GameState;
@@ -57,6 +58,7 @@ const ACTIVITY_WORDS: Record<string, string> = {
   work: 'Working',
   travel: 'Travelling to another settlement',
   travel_realm: 'Travelling to another realm',
+  own_deed: 'A deed of your own',
 };
 
 /**
@@ -238,7 +240,13 @@ export function resolveAction(
 
   const rng = Rng.stream(state.meta.seed, `action:${action.kind}`, action.id);
   const key = ruleKey(state, action);
-  const cost = rules.timeCosts[key] ?? rules.timeCosts[action.kind] ?? 0;
+  // An own deed's months come from its size (D75); every other action's from timeCosts.
+  const cost =
+    action.kind === 'own_deed'
+      ? action.continues
+        ? 0
+        : rules.deeds.sizes[action.size].months
+      : (rules.timeCosts[key] ?? rules.timeCosts[action.kind] ?? 0);
   const free = ['age_up', 'year_pick', 'scene_reply', 'scene_leave', 'last_moment'].includes(
     action.kind,
   );
@@ -404,6 +412,76 @@ export function resolveAction(
       if (end.healthLoss > 0) apply([{ type: 'health_change', amount: -end.healthLoss }]);
       result = 'partial';
       summary = end.summary;
+      break;
+    }
+    case 'own_deed': {
+      const content = opts.content;
+      if (!content) return reject(state, action, 'There is no year content.');
+      if (state.character.scene)
+        return reject(state, action, "Finish this year's scene first, or walk away from it.");
+      next = structuredClone(state);
+      const scene = deedScene(state, rules);
+      const beat = scene.plan[0]!;
+      const intent = deedSceneIntent(action.intent);
+      const r = resolveBeat(state, content, rules, scene, action.text, intent, rng);
+      // A deed that needs no roll just happens (Dave: roll only for what needs it).
+      if (r.roll !== null)
+        rolls.push({
+          label: `Own deed (${r.attribute})`,
+          expression: `1d20+${r.bonus} vs ${r.target}`,
+          total: r.roll + r.bonus,
+        });
+      // Seed traits (D73): a risky deed is real risk, so a fitting seed can grow.
+      growSeeds(
+        next,
+        content,
+        deedGrowthBeat(beat, action.intent),
+        r.roll !== null,
+        r.mods,
+        intent.situations ?? [],
+        changes,
+      );
+      // A follow-up in the same moment gives nothing new; a risky one can still hurt.
+      const full = deedGains(state, content, rules, action.size, action.intent, r.step);
+      const g = action.continues ? { ...full, stats: 0, gold: 0 } : full;
+      const parts: string[] = [];
+      if (g.stats > 0) {
+        apply([{ type: 'stat_change', stat: r.attribute, amount: g.stats }]);
+        parts.push(
+          `${rules.stats.find((s) => s.key === r.attribute)?.name ?? r.attribute} +${g.stats}`,
+        );
+      }
+      if (g.gold > 0) {
+        apply([{ type: 'money_change', amount: g.gold }]);
+        parts.push(`${g.gold} gold`);
+      }
+      if (g.healthLoss > 0) {
+        apply([{ type: 'health_change', amount: -g.healthLoss }]);
+        parts.push(`lost ${g.healthLoss} health`);
+      }
+      spendTime(cost);
+      // Months a seed's downside costs (Curious backing away), as in a scene.
+      const lost = Math.min(next.meta.monthsLeft, seedMonths(r.mods, content));
+      if (lost > 0) {
+        changes.push({
+          path: 'meta.monthsLeft',
+          before: next.meta.monthsLeft,
+          after: next.meta.monthsLeft - lost,
+        });
+        next = structuredClone(next);
+        next.meta.monthsLeft -= lost;
+      }
+      result = r.step >= 3 ? 'success' : r.step === 2 ? 'partial' : 'failure';
+      beatStep = r.step;
+      const word = OUTCOME_STEPS[r.step]!;
+      const what = action.continues
+        ? 'In the same moment'
+        : `Own deed (${rules.deeds.sizes[action.size].name})`;
+      const head =
+        r.roll === null
+          ? `${what}, no roll needed: it happens as they wrote it.`
+          : `${what}: ${word}.`;
+      summary = `${head}${parts.length ? ` ${parts.join(', ')}.` : ''}`;
       break;
     }
     case 'rest': {

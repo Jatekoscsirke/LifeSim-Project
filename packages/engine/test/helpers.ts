@@ -1,4 +1,4 @@
-import { DEFAULT_AGEING, type Ruleset } from '@hollow/shared';
+import { DEFAULT_AGEING, DEFAULT_DEED_RULES, type Ruleset } from '@hollow/shared';
 import { createInitialState } from '../src';
 
 export const RULES: Ruleset = {
@@ -16,6 +16,7 @@ export const RULES: Ruleset = {
   startYear: 1000,
   monthsPerYear: 12,
   ageing: DEFAULT_AGEING,
+  deeds: DEFAULT_DEED_RULES,
   importance: {
     default: 1,
     base: { year_pick: 2 },

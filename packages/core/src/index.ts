@@ -20,3 +20,4 @@ export * from './game/year';
 export * from './game/scene';
 export * from './game/epitaph';
 export * from './game/seeds';
+export * from './game/custom';

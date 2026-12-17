@@ -94,8 +94,8 @@ Goal: a 15–20 minute life that feels alive.
 | Fixed categories with generated sub-options and option tags | ✅ | m2.test | Engine categories: rest, train, work, travel, with age gates and tags. Generated sub-options dropped (D74): the year card (D31) fills that role |
 | Rework the Actions tab: Work, Train and Rest | ⛔ | | Step 2 of the time model below: this is where every action gets its month cost, and where a job that reserves months every year is designed. Dave, 2026-12-17: the Actions tab is a placeholder; Work, Train and Rest need a full rework, designed with Dave. Not planned yet. Idea from D74 to bring to it: ways to do an activity (steady or hard work, a paid teacher) |
 | Follow-up chains (1–3 steps) | 🟩 | scenes.test | Leads: 1–3 step follow-ups found in scenes, shown on the next card (D48, D59) |
-| Custom free-text actions (intent parsing, same rules as buttons) | ⬜ | | |
-| Action pipeline: intent, validate, resolve and save, narrate | ⬜ | | |
+| Custom free-text actions (intent parsing, same rules as buttons) | ✅ | custom.test, e2e | D75: outside a scene the box matches a button (same action, same rules), or makes an own deed (one roll only when it needs one, like D&D; ordinary acts just happen; follow-ups in one moment are free and remembered; caps by size in `rules.yaml`), or refuses; a card shows it before anything is spent. Deed numbers and the age gate (3) are placeholders. Playtested and approved by Dave, 2026-12-17 |
+| Action pipeline: intent, validate, resolve and save, narrate | ✅ | custom.test, scenes.test | D75: typed actions go read, check on a copy, resolve and save with the words in one transaction, narrate (plain line if the AI fails). Scene replies already did (D34, D44). Approved by Dave, 2026-12-17 |
 | Action ids so retries never apply twice | 🟩 | store.test | From M1 |
 | Plain-summary fallback when AI fails | 🟩 | life.test | |
 | Monthly time budget (12 months, diminishing returns) | 🟩 | actions.test, e2e | |
