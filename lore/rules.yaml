@@ -135,6 +135,8 @@ ageing:
 activities:
   repeatFactor: 0.6 # each repeat in the same year gives 0.6 of the last
   restRoll: 1d6+2 # health back from a rest
+  quietRestRoll: 1d6+2 # letting the year pass: unused months become one quiet rest (Dave, 2026-12-17)
+  quietRestPer: 3 # plus 1 health for every this many unused months
   workRoll: 1d6 # pay: this roll plus the average attribute / workAverageDivisor
   workAverageDivisor: 2
   training: # D49: works about 80% of the time

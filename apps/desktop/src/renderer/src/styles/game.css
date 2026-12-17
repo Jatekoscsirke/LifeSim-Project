@@ -383,9 +383,9 @@
 }
 .g-ageup {
   grid-area: ageup;
-  font-size: 30px;
+  font-size: 17px;
   letter-spacing: 0.08em;
-  gap: 16px;
+  gap: 10px;
   border: 1px solid var(--gold);
   background: linear-gradient(180deg, #8f1c26, #4c0d13);
   clip-path: polygon(6% 0, 94% 0, 100% 50%, 94% 100%, 6% 100%, 0 50%);
@@ -423,7 +423,7 @@
     padding-right: 8px;
   }
   .g-ageup {
-    font-size: 24px;
+    font-size: 15px;
   }
 }
 

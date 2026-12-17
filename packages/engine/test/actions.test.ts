@@ -42,16 +42,65 @@ describe('determinism', () => {
 describe('time budget', () => {
   it('spends months and rejects actions that do not fit', () => {
     let s = freshState();
-    for (let k = 0; k < 4; k++) {
-      const r = resolveAction(s, { id: uid(), kind: 'train_stat', stat: 'body' }, RULES, opts);
-      expect(r.outcome.result).not.toBe('rejected');
-      s = r.state;
-    }
-    expect(s.meta.monthsLeft).toBe(0);
-    const r = resolveAction(s, { id: uid(), kind: 'rest' }, RULES, opts);
+    s.meta.monthsLeft = 2;
+    const r = resolveAction(s, { id: uid(), kind: 'train_stat', stat: 'body' }, RULES, opts);
     expect(r.outcome.result).toBe('rejected');
     expect(r.outcome.reason).toMatch(/Not enough time/);
     expect(r.state).toBe(s);
+    s = resolveAction(s, { id: uid(), kind: 'rest' }, RULES, opts).state;
+    expect(s.meta.monthsLeft).toBe(1);
+  });
+
+  it('spending the last month ends the year on its own', () => {
+    let s = freshState();
+    for (let k = 0; k < 3; k++) {
+      const r = resolveAction(s, { id: uid(), kind: 'train_stat', stat: 'body' }, RULES, opts);
+      expect(r.outcome.newYear).toBeUndefined();
+      s = r.state;
+    }
+    expect(s.meta.monthsLeft).toBe(3);
+    const r = resolveAction(s, { id: uid(), kind: 'train_stat', stat: 'body' }, RULES, opts);
+    expect(r.outcome.result).not.toBe('rejected');
+    expect(r.outcome.newYear).toMatch(/A new year begins/);
+    expect(r.outcome.monthsUsed).toBe(3);
+    expect(r.state.character.age).toBe(1);
+    expect(r.state.meta.currentYear).toBe(1001);
+    expect(r.state.meta.monthsLeft).toBe(12);
+    expect(r.state.activityCounts).toEqual({});
+  });
+
+  it('letting the year pass turns unused months into one quiet rest', () => {
+    const s = freshState();
+    s.character.health = 40;
+    s.meta.monthsLeft = 12;
+    const r = resolveAction(s, { id: uid(), kind: 'age_up' }, RULES, opts);
+    // 1d6+2 plus 1 for every 3 unused months: 7 to 12.
+    const healed = r.outcome.changes.find((c) => c.path === 'character.health');
+    expect(healed).toBeDefined();
+    const gain = Number(healed!.after) - Number(healed!.before);
+    expect(gain).toBeGreaterThanOrEqual(7);
+    expect(gain).toBeLessThanOrEqual(12);
+    expect(r.outcome.plainSummary).toMatch(/passes quietly/);
+    expect(r.outcome.rolls.some((x) => x.label === 'quiet rest')).toBe(true);
+    // With no months left there is nothing to rest.
+    const spent = structuredClone(s);
+    spent.meta.monthsLeft = 0;
+    const r2 = resolveAction(spent, { id: uid(), kind: 'age_up' }, RULES, opts);
+    expect(r2.outcome.rolls.some((x) => x.label === 'quiet rest')).toBe(false);
+    expect(r2.state.character.age).toBe(1);
+  });
+
+  it('debug month changes never end the year', () => {
+    const s = freshState();
+    const r = resolveAction(
+      s,
+      { id: uid(), kind: 'debug_set', set: { monthsLeft: 0 } },
+      RULES,
+      opts,
+    );
+    expect(r.state.meta.monthsLeft).toBe(0);
+    expect(r.state.character.age).toBe(0);
+    expect(r.outcome.newYear).toBeUndefined();
   });
 
   it('age up restores the 12 months and clears repeat counts', () => {

@@ -526,6 +526,20 @@ export class GameService {
           },
         },
         ...(extraEvents?.(outcome) ?? []),
+        // An action that spent the last month also starts the new year (its own entry).
+        ...(outcome.newYear !== undefined
+          ? [
+              {
+                year: state.meta.currentYear,
+                age: state.character.age,
+                actionId: action.id,
+                kind: 'year' as const,
+                summary: `The year is spent. ${outcome.newYear}`,
+                importance: this.lore.rules.importance.default,
+                data: { kind: 'year_end', result: outcome.result },
+              },
+            ]
+          : []),
       ],
       this.rules,
     );

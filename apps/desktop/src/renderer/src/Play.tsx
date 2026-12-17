@@ -1,7 +1,8 @@
 /**
  * The play screen, laid out like Dave's mockup: logo and menu on the left, the
  * top bar, the chronicle with choice cards in the centre, the character panel on
- * the right, and the bottom bar with the Age Up button. The pieces live in play/.
+ * the right, and the bottom bar with the small "Let the year pass" button. The year also
+ * ends on its own when its last month is spent (Dave, 2026-12-17). The pieces live in play/.
  */
 import { useEffect, useState } from 'react';
 import type { AppStatus, CreationInfo } from '../../shared/api';
@@ -38,7 +39,7 @@ export function Play(props: {
   /** The attribute and destination picked in the Actions and Travel panels; kept across views. */
   const [trainKey, setTrainKey] = useState('');
   const [travelKey, setTravelKey] = useState('');
-  const { state, card, busy, act } = g;
+  const { state, card, busy, perform } = g;
   /** The debug panel (F9) and its reveal mode: playtest builds only (D63). */
   const debugOn = Boolean(props.status?.debug);
   const [debugOpen, setDebugOpen] = useState(false);
@@ -62,16 +63,22 @@ export function Play(props: {
   const realmName = (id: string | null | undefined) =>
     info.realms.find((r) => r.id === id)?.name ?? '';
 
-  /** Age Up, with a warning first when this year's choice or scene is unfinished (fix 5). */
-  const ageUp = () => {
+  /**
+   * Let the year pass: the unused months become one quiet rest. Warns first when this
+   * year's choice or scene is unfinished (fix 5).
+   */
+  const passYear = () => {
     if (c.scene)
       setAgeWarn(
-        "Your scene this year isn't finished. If you age up now, it ends as if you walked away.",
+        "Your scene this year isn't finished. If you let the year pass now, it ends as if you walked away.",
       );
     else if (card?.hasCard && !card.pickedId)
-      setAgeWarn("You haven't chosen this year's path. If you age up now, the choice is lost.");
-    else void act({ kind: 'age_up' });
+      setAgeWarn(
+        "You haven't chosen this year's path. If you let the year pass now, the choice is lost.",
+      );
+    else void perform({ kind: 'age_up' });
   };
+  const left = state.meta.monthsLeft;
 
   return (
     <div className="game">
@@ -110,22 +117,40 @@ export function Play(props: {
         className="g-ageup"
         disabled={busy || (!c.alive && !deathHidden)}
         data-testid="age-up"
-        onClick={c.alive ? ageUp : () => setDeathHidden(false)}
+        title={
+          c.alive && left > 0
+            ? `The ${left} unused month${left === 1 ? '' : 's'} pass as a quiet rest.`
+            : undefined
+        }
+        onClick={c.alive ? passYear : () => setDeathHidden(false)}
       >
-        <Icon name="hourglass" size={30} />
-        <span>{c.alive ? 'AGE UP' : deathHidden ? 'EPITAPH' : 'LIFE ENDED'}</span>
+        <Icon name="hourglass" size={22} />
+        <span>{c.alive ? 'LET THE YEAR PASS' : deathHidden ? 'EPITAPH' : 'LIFE ENDED'}</span>
       </button>
 
       {ageWarn && (
         <AgeWarning
           text={ageWarn}
+          confirm="Let it pass"
           onBack={() => {
             setAgeWarn(null);
             if (card?.hasCard && !card.pickedId && !c.scene) g.setCardOpen(true);
           }}
           onConfirm={() => {
             setAgeWarn(null);
-            void act({ kind: 'age_up' });
+            void perform({ kind: 'age_up' });
+          }}
+        />
+      )}
+      {g.yearWarn && (
+        <AgeWarning
+          text={g.yearWarn.text}
+          confirm="End the year"
+          onBack={() => g.setYearWarn(null)}
+          onConfirm={() => {
+            const go = g.yearWarn!.go;
+            g.setYearWarn(null);
+            go();
           }}
         />
       )}
@@ -135,7 +160,7 @@ export function Play(props: {
           deathbed={card.profile.deathbed}
           busy={busy}
           onChoose={(facing, words) =>
-            void act({ kind: 'last_moment', facing, ...(words.trim() ? { words } : {}) })
+            void perform({ kind: 'last_moment', facing, ...(words.trim() ? { words } : {}) })
           }
         />
       )}
@@ -155,7 +180,7 @@ export function Play(props: {
           card={card}
           busy={busy}
           reveal={debugOn && reveal}
-          onPick={(optionId) => void act({ kind: 'year_pick', optionId })}
+          onPick={(optionId) => void perform({ kind: 'year_pick', optionId })}
           onLater={() => g.setCardOpen(false)}
         />
       )}

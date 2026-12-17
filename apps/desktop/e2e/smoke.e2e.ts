@@ -151,7 +151,7 @@ try {
   await win.waitForSelector('[data-testid=months] >> text=11');
   check(true, 'resting uses 1 of the 12 months');
 
-  /** Age Up, confirming the warning when this year's choice or scene is unfinished. */
+  /** Lets the year pass, confirming the warning when this year's choice or scene is unfinished. */
   const ageUp = async () => {
     // A warning comes first when this year's path is unchosen or its scene unfinished.
     const warn =
@@ -222,14 +222,33 @@ try {
     }
   };
   check(!(await win.isVisible('[data-testid=year-card]')), 'no year card for a baby');
-  for (let age = 1; age <= 2; age++) await nextYear(age);
+  check(
+    ((await win.textContent('[data-testid=age-up]')) ?? '').includes('LET THE YEAR PASS'),
+    'the small "Let the year pass" button replaces Age Up',
+  );
+  // Years pass naturally (Dave, 2026-12-17): the last month ends the year, after a warning.
+  for (let left = 10; left >= 1; left--) {
+    await win.click('[data-testid="option-rest"]');
+    await win.waitForSelector(`[data-testid=months] >> text=${left}`);
+  }
+  await win.click('[data-testid="option-rest"]');
+  await win.waitForSelector('[data-testid=age-warning]');
+  check(
+    /ends your year/.test((await win.textContent('[data-testid=age-warning]')) ?? ''),
+    'an action that spends the last month warns that it ends the year',
+  );
+  await win.click('[data-testid=age-warning-confirm]');
+  await win.waitForSelector('[data-testid=age] >> text=1');
+  await win.waitForSelector('[data-testid=months] >> text=12');
+  check(true, 'spending the last month ends the year on its own');
+  await nextYear(2);
   await ageUp();
   await win.waitForSelector('[data-testid=age] >> text=3');
   await win.waitForSelector('[data-testid=year-card]');
   const cardOptions = await win.$$('[data-testid=year-card] .yc-option');
   check(
     cardOptions.length === 6,
-    `the year card opens after Age Up, full at age 3 (${cardOptions.length} options at age 3)`,
+    `the year card opens when the year passes, full at age 3 (${cardOptions.length} options at age 3)`,
   );
   check(
     (await win.$$('[data-testid=year-card] .yc-option.wild')).length <= 1,
@@ -295,7 +314,7 @@ try {
     /scene this year isn't finished/.test(
       (await win.textContent('[data-testid=age-warning]')) ?? '',
     ),
-    'Age Up warns while the scene is unfinished',
+    'Letting the year pass warns while the scene is unfinished',
   );
   await win.click('[data-testid=age-warning-back]');
   await playScene();
@@ -481,7 +500,7 @@ try {
     }
   }
   check(scenes >= 2, `scenes can be played or walked away from, year after year (${scenes})`);
-  // Skipping the choice: Age Up warns, and going back reopens the card.
+  // Skipping the choice: letting the year pass warns, and going back reopens the card.
   await win.click('button.g-ageup');
   await win.waitForSelector('[data-testid=age] >> text=16');
   await win.waitForSelector('[data-testid=year-card]');
@@ -490,7 +509,7 @@ try {
   await win.waitForSelector('[data-testid=age-warning]');
   check(
     /haven't chosen/.test((await win.textContent('[data-testid=age-warning]')) ?? ''),
-    "Age Up warns when this year's path is not chosen",
+    "Letting the year pass warns when this year's path is not chosen",
   );
   await win.click('[data-testid=age-warning-back]');
   await win.waitForSelector('[data-testid=year-card]');
@@ -527,7 +546,7 @@ try {
     'the debug event log filters lines by importance',
   );
   await win.selectOption('[data-testid=dbg-log-min]', '1');
-  // Death (D67): a frail body dies of age at the next Age Up, and the life ends for good.
+  // Death (D67): a frail body dies of age when the next year passes, and the life ends for good.
   await win.waitForSelector('[data-testid=body-condition]');
   check(true, 'the character panel shows the body condition');
   await win.fill('[data-testid=dbg-bodyAge]', '150');
@@ -546,7 +565,7 @@ try {
   await win.click('[data-testid=age-warning-confirm]');
   // The last moment (D70): how to meet death, and last words.
   await win.waitForSelector('[data-testid=last-moment]');
-  check(true, 'Age Up with a dying body opens the last moment');
+  check(true, 'Letting the year pass with a dying body opens the last moment');
   if (shots) await win.screenshot({ path: join(shots, 'last-moment.png') });
   await win.fill('[data-testid=last-words]', 'Tell them I tried.');
   await win.click('[data-testid=facing-defiant]');

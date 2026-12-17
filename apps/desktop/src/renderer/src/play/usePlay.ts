@@ -2,7 +2,7 @@
  * The play screen's data and actions: loads the save, narrates the year, performs
  * actions, and runs the scene reply flow (odds card, roll, rethink, walk away).
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { EventLogEntry, GameState } from '@hollow/shared';
 import type {
   AppStatus,
@@ -32,6 +32,10 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
   const [hintOdds, setHintOdds] = useState<Record<string, SceneOddsView>>({});
   /** A typed action outside a scene, read but not done yet, and the id doing it will use (D75). */
   const [custom, setCustom] = useState<{ id: string; view: CustomPreviewView } | null>(null);
+  /** The year the screen last showed, to notice when a new one begins. */
+  const yearRef = useRef<number | null>(null);
+  /** The warning before an action that spends the year's last months, and what to do on yes. */
+  const [yearWarn, setYearWarn] = useState<{ text: string; go: () => void } | null>(null);
 
   const refresh = useCallback(async () => {
     const [s, l, o, c, yc, sc] = await Promise.all([
@@ -42,6 +46,13 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
       api.yearCard(saveId),
       api.scene(saveId),
     ]);
+    // A new year began (its last month spent, or the year let pass): its card opens on its own.
+    const was = yearRef.current;
+    yearRef.current = s.meta.currentYear;
+    if (was !== null && s.meta.currentYear > was) {
+      setStory(await api.yearStory(saveId));
+      setCardOpen(Boolean(yc?.hasCard && !yc.pickedId && !sc?.open));
+    }
     setCard(yc);
     setScene(sc);
     setState(s);
@@ -73,14 +84,11 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
     }
   };
 
-  const act = (action: Record<string, unknown>) =>
+  const perform = (action: Record<string, unknown>) =>
     busyWhile(async () => {
       const r = await api.perform(saveId, { id: crypto.randomUUID(), ...action });
       if (r.outcome.result === 'rejected') onError(`Not possible: ${r.outcome.reason}`);
-      if (action.kind === 'age_up' && r.outcome.result !== 'rejected') {
-        await narrate();
-        setCardOpen(Boolean(r.state.character.yearCard));
-      } else await refresh();
+      await refresh();
       if (action.kind === 'year_pick' && r.outcome.result !== 'rejected') {
         setCardOpen(false);
         setReply('');
@@ -88,6 +96,29 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
         await refresh();
       }
     });
+
+  /**
+   * Asks first when this many months would end the year ("this ends your year"),
+   * and says so if this year's path is still unchosen. Otherwise goes straight on.
+   */
+  const guardYear = (months: number, go: () => void) => {
+    const left = state?.meta.monthsLeft ?? 0;
+    if (months <= 0 || months < left) return go();
+    const unpicked = Boolean(card?.hasCard && !card.pickedId);
+    const inScene = Boolean(state?.character.scene);
+    const text = inScene
+      ? 'This uses your last months. The year ends when your scene does.'
+      : unpicked
+        ? "This uses your last months and ends your year. You haven't chosen this year's path, so that choice will be lost."
+        : 'This uses your last months and ends your year.';
+    setYearWarn({ text, go });
+  };
+
+  /** An Actions-tab action, with the year-end warning when it spends the last months. */
+  const act = async (action: Record<string, unknown>) => {
+    const o = options.find((x) => JSON.stringify(x.action) === JSON.stringify(action));
+    guardYear(o?.months ?? 0, () => void perform(action));
+  };
 
   /** Rolls a reply: the engine rolls with the reading already made, and the story moves on. */
   const roll = (id: string, words: string) =>
@@ -121,7 +152,7 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
   };
 
   /** Does a typed action outside a scene, as it was read (D75). */
-  const doCustom = (id: string, words: string) =>
+  const runCustom = (id: string, words: string) =>
     busyWhile(async () => {
       const r = await api.customAction(saveId, id, words);
       setCustom(null);
@@ -137,6 +168,10 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
       if (r.note) onError(`The narrator is unavailable (${r.note}); playing on plain text.`);
       await refresh();
     });
+
+  /** A typed action, with the year-end warning when it spends the last months. */
+  const doCustom = (id: string, words: string, months: number) =>
+    guardYear(months, () => void runCustom(id, words));
 
   /**
    * Typed words outside a scene (D75): read into one action and shown on a card
@@ -156,7 +191,7 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
     // Nothing to weigh (Dave: roll only for what needs it): a deed with no roll just happens.
     const noRoll = v.kind === 'deed' && Boolean(v.odds?.certain);
     if ((status?.rollAtOnce || noRoll) && v.kind !== 'refused' && !v.blocked)
-      return doCustom(id, words);
+      return doCustom(id, words, v.months);
     setCustom({ id, view: v });
   };
 
@@ -239,6 +274,9 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
     hintOdds,
     groups,
     act,
+    perform,
+    yearWarn,
+    setYearWarn,
     roll,
     say,
     rethink,

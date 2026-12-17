@@ -145,6 +145,65 @@ export function startNewYear(
   return summary;
 }
 
+/** Actions whose spent months can end the year on their own (when the last month goes). */
+const ROLLOVER_KINDS: readonly string[] = [
+  'rest',
+  'train_stat',
+  'work',
+  'travel',
+  'own_deed',
+  'scene_reply',
+  'scene_leave',
+];
+
+/**
+ * Ends the year and starts the next: an unfinished scene ends as a walk-away, the year's
+ * wear and work streak are counted, the new year begins, and the body ages (D67).
+ * Used by "Let the year pass" and when an action spends the last month. Debug quiet
+ * years use startNewYear alone and skip all of this on purpose (D63).
+ */
+function endYear(
+  start: GameState,
+  rules: Ruleset,
+  opts: ResolveOptions,
+  rngId: string,
+  changes: AppliedChange[],
+): { state: GameState; summary: string } {
+  let next = structuredClone(start);
+  let closed = '';
+  if (opts.content && next.character.scene) {
+    // An unfinished scene ends as if the player walked away.
+    const sceneRng = Rng.stream(start.meta.seed, 'scene_close', rngId);
+    const end = finishScene(next, opts.content, rules, sceneRng, changes, true);
+    if (end.healthLoss > 0) {
+      const r = applyEffects(next, [{ type: 'health_change', amount: -end.healthLoss }], rules);
+      next = r.state;
+      changes.push(...r.changes);
+    }
+    closed = `${end.summary} `;
+    if (!next.character.alive) return { state: next, summary: closed.trim() };
+  }
+  // What the year that is ending held, for its wear (D67): read before the new year resets it.
+  const lived = {
+    worked: (next.activityCounts['work'] ?? 0) > 0,
+    pickedId: next.character.yearCard?.pickedId ?? null,
+  };
+  const summary = closed + startNewYear(next, opts.content, rules, rngId, changes);
+  // Years in a row with work, for seeds that tire of routine (D73).
+  const workBefore = next.character.workYears;
+  next.character.workYears = lived.worked ? workBefore + 1 : 0;
+  if (workBefore !== next.character.workYears)
+    changes.push({
+      path: 'character.workYears',
+      before: workBefore,
+      after: next.character.workYears,
+    });
+  const ageRng = Rng.stream(start.meta.seed, 'ageing', rngId);
+  // An old-age death waits for the last moment (D70).
+  if (ageOneYear(next, lived, rules, opts.content, ageRng, changes)) takeToDeathbed(next, changes);
+  return { state: next, summary };
+}
+
 /**
  * Starts the scene for a picked option and marks the pick on the card. An instant
  * year plays itself. Null when the option has no scene. Shared by the year pick
@@ -289,35 +348,27 @@ export function resolveAction(
 
   switch (action.kind) {
     case 'age_up': {
+      // "Let the year pass": unused months become one quiet rest, then the year ends.
       next = structuredClone(state);
-      let closed = '';
-      if (opts.content && next.character.scene) {
-        // An unfinished scene ends as if the player walked away.
-        const sceneRng = Rng.stream(state.meta.seed, 'scene_close', action.id);
-        const end = finishScene(next, opts.content, rules, sceneRng, changes, true);
-        if (end.healthLoss > 0) apply([{ type: 'health_change', amount: -end.healthLoss }]);
-        closed = `${end.summary} `;
-        if (!next.character.alive) break;
+      const unused = next.meta.monthsLeft;
+      let rested = '';
+      if (unused > 0) {
+        const roll = rng.roll(rules.activities.quietRestRoll);
+        rolls.push({ label: 'quiet rest', expression: roll.expression, total: roll.total });
+        const heal = Math.max(
+          0,
+          Math.round(passiveModifier(next, 'healing_rate', roll.total)) +
+            Math.floor(unused / rules.activities.quietRestPer),
+        );
+        if (heal > 0) apply([{ type: 'health_change', amount: heal }]);
+        rested =
+          heal > 0
+            ? `The rest of the year passes quietly; you recover ${heal} health. `
+            : 'The rest of the year passes quietly. ';
       }
-      // What the year that is ending held, for its wear (D67): read before the new year resets it.
-      const lived = {
-        worked: (next.activityCounts['work'] ?? 0) > 0,
-        pickedId: next.character.yearCard?.pickedId ?? null,
-      };
-      summary = closed + startNewYear(next, opts.content, rules, action.id, changes);
-      // Years in a row with work, for seeds that tire of routine (D73).
-      const workBefore = next.character.workYears;
-      next.character.workYears = lived.worked ? workBefore + 1 : 0;
-      if (workBefore !== next.character.workYears)
-        changes.push({
-          path: 'character.workYears',
-          before: workBefore,
-          after: next.character.workYears,
-        });
-      const ageRng = Rng.stream(state.meta.seed, 'ageing', action.id);
-      // An old-age death waits for the last moment (D70).
-      if (ageOneYear(next, lived, rules, opts.content, ageRng, changes))
-        takeToDeathbed(next, changes);
+      const ended = endYear(next, rules, opts, action.id, changes);
+      next = ended.state;
+      summary = rested + ended.summary;
       break;
     }
     case 'last_moment': {
@@ -623,6 +674,22 @@ export function resolveAction(
     heavyHit(next, lost, rules, changes);
   }
 
+  // The year ends on its own once its last month is spent, but never mid-scene:
+  // a scene that is running finishes first, and the year turns when it closes.
+  let newYear: string | undefined;
+  if (
+    ROLLOVER_KINDS.includes(action.kind) &&
+    next.meta.monthsLeft === 0 &&
+    !next.character.scene &&
+    next.character.alive &&
+    !next.character.deathbed &&
+    !next.meta.endedAt
+  ) {
+    const ended = endYear(next, rules, opts, action.id, changes);
+    next = ended.state;
+    newYear = ended.summary;
+  }
+
   if (action.kind === 'last_moment')
     summary = `${summary} ${rules.ageing.deathLine.replace('{name}', next.character.name)}`.trim();
   // Every death ends the life for good and is recorded with its cause (D65).
@@ -661,6 +728,7 @@ export function resolveAction(
       changes,
       plainSummary: summary,
       ...(beatStep === undefined ? {} : { beatStep }),
+      ...(newYear === undefined ? {} : { newYear }),
     },
   };
 }

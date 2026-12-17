@@ -39,6 +39,8 @@ export const RULES: Ruleset = {
   activities: {
     repeatFactor: 0.6,
     restRoll: '1d6+2',
+    quietRestRoll: '1d6+2',
+    quietRestPer: 3,
     workRoll: '1d6',
     workAverageDivisor: 2,
     training: {
