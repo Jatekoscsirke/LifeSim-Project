@@ -37,6 +37,9 @@ export const DebugSetSchema = z.object({
   removeFlags: z.array(z.string().min(1)).optional(),
   addCondition: ConditionInstanceSchema.optional(),
   removeConditionIds: z.array(IdSchema).optional(),
+  /** Seed traits (D73): the full new list of seed ids, and growth points by seed id. */
+  seeds: z.array(z.string().min(1)).max(4).optional(),
+  seedGrowth: z.record(z.string(), z.number().int().min(0)).optional(),
 });
 export type DebugSet = z.infer<typeof DebugSetSchema>;
 

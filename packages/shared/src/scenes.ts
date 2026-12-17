@@ -268,5 +268,7 @@ export const SceneIntentSchema = z.object({
   aims: z.array(StoryAimSchema).max(2).default([]),
   /** The reply goes after the scene's hint topic (asks, digs, follows it up): only then is it learned. */
   pursuesHint: z.boolean().default(false),
+  /** What kind of moment this is, from the fixed situation list (lore/seeds.yaml, D73). */
+  situations: z.array(z.string().max(40)).max(4).default([]),
 });
 export type SceneIntent = z.infer<typeof SceneIntentSchema>;

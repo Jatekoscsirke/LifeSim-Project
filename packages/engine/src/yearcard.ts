@@ -1,4 +1,5 @@
 import { findOption } from './rewards';
+import { seedSuits } from './seeds';
 /**
  * The year card (D31, D32). Pure and deterministic: the same state, content
  * and seed always build the same card and resolve the same pick.
@@ -196,6 +197,11 @@ export function scoreOptions(
     let score = random + parts.reduce((a, [, v]) => a + v, 0);
     if (lastPick?.optionId === o.id) score += t.freshness;
     score += repeats(o.paths[0]!) * t.pathRepeat;
+    // Seed traits (D73): options on a path that suits a seed show up a bit more often.
+    if (content.seeds && seedSuits(state, content, o.paths[0]!)) {
+      score *= content.seeds.tuning.cardFit;
+      parts.push(['your nature', 0]);
+    }
     parts.sort((a, b) => b[1] - a[1]);
     scored.push({
       option: o,

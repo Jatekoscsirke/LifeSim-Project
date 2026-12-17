@@ -26,6 +26,7 @@ import {
   openAiOptions,
   REAL_PROVIDERS,
   registerMockEpitaph,
+  registerMockSeeds,
   registerMockScene,
   registerMockStory,
   SaveStore,
@@ -73,6 +74,7 @@ function buildGame(store: SaveStore, lore: LoreBible, settings: Settings): GameS
   registerMockStory(mock);
   registerMockScene(mock);
   registerMockEpitaph(mock);
+  registerMockSeeds(mock, () => lore.yearContent.seeds);
   const providers = new Map<string, AiProvider>([['mock', mock]]);
   let config = mockConfig();
   const mode = settings.aiMode;
@@ -162,6 +164,10 @@ function status(rt: Runtime): AppStatus {
 }
 
 const SaveId = z.uuid();
+/** "Answer questions" (D73): the seer's questions and the player's answers so far. */
+const SeedAnswers = z.array(
+  z.object({ question: z.string().min(1).max(300), answer: z.string().trim().min(1).max(400) }),
+);
 
 function registerIpc(rt: Runtime): void {
   const handlers: {
@@ -195,6 +201,16 @@ function registerIpc(rt: Runtime): void {
         tier: rt.lore.backgrounds.tiers.find((t) => t.key === tier)?.name ?? tier,
         benefit,
       })),
+      seeds: {
+        pick: rt.lore.yearContent.seeds.tuning.pick,
+        list: rt.lore.yearContent.seeds.seeds.map(({ id, name, about, upside, downside }) => ({
+          id,
+          name,
+          about,
+          upside,
+          downside,
+        })),
+      },
     }),
     createLife: (input: unknown) => {
       const i = z
@@ -208,10 +224,24 @@ function registerIpc(rt: Runtime): void {
               values: z.record(z.string(), z.number().int()),
             }),
           ]),
+          seeds: z
+            .discriminatedUnion('mode', [
+              z.object({ mode: z.literal('roll') }),
+              z.object({
+                mode: z.literal('pick'),
+                ids: z.array(z.string().min(1).max(40)).max(4),
+                omen: z.string().max(400).nullable().optional(),
+              }),
+            ])
+            .default({ mode: 'roll' }),
         })
         .parse(input);
       return rt.game.createLife({ ...i, name: `Life of ${i.characterName}` });
     },
+    describeSeeds: (wish: unknown) =>
+      rt.game.describeSeeds(z.string().trim().min(1).max(600).parse(wish)),
+    seedQuestion: (answers: unknown) => rt.game.seedQuestion(SeedAnswers.max(9).parse(answers)),
+    answerSeeds: (answers: unknown) => rt.game.answerSeeds(SeedAnswers.min(1).parse(answers)),
     load: (saveId: unknown) => rt.game.load(SaveId.parse(saveId)),
     deleteSave: (saveId: unknown) => rt.store.deleteSave(SaveId.parse(saveId)),
     perform: (saveId: unknown, action: unknown) =>

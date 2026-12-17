@@ -91,3 +91,20 @@
 .stat button {
   padding: 2px 0;
 }
+/* Seed traits at birth (D73). */
+.cards.seeds .card b {
+  font-size: 17px;
+}
+.create textarea {
+  width: 100%;
+  resize: vertical;
+  font-family: var(--body);
+}
+.omen {
+  border-left: 2px solid var(--gold, #b8913a);
+  padding: 4px 12px;
+  margin: 6px 0;
+}
+.omen p {
+  margin: 4px 0;
+}

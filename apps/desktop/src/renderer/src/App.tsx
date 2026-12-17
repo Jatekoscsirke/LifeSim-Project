@@ -109,6 +109,7 @@ export function App() {
                 info={info}
                 onCancel={() => setScreen('title')}
                 onError={setError}
+                debug={status?.debug ?? false}
                 onCreated={async (id) => {
                   await refreshSaves();
                   openSave(id);

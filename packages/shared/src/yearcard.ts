@@ -7,6 +7,7 @@
 import { z } from 'zod';
 import type { SceneFile } from './scenes';
 import type { RewardFile } from './rewards';
+import type { SeedFile } from './seeds';
 
 const Key = z
   .string()
@@ -191,6 +192,8 @@ export interface YearContent {
   scenes: SceneFile;
   /** Scene sizes, finds, discoveries, knowledge and leads (D46). */
   rewards: RewardFile;
+  /** Seed traits (D73), lore/seeds.yaml. */
+  seeds: SeedFile;
 }
 
 // --- Character-side records (stored on the character, D31) -----------------

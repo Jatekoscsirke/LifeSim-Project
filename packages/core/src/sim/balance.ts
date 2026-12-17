@@ -158,6 +158,7 @@ for (let life = 0; life < LIVES; life++) {
               certain: false,
               aims: [],
               pursuesHint: false,
+              situations: [],
               shift: choose.int(-1, 1),
               note: '',
             },

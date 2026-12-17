@@ -10,6 +10,7 @@ import {
 } from '@hollow/shared';
 import { findOption } from '../rewards';
 import { pathRank } from '../yearcard';
+import { seedModifiers } from '../seeds';
 
 /** Bonus from an attribute. Grows slowly, so attributes in the thousands still matter (D23). */
 export function attributeBonus(value: number): number {
@@ -65,7 +66,7 @@ export function traitCandidates(state: GameState, content: YearContent): TraitCa
   return out;
 }
 
-/** One modifier on a roll. Keys: attribute:<id>, path:<id>, judgement, wounds, low_health, or a trait key. */
+/** One modifier on a roll. Keys: attribute:<id>, path:<id>, judgement, wounds, low_health, seed:<id>[:down], or a trait key. */
 export interface RollModifier {
   key: string;
   value: number;
@@ -112,6 +113,8 @@ export function beatModifiers(
     const mo = content.rewards.momentum[last.step] ?? 0;
     if (mo) mods.push({ key: 'momentum', value: mo });
   }
+  // Seed traits (D73): the situations the AI named, valued by the engine.
+  mods.push(...seedModifiers(state, content, scene, intent.situations ?? []));
   const judgement = Math.max(-1, Math.min(1, intent.shift)) * m.judgement;
   if (judgement) mods.push({ key: 'judgement', value: judgement });
   if (m.physicalAttributes.includes(attribute)) {

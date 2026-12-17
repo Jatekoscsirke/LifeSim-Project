@@ -145,6 +145,8 @@ export interface DebugInfoView {
   debugUsed: boolean;
   /** Ageing (D67): body age, strain, condition and this year's risk of dying of age. */
   body: { age: number; strain: number; condition: string; risk: number; rate: number };
+  /** Seed traits (D73): every seed, whether the character has it, and its growth. */
+  seeds: { id: string; name: string; has: boolean; points: number; last: string | null }[];
   /** The event log, newest first: each line's importance (1-10) and why. */
   events: {
     seq: number;

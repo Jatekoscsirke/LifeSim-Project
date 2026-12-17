@@ -28,6 +28,19 @@ export function CharacterPanel(props: {
           <small data-testid="background" title={background?.benefit}>
             {background ? `${background.name} (${background.tier})` : ''}
           </small>
+          {c.seeds.length > 0 && (
+            <small data-testid="seeds">
+              {c.seeds.map((id, i) => {
+                const s = info.seeds.list.find((x) => x.id === id);
+                return (
+                  <span key={id} title={s ? `${s.upside} ${s.downside}` : ''}>
+                    {i > 0 ? ', ' : ''}
+                    {s?.name ?? id}
+                  </span>
+                );
+              })}
+            </small>
+          )}
         </div>
         <div className="portrait" title="Portraits arrive in Milestone 9">
           <Icon name="person" size={54} />

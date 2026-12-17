@@ -44,6 +44,7 @@ export function DebugPanel(props: {
       ...Object.fromEntries(i.stats.map((s) => [`stat:${s.key}`, String(s.value)])),
       ...Object.fromEntries(i.paths.map((p) => [`path:${p.id}`, String(p.rank)])),
       ...Object.fromEntries(i.memberships.map((m) => [`member:${m.id}`, String(m.rank ?? '')])),
+      ...Object.fromEntries(i.seeds.map((s) => [`seed:${s.id}`, String(s.points)])),
     });
   }, [props.saveId]);
 
@@ -195,6 +196,37 @@ export function DebugPanel(props: {
           <h4>Attributes</h4>
           <div className="dbg-grid">{info.stats.map((s) => field(`stat:${s.key}`, s.name))}</div>
           <button onClick={() => void set({ stats: changed('stat:') })}>Apply attributes</button>
+        </section>
+
+        <section>
+          <h4>Seed traits</h4>
+          <div className="dbg-grid" data-testid="dbg-seeds">
+            {info.seeds.map((s) => (
+              <div key={s.id} title={s.last ? `Last counted: ${s.last}` : 'Not grown yet'}>
+                <label className="dbg-field">
+                  <input
+                    type="checkbox"
+                    data-testid={`dbg-seed-${s.id}`}
+                    checked={s.has}
+                    onChange={() =>
+                      void set({
+                        seeds: s.has
+                          ? info.seeds.filter((x) => x.has && x.id !== s.id).map((x) => x.id)
+                          : [...info.seeds.filter((x) => x.has).map((x) => x.id), s.id],
+                      })
+                    }
+                  />
+                  <span>{s.name}</span>
+                </label>
+                {field(`seed:${s.id}`, 'growth', 50)}
+              </div>
+            ))}
+          </div>
+          <button onClick={() => void set({ seedGrowth: changed('seed:') })}>Apply growth</button>
+          <small className="quiet">
+            Tick to give or take a seed (up to 4). Growth: times a seed&apos;s bonus counted on a
+            risky beat. Nothing evolves yet.
+          </small>
         </section>
 
         <section>

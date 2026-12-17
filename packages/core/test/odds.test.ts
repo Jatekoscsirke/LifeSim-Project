@@ -24,6 +24,7 @@ const BASE: SceneIntent = {
   certain: false,
   aims: [],
   pursuesHint: false,
+  situations: [],
 };
 
 /** A 17-year-old in a town, mid-scene, with a background and a bloodline. */

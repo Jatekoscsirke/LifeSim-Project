@@ -20,8 +20,10 @@ import {
   type SettlementTables,
   SceneFileSchema,
   RewardFileSchema,
+  SeedFileSchema,
   type RewardFile,
   type SceneFile,
+  type SeedFile,
   YearCardFileSchema,
   YearOptionFileSchema,
   type YearContent,
@@ -219,6 +221,11 @@ export function importLore(dir: string): LoreBible {
     }
   }
 
+  const seedsParsed = SeedFileSchema.safeParse(readYaml(join(dir, 'seeds.yaml'), problems, dir));
+  if (!seedsParsed.success) problems.push(...zodProblems('seeds.yaml', seedsParsed.error));
+  else
+    problems.push(...checkSeedFile(seedsParsed.data, cardParsed.success ? cardParsed.data : null));
+
   const entries = new Map<string, LoreEntry>();
   for (const path of listMarkdown(dir)) {
     const file = relative(dir, path).replace(/\\/g, '/');
@@ -297,7 +304,8 @@ export function importLore(dir: string): LoreBible {
     !cardParsed.success ||
     !scenesParsed.success ||
     !rewardsParsed.success ||
-    !epitaphParsed.success
+    !epitaphParsed.success ||
+    !seedsParsed.success
   ) {
     throw new LoreImportError(problems);
   }
@@ -313,6 +321,7 @@ export function importLore(dir: string): LoreBible {
       options: yearOptions,
       scenes: scenesParsed.data,
       rewards: rewardsParsed.data,
+      seeds: seedsParsed.data,
     },
     entries,
     epitaph: epitaphParsed.data,
@@ -320,6 +329,29 @@ export function importLore(dir: string): LoreBible {
       ? readFileSync(join(dir, 'narrator.txt'), 'utf8').replace(/\r\n/g, '\n').trim()
       : '',
   };
+}
+
+/** Cross-checks lore/seeds.yaml (D73): situations, paths and legend seeds must exist. */
+function checkSeedFile(f: SeedFile, card: YearContent['file'] | null): string[] {
+  const problems: string[] = [];
+  const situations = new Set(f.situations.map((s) => s.id));
+  const seeds = new Set<string>();
+  const paths = new Set(card?.paths.map((p) => p.id) ?? []);
+  for (const s of f.seeds) {
+    if (seeds.has(s.id)) problems.push(`seeds.yaml: duplicate seed "${s.id}"`);
+    seeds.add(s.id);
+    for (const t of [...s.up, ...s.down])
+      if (!situations.has(t)) problems.push(`seeds.yaml: ${s.id} names unknown situation "${t}"`);
+    if (card)
+      for (const p of s.paths)
+        if (!paths.has(p)) problems.push(`seeds.yaml: ${s.id} names unknown path "${p}"`);
+  }
+  if (f.seeds.length < f.tuning.pick)
+    problems.push(`seeds.yaml: ${f.seeds.length} seeds, but each life picks ${f.tuning.pick}`);
+  for (const l of f.legends)
+    for (const s of l.seeds)
+      if (!seeds.has(s)) problems.push(`seeds.yaml: legend ${l.id} names unknown seed "${s}"`);
+  return problems;
 }
 
 /** Cross-checks the year card: every id an option uses must exist. */

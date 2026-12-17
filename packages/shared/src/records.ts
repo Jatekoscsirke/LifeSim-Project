@@ -9,6 +9,7 @@ import { CarriedItemSchema, OpenLeadSchema } from './rewards';
 import { ConditionInstanceSchema, ConditionSchema, EffectSchema } from './effects';
 import { ActionIdSchema, IdSchema } from './ids';
 import { FACINGS } from './epitaph';
+import { SeedGrowthSchema } from './seeds';
 import { PathProgressSchema, YearCardStateSchema, YearPickSchema } from './yearcard';
 
 /** Bumped whenever a record shape changes; each change ships with a migration. */
@@ -143,6 +144,15 @@ export const CharacterSchema = BeingCoreSchema.extend({
   deathbed: z.boolean().default(false),
   /** Set once, when the life ends. */
   death: DeathRecordSchema.nullable().default(null),
+  // --- Seed traits, step 1 (D73). Defaults keep older saves loading. ---
+  /** The seed ids the character was born with (lore/seeds.yaml). */
+  seeds: z.array(z.string()).default([]),
+  /** Each seed's growth toward awakening, by seed id. */
+  seedGrowth: z.record(z.string(), SeedGrowthSchema).default({}),
+  /** The omen spoken at birth when the life was described (D73), or null. */
+  omen: z.string().max(400).nullable().default(null),
+  /** Years in a row with work, for seeds that tire of routine. */
+  workYears: z.number().int().min(0).default(0),
 });
 export type Character = z.infer<typeof CharacterSchema>;
 

@@ -13,3 +13,4 @@ copy of each one, upgrades it, runs the integrity check and plays one more year
 | -------------------------------- | --------------------------------------------------------------- | -------------------- |
 | `2026-12-before-save-fix.sqlite` | The build before the save fix (death and epitaph step 3, PR 20) | database v2, save v1 |
 | `2026-12-m2-death.sqlite`        | The save fix build (D72)                                        | database v3, save v1 |
+| `2026-12-m2-seeds.sqlite`        | The seed traits build (D73), lives with rolled seeds            | database v3, save v1 |

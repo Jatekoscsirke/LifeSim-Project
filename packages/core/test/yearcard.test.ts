@@ -62,6 +62,7 @@ const STEADY = {
   certain: false,
   aims: [] as never[],
   pursuesHint: false,
+  situations: [],
 };
 let idn = 0;
 function fixedId(): string {

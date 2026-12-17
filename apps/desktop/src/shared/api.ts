@@ -78,6 +78,36 @@ export interface CreationInfo {
   settlementsPlaceholder: boolean;
   bloodlines: { id: string; name: string; tier: string; benefit: string }[];
   backgrounds: { id: string; name: string; tier: string; benefit: string }[];
+  /** Seed traits (D73): how many to pick, and Dave's list. */
+  seeds: {
+    pick: number;
+    list: { id: string; name: string; about: string; upside: string; downside: string }[];
+  };
+}
+
+/** Seed traits at birth (D73): chosen (with the omen if described) or rolled. */
+export type SeedChoice = { mode: 'pick'; ids: string[]; omen?: string | null } | { mode: 'roll' };
+
+/** "Describe it": the seeds the AI picked and the omen it spoke. */
+export interface SeedAnswerView {
+  question: string;
+  answer: string;
+}
+
+export interface SeedQuestionView {
+  question: string;
+  n: number;
+  total: number;
+  source: 'ai' | 'plain';
+}
+
+export interface SeedOmenView {
+  seeds: string[];
+  omen: string;
+  source: 'ai' | 'plain';
+  /** Debug builds only show these: the legend the omen aimed at, and all the seeds reach. */
+  aim: string | null;
+  reachable: string[];
 }
 
 export type StatChoice = { mode: 'points'; values: Record<string, number> } | { mode: 'roll' };
@@ -108,7 +138,14 @@ export interface HollowApi {
     characterName: string;
     realmId: string;
     stats: StatChoice;
+    seeds: SeedChoice;
   }): Promise<GameState>;
+  /** "Describe it" (D73): seeds and an omen for the life the player describes. */
+  describeSeeds(wish: string): Promise<SeedOmenView>;
+  /** "Answer questions" (D73): the seer's next question, broad first, specific at the end. */
+  seedQuestion(answers: SeedAnswerView[]): Promise<SeedQuestionView>;
+  /** "Answer questions" (D73): the omen and the pick after the last answer. */
+  answerSeeds(answers: SeedAnswerView[]): Promise<SeedOmenView>;
   load(saveId: string): Promise<GameState>;
   deleteSave(saveId: string): Promise<void>;
   perform(
@@ -144,6 +181,9 @@ export const CHANNELS = [
   'creationInfo',
   'listSaves',
   'createLife',
+  'describeSeeds',
+  'seedQuestion',
+  'answerSeeds',
   'load',
   'deleteSave',
   'perform',

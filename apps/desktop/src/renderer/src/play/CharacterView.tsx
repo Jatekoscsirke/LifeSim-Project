@@ -1,4 +1,4 @@
-/** The Character view: birth, realm, bloodline, background and the current place. */
+/** The Character view: birth, realm, bloodline, background, seed traits and the current place. */
 import type { GameState } from '@hollow/shared';
 import type { CreationInfo } from '../../../shared/api';
 import { Ribbon, SectionTitle } from '../ui';
@@ -43,6 +43,24 @@ export function CharacterView(props: {
             </>
           ) : (
             'none'
+          )}
+        </dd>
+        <dt>Nature</dt>
+        <dd data-testid="nature">
+          {c.seeds.length === 0
+            ? 'none'
+            : c.seeds.map((id) => {
+                const s = info.seeds.list.find((x) => x.id === id);
+                return (
+                  <div key={id}>
+                    <b>{s?.name ?? id}</b>. {s?.upside} {s?.downside}
+                  </div>
+                );
+              })}
+          {c.omen && (
+            <div className="quiet">
+              <i>The omen at your cradle: {c.omen}</i>
+            </div>
           )}
         </dd>
       </dl>

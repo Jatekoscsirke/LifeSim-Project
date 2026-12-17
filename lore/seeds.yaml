@@ -1,0 +1,326 @@
+# Seed traits, step 1 (D73). Dave's 10 seeds and their day-one numbers, approved 2026-12-17.
+# Every line here is Dave's to change. Design: the traits doc (Traits: seeds, evolution and the gods).
+#
+# How a seed works on day one:
+# - In a scene, the AI reads which situations from the list below the moment is (never the
+#   player's wording). A seed whose `up` situation fits gives `tuning.bonus` to the roll,
+#   at most one seed bonus per scene. A seed whose `down` situation fits gives `tuning.penalty`.
+# - `fixed` numbers act outside scenes, on systems that exist now.
+# - `downOff` names the missing system a downside waits for; until then it does nothing.
+# - `paths`: options on these paths show up a bit more often on the year card (`tuning.cardFit`).
+# - Growth: +1 each time a seed's bonus counts on a beat with real risk; the same situation
+#   stops counting after `tuning.streak` times in a row. Nothing evolves yet (step 2).
+
+tuning:
+  pick: 2 # seeds per life
+  bonus: 2 # roll bonus when a seed's situation fits (the same as a fitting background)
+  penalty: -2 # roll penalty when a seed's downside situation fits
+  cardFit: 1.2 # year card score for options on a seed's paths
+  streak: 3 # the same situation counts for growth at most this many times in a row
+  questions: 5 # "Answer questions" at creation: questions before fate is read, broad to specific
+
+# The situations the AI may name for a moment. The engine maps them to seeds.
+situations:
+  - { id: personal_goal, means: 'the character is chasing a goal or ambition of their own' }
+  - { id: hidden_thing, means: 'there is something hidden to find out, uncover or work out' }
+  - { id: learning, means: 'the character is learning something new' }
+  - {
+      id: own_at_stake,
+      means: 'protecting, keeping or getting back something or someone that is theirs',
+    }
+  - {
+      id: stronger_rival,
+      means: 'competing with or against someone clearly better who is not family or a close friend',
+    }
+  - { id: unusual_solution, means: 'solving it an unusual way, or designing something original' }
+  - { id: close_bond, means: 'a meaningful moment with someone the character is close to' }
+  - {
+      id: retry_after_cost,
+      means: 'trying again after a failure that cost them health, gold, time or a relationship',
+    }
+  - { id: intimidation, means: 'someone is trying to frighten or bully the character' }
+  - { id: reading_people, means: 'reading or comforting someone' }
+  - { id: threat_or_lie, means: 'spotting a threat, a lie, a weakness or a telling detail' }
+  - { id: new_ground, means: 'a place new to the character, or doing something for the first time' }
+  - { id: backing_away, means: 'turning away from a dangerous lead or forbidden knowledge' }
+  - {
+      id: changing_course,
+      means: 'dropping an approach partway through, or giving in to a compromise',
+    }
+
+seeds:
+  - id: hungry
+    name: Hungry
+    about: More progress when pursuing a personal ambition.
+    upside: +2 when chasing a personal goal.
+    downside: Poverty wears the body 50% harder.
+    up: [personal_goal]
+    down: []
+    downOff: stress
+    fixed: { povertyStrain: 1.5 }
+    paths: [trade, mercenary, wilds]
+  - id: curious
+    name: Curious
+    about: Better at finding hidden information and learning new subjects.
+    upside: +2 finding hidden things and learning.
+    downside: −2 and a month lost when backing away from a dangerous lead.
+    up: [hidden_thing, learning]
+    down: [backing_away]
+    fixed: { backingAwayMonths: 1 }
+    paths: [scholar, arcane, wanderer]
+  - id: possessive
+    name: Possessive
+    about: Better when protecting, keeping or recovering what is yours.
+    upside: +2 protecting or getting back what is yours.
+    downside: Losing what you value hurts more (comes with stress).
+    up: [own_at_stake]
+    down: []
+    downOff: stress
+    fixed: {}
+    paths: [craft, trade, court]
+  - id: competitive
+    name: Competitive
+    about: Learn more when competing or training with someone better.
+    upside: +2 against someone clearly better (not family or a close friend).
+    downside: Defeat and humiliation hit harder (comes with morale).
+    up: [stronger_rival]
+    down: []
+    downOff: morale
+    fixed: {}
+    paths: [warrior, mercenary, court]
+  - id: imaginative
+    name: Imaginative
+    about: Better at unusual solutions and original designs.
+    upside: +2 for unusual solutions and designs.
+    downside: Work pays 1 gold less.
+    up: [unusual_solution]
+    down: []
+    fixed: { workPay: -1 }
+    paths: [craft, arcane, scholar]
+  - id: attached
+    name: Attached
+    about: Relationships grow faster from meaningful moments.
+    upside: +2 in moments with someone you are close to.
+    downside: Separation, betrayal and loss hurt more (comes with stress).
+    up: [close_bond]
+    down: []
+    downOff: stress
+    fixed: {}
+    paths: [hearth, healer, faith]
+  - id: stubborn
+    name: Stubborn
+    about: Better at retrying failed challenges and resisting intimidation.
+    upside: +2 retrying after a costly failure, +2 against intimidation.
+    downside: −2 when you change approach partway through.
+    up: [retry_after_cost, intimidation]
+    down: [changing_course]
+    fixed: {}
+    paths: [warrior, faith, craft]
+  - id: sensitive
+    name: Sensitive
+    about: Better at reading and comforting people.
+    upside: +2 reading or comforting people.
+    downside: More mental strain from trauma and cruelty (comes with mental strain).
+    up: [reading_people]
+    down: []
+    downOff: mental strain
+    fixed: {}
+    paths: [healer, faith, hearth]
+  - id: watchful
+    name: Watchful
+    about: Better at spotting threats, lies, weaknesses and details.
+    upside: +2 spotting threats, lies and details.
+    downside: Rest gives 2 less health away from home or in dangerous places.
+    up: [threat_or_lie]
+    down: []
+    fixed: { restAway: -2, dangerAtLeast: 4 }
+    paths: [shadow, wilds, court]
+  - id: restless
+    name: Restless
+    about: Better when exploring new places and trying new things.
+    upside: +2 in a new place or doing something new.
+    downside: Work pays 1 gold less after 3 years in a row of work.
+    up: [new_ground]
+    down: []
+    fixed: { workPayAfter: { years: 3, amount: -1 } }
+    paths: [wanderer, wilds, shadow]
+
+# What the seeds could one day become, for the omen when you describe your life (Dave's legends).
+# Only `hint` and the seeds reach the AI: never the legend's name or its god.
+legends:
+  - {
+      id: icarus,
+      seeds: [competitive, hungry],
+      hint: 'against a far stronger foe the body adapts past its limits during the fight',
+    }
+  - {
+      id: daedalus,
+      seeds: [imaginative, curious],
+      hint: 'everything they create keeps evolving through use',
+    }
+  - {
+      id: solomon,
+      seeds: [curious, hungry],
+      hint: 'a second mind quietly researches whatever they have encountered',
+    }
+  - {
+      id: odysseus,
+      seeds: [watchful, imaginative],
+      hint: 'before a great decision they foresee how each approach will likely go',
+    }
+  - {
+      id: prometheus,
+      seeds: [sensitive, attached],
+      hint: 'those they teach inherit a lesser form of their discoveries',
+    }
+  - {
+      id: adamant,
+      seeds: [possessive, attached],
+      hint: "body parts rebuilt from other materials lend them that material's strength",
+    }
+  - {
+      id: heracles,
+      seeds: [stubborn, competitive],
+      hint: 'the body permanently adapts to every extreme hardship it survives',
+    }
+  - {
+      id: hachiko,
+      seeds: [attached, stubborn],
+      hint: 'while a solemn promise is kept, fatal wounds do not kill',
+    }
+  - {
+      id: asclepius,
+      seeds: [sensitive, attached],
+      hint: 'while they rest, their healing flows into the wounded around them',
+    }
+  - {
+      id: hephaestus,
+      seeds: [competitive, stubborn],
+      hint: 'mastered techniques become instincts that act on their own',
+    }
+  - {
+      id: hammurabi,
+      seeds: [stubborn, possessive],
+      hint: 'agreements they make become binding, and breakers lose what they pledged',
+    }
+  - {
+      id: castor_pollux,
+      seeds: [attached, sensitive],
+      hint: 'their soul binds to their strongest foe, sharing every wound and every healing',
+    }
+  - {
+      id: mammon,
+      seeds: [possessive, hungry],
+      hint: 'every life they change for the better owes them a debt',
+    }
+  - {
+      id: cassandra,
+      seeds: [watchful, curious],
+      hint: 'they learn of great events years before they happen, and no one believes them',
+    }
+  - {
+      id: arachne,
+      seeds: [watchful, possessive],
+      hint: 'a foe whose move they interrupt will mirror their body the next time',
+    }
+  - {
+      id: psyche,
+      seeds: [sensitive, competitive],
+      hint: "every affliction they lay on a foe steals one of the foe's own",
+    }
+  - {
+      id: narcissus,
+      seeds: [possessive, hungry],
+      hint: 'others bound by their touch take their wounds for them',
+    }
+  - {
+      id: orpheus,
+      seeds: [imaginative, restless],
+      hint: 'two different arts fire together from their hands as one',
+    }
+  - {
+      id: tiresias,
+      seeds: [watchful, sensitive],
+      hint: 'they see what others mean to do before they do it',
+    }
+  - {
+      id: legion,
+      seeds: [attached, possessive],
+      hint: 'those they love who die live on inside them, skills and all',
+    }
+  - {
+      id: sinbad,
+      seeds: [restless, curious],
+      hint: 'every unfamiliar road opens one hidden place no one else can reach',
+    }
+  - {
+      id: orion,
+      seeds: [hungry, watchful],
+      hint: 'the creatures they hunt give up a part of their nature to them',
+    }
+  - {
+      id: phaethon,
+      seeds: [restless, competitive],
+      hint: 'in a fight they can borrow moments from their own future',
+    }
+  - {
+      id: fortuna,
+      seeds: [restless, imaginative],
+      hint: 'fate turns a failure back for them, and collects later',
+    }
+  - {
+      id: fenrir,
+      seeds: [stubborn, restless],
+      hint: 'no binding, silence or curse can hold them, if they will pay in blood',
+    }
+  - {
+      id: apollyon,
+      seeds: [possessive, competitive],
+      hint: 'the mighty they kill rise again to march in their shadow',
+    }
+  - { id: lazarus, seeds: [attached, stubborn], hint: 'death is not the end of them' }
+  - {
+      id: midas,
+      seeds: [hungry, restless],
+      hint: 'their power never tires, but nothing will ever fill them',
+    }
+  - {
+      id: lilith,
+      seeds: [sensitive, attached],
+      hint: 'what flows in their veins can make a new people in their image',
+    }
+  - {
+      id: ate,
+      seeds: [watchful, curious],
+      hint: 'they see the point where anything will break for good',
+    }
+  - {
+      id: adam,
+      seeds: [imaginative, competitive],
+      hint: 'their soul can hold powers that should never live together',
+    }
+  - {
+      id: gilgamesh,
+      seeds: [possessive, attached],
+      hint: 'every treasure they have ever owned answers their call',
+    }
+  - {
+      id: leonardo,
+      seeds: [curious, imaginative],
+      hint: 'they can take anything apart and build it into something new',
+    }
+  - {
+      id: musashi,
+      seeds: [watchful, competitive],
+      hint: 'a blow that once struck them can never strike them again',
+    }
+  - {
+      id: faust,
+      seeds: [hungry, restless],
+      hint: 'they can buy their future mastery now, paid for in years',
+    }
+  - {
+      id: joan,
+      seeds: [stubborn, sensitive],
+      hint: 'their deepest conviction becomes a law of the world, for them alone',
+    }

@@ -19,6 +19,28 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: seed traits at birth (D73)
+
+### Added
+- **Seed traits.** Every new life starts with 2 of 10 seeds (Hungry, Curious, Possessive, Competitive, Imaginative, Attached, Stubborn, Sensitive, Watchful, Restless). Choose them, Roll, or **Describe it**: write a few lines about the life you want and fate picks 2 seeds and gives an omen.
+- In scenes, a seed whose upside fits the moment adds +2 (one seed per scene); a live downside takes −2. Some downsides work outside scenes (poverty strain, work pay, rest, lost months). Downsides that need stress and morale are off until that system exists.
+- Seeds grow when used where something real is at stake; repeating the same action stops counting after 3 in a row.
+- Year card options that suit your seeds come up more often.
+- Seeds and the omen show on the character panel and sheet, the death screen and the debug panel (set seeds and growth).
+- **Answer questions** (Dave's request): a seer asks 5 questions (`tuning.questions`), broad at first and sharper at the end, each tailored to your earlier answers; then the omen and the pick, like Describe it. Ask again, Start over and Change work as there.
+- Playtest builds show, under the omen from Describe it or Answer questions, which legend the omen aimed at and every legend the 2 seeds can reach (Dave's request). Release builds never show it.
+
+### AI
+- New AI function "seed_pick" for Describe it and Answer questions: finds the legend that fits the player best and returns its number and a short omen; the engine gives that legend's 2 seeds (Dave: legend first, then its seeds); only seeds and legend hint lines are sent, never names or gods. Without the AI a keyword pick and a plain omen are used.
+- New AI function "seed_question" for Answer questions: returns one question, given the earlier questions and answers and which number it is. The seed names and descriptions are sent, never legends or gods. Without the AI five plain questions are used (in `packages/core/src/game/seeds.ts`, Dave's to change).
+- The scene intent gains `situations` (up to 4 of 14 fixed situations). The narrator's fact sheet gains the character's nature.
+
+### Save format
+- Character gains `seeds`, `seedGrowth`, `omen` and `workYears`, all with defaults, so old lives load unchanged (no upgrade needed). New save sample `2026-12-m2-seeds.sqlite`.
+
+### Tests
+- `seeds.test.ts` (23 tests): lore checks, birth (pick, roll, describe), rolls, growth, outside-scene effects, card fit, debug. The desktop smoke test picks seeds and uses Describe it.
+
 ## [Unreleased] — Milestone 2: save fix (D72)
 
 ### Changed

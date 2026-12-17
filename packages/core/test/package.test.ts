@@ -27,6 +27,7 @@ const STEADY: Omit<SceneIntent, 'attribute'> = {
   certain: false,
   aims: [],
   pursuesHint: false,
+  situations: [],
 };
 
 /** A fresh life at an age and place, with one option on its card. */

@@ -78,7 +78,38 @@ try {
   );
   await win.click('button[aria-label="Lower Charisma"]');
   await win.click('button[aria-label="Raise Strength"]');
+  // Seed traits (D73): choose 2; a third is ignored.
+  await win.click('[data-testid=seed-curious]');
+  await win.click('[data-testid=seed-stubborn]');
+  await win.click('[data-testid=seed-hungry]');
+  check(
+    (await win.textContent('[data-testid=seeds-left]')) === '0 left',
+    'exactly 2 seeds are chosen',
+  );
   if (shots) await win.screenshot({ path: join(shots, 'm2-new-life.png') });
+  // "Answer questions" (D73): five questions, then the omen.
+  await win.click('[data-testid=seed-mode-questions]');
+  await win.click('[data-testid=questions-begin]');
+  for (let i = 1; i <= 5; i++) {
+    await win.waitForSelector(`text=Question ${i} of 5`);
+    await win.fill('textarea[aria-label="Your answer"]', 'I want to learn every secret.');
+    await win.click('[data-testid=questions-next]');
+  }
+  await win.waitForSelector('[data-testid=omen]');
+  check(
+    ((await win.textContent('[data-testid=omen]')) ?? '').includes('Curious'),
+    'answering the seer picks seeds and speaks an omen',
+  );
+  if (shots) await win.screenshot({ path: join(shots, 'm2-new-life-questions.png') });
+  await win.click('button:has-text("Describe it")');
+  await win.fill('textarea[aria-label="Describe your life"]', 'I want to roam the world.');
+  await win.click('[data-testid=read-fate]');
+  await win.waitForSelector('[data-testid=omen]');
+  check(
+    ((await win.textContent('[data-testid=omen]')) ?? '').includes('Restless'),
+    'describing the life picks seeds and speaks an omen',
+  );
+  if (shots) await win.screenshot({ path: join(shots, 'm2-new-life-omen.png') });
   await win.click('button:has-text("Be born")');
   await win.waitForSelector('text=Ilse is born in');
   await win.waitForSelector('text=[Mock narration]');
@@ -97,6 +128,10 @@ try {
   check(
     /\(.+\)/.test((await win.textContent('[data-testid=bloodline]')) ?? ''),
     'the character is born with a bloodline',
+  );
+  check(
+    ((await win.textContent('[data-testid=seeds]')) ?? '').includes('Restless'),
+    'the character panel shows the seeds from the omen',
   );
 
   await win.click('[data-testid="option-rest"]');

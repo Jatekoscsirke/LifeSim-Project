@@ -80,6 +80,13 @@ export function buildDebugInfo(
         rate: r2(ageingRate(state, a)),
       };
     })(),
+    seeds: lore.yearContent.seeds.seeds.map((s) => ({
+      id: s.id,
+      name: s.name,
+      has: c.seeds.includes(s.id),
+      points: c.seedGrowth[s.id]?.points ?? 0,
+      last: c.seedGrowth[s.id]?.last ?? null,
+    })),
     events: [...log].reverse().map((e) => ({
       seq: e.seq,
       year: e.year,
