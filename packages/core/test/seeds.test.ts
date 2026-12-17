@@ -17,7 +17,9 @@ import {
 import { Rng, type GameState, type SceneState } from '@hollow/shared';
 import {
   buildSeedPrompt,
+  aimedLegend,
   fitSeedPick,
+  reachableLegends,
   guessSeeds,
   importLore,
   LoreImportError,
@@ -159,11 +161,21 @@ describe('seed traits: birth (D73)', () => {
     expect(r.seeds).toHaveLength(2);
     expect(r.seeds).toContain('restless');
     expect(r.omen.length).toBeGreaterThan(0);
-    expect(fitSeedPick({ seeds: ['restless', 'nope'], omen: 'x' }, content)).toBeNull();
-    expect(fitSeedPick({ seeds: ['Restless', 'curious'], omen: 'x' }, content)).toEqual([
+    // Debug: the legend aimed at is one these seeds reach.
+    expect(r.reachable.length).toBeGreaterThan(0);
+    expect(r.reachable).toContain(r.aim);
+    expect(fitSeedPick({ seeds: ['restless', 'nope'], omen: 'x', aim: 1 }, content)).toBeNull();
+    expect(fitSeedPick({ seeds: ['Restless', 'curious'], omen: 'x', aim: 1 }, content)).toEqual([
       'restless',
       'curious',
     ]);
+  });
+  it('maps the aim number to a legend only when the chosen seeds reach it', () => {
+    const i = file.legends.findIndex((l) => l.id === 'fenrir') + 1;
+    expect(aimedLegend(i, ['stubborn', 'restless'], file)).toBe('fenrir');
+    expect(aimedLegend(i, ['curious', 'hungry'], file)).toBeNull();
+    expect(aimedLegend(999, ['stubborn', 'restless'], file)).toBeNull();
+    expect(reachableLegends(['stubborn', 'restless'], file)).toContain('fenrir');
   });
   it('has an offline pick and a plain omen that never names the legend', () => {
     const ids = guessSeeds('I will never give up, and I will endure', file);

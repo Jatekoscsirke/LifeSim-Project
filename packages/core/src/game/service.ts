@@ -56,6 +56,8 @@ import {
   fitSeedPick,
   guessSeeds,
   plainOmen,
+  aimedLegend,
+  reachableLegends,
   SEED_PICK_SCHEMA_NAME,
   SeedPickSchema,
   type SeedOmen,
@@ -226,9 +228,23 @@ export class GameService {
       { saveId: null, actionId: null, costLimitUsd: this.opts.defaultCostLimitUsd },
     );
     const ids = r.ok ? fitSeedPick(r.value, this.lore.yearContent) : null;
-    if (r.ok && ids) return { seeds: ids, omen: r.value.omen, source: 'ai' };
+    if (r.ok && ids)
+      return {
+        seeds: ids,
+        omen: r.value.omen,
+        source: 'ai',
+        aim: aimedLegend(r.value.aim, ids, file),
+        reachable: reachableLegends(ids, file),
+      };
     const seeds = guessSeeds(wish, file);
-    return { seeds, omen: plainOmen(seeds, file), source: 'plain' };
+    const reachable = reachableLegends(seeds, file);
+    return {
+      seeds,
+      omen: plainOmen(seeds, file),
+      source: 'plain',
+      aim: reachable[0] ?? null,
+      reachable,
+    };
   }
 
   /** The choices for this year, with the reason any of them is unavailable. */

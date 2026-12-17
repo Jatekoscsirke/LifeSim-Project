@@ -14,6 +14,8 @@ export const SEED_PICK_SCHEMA_NAME = 'seed_pick';
 export const SeedPickSchema = z.object({
   seeds: z.array(z.string().min(1).max(40)).min(1).max(4),
   omen: z.string().min(1).max(300),
+  /** The number of the possibility the omen hints at (debug only, D73). */
+  aim: z.number().int(),
 });
 export type SeedPick = z.infer<typeof SeedPickSchema>;
 
@@ -22,14 +24,29 @@ export interface SeedOmen {
   seeds: string[];
   omen: string;
   source: 'ai' | 'plain';
+  /** Debug only: the legend the omen aimed at, and every legend these seeds can reach. */
+  aim: string | null;
+  reachable: string[];
+}
+
+/** Legends both seeds lead to; the hint numbers count from 1 in lore order. */
+export function reachableLegends(ids: string[], file: SeedFile): string[] {
+  return file.legends.filter((l) => l.seeds.every((s) => ids.includes(s))).map((l) => l.id);
+}
+
+/** The legend behind the AI's aim number, or null when it isn't one these seeds reach. */
+export function aimedLegend(aim: number, ids: string[], file: SeedFile): string | null {
+  const l = file.legends[aim - 1];
+  return l && l.seeds.every((s) => ids.includes(s)) ? l.id : null;
 }
 
 export function buildSeedPrompt(file: SeedFile, wish: string): string {
   return [
     'Job: a newborn is given its nature. Read what the player wants from this life and how they want to play it, and pick the seed traits that suit it best.',
     `Pick exactly ${file.tuning.pick} different seeds from this list, by id: ${file.seeds.map((s) => `${s.id} = ${s.name}: ${s.about}`).join('; ')}.`,
-    'Then write the omen: 1-2 sentences, like a seer bent over the cradle. Dark and mystical. Hint at the kind of power the chosen seeds could one day grow into, using the possibilities below for those seeds. Never name a power, a legend or a god, never mention gods at all, and promise nothing.',
-    `Possibilities, by the seeds that can lead there: ${file.legends.map((l) => `${l.seeds.join('+')}: ${l.hint}`).join(' | ')}`,
+    'Then write the omen: 1-2 sentences, like a seer bent over the cradle. Dark and mystical. Hint at the kind of power the chosen seeds could one day grow into, using one of the possibilities below whose seeds are both chosen. Never name a power, a legend or a god, never mention gods at all, and promise nothing.',
+    'Set aim to the number of the possibility the omen hints at.',
+    `Possibilities (number, the seeds that lead there, the hint): ${file.legends.map((l, i) => `#${i + 1} ${l.seeds.join('+')}: ${l.hint}`).join(' | ')}`,
     `What the player wrote: """${wish.slice(0, 600)}"""`,
   ].join('\n');
 }
@@ -78,6 +95,7 @@ export function registerMockSeeds(mock: MockProvider, file: () => SeedFile): voi
   mock.register(SEED_PICK_SCHEMA_NAME, (_rng, req) => {
     const wish = /What the player wrote: """([\s\S]*?)"""/.exec(req.prompt)?.[1] ?? '';
     const seeds = guessSeeds(wish, file());
-    return { seeds, omen: `[Mock omen] ${plainOmen(seeds, file())}`.slice(0, 300) };
+    const aim = file().legends.findIndex((l) => l.seeds.every((s) => seeds.includes(s))) + 1;
+    return { seeds, omen: `[Mock omen] ${plainOmen(seeds, file())}`.slice(0, 300), aim };
   });
 }

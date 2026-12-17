@@ -93,6 +93,9 @@ export interface SeedOmenView {
   seeds: string[];
   omen: string;
   source: 'ai' | 'plain';
+  /** Debug builds only show these: the legend the omen aimed at, and all the seeds reach. */
+  aim: string | null;
+  reachable: string[];
 }
 
 export type StatChoice = { mode: 'points'; values: Record<string, number> } | { mode: 'roll' };

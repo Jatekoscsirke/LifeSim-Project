@@ -27,9 +27,10 @@ Section types used in each release:
 - Seeds grow when used where something real is at stake; repeating the same action stops counting after 3 in a row.
 - Year card options that suit your seeds come up more often.
 - Seeds and the omen show on the character panel and sheet, the death screen and the debug panel (set seeds and growth).
+- Playtest builds show, under the omen from Describe it, which legend the omen aimed at and every legend the 2 seeds can reach (Dave's request). Release builds never show it.
 
 ### AI
-- New AI function "seed_pick" for Describe it: returns 2 seed ids from the fixed list and a short omen; only seeds and legend hint lines are sent, never names or gods. Without the AI a keyword pick and a plain omen are used.
+- New AI function "seed_pick" for Describe it: returns 2 seed ids from the fixed list, a short omen and the number of the hint it used (shown only in playtest builds); only seeds and legend hint lines are sent, never names or gods. Without the AI a keyword pick and a plain omen are used.
 - The scene intent gains `situations` (up to 4 of 14 fixed situations). The narrator's fact sheet gains the character's nature.
 
 ### Save format

@@ -9,6 +9,8 @@ export function NewLife(props: {
   onCancel: () => void;
   onCreated: (saveId: string) => Promise<void>;
   onError: (m: string) => void;
+  /** Playtest builds show which legend "Describe it" aimed at (D73). */
+  debug?: boolean;
 }) {
   const { info } = props;
   const { min, max, points } = info.creation;
@@ -37,6 +39,7 @@ export function NewLife(props: {
   const [wish, setWish] = useState('');
   const [fate, setFate] = useState<SeedOmenView | null>(null);
   const [reading, setReading] = useState(false);
+  const legendName = (id: string) => id.charAt(0).toUpperCase() + id.slice(1);
   const seedName = (id: string) => info.seeds.list.find((s) => s.id === id)?.name ?? id;
   const seedsReady =
     seedMode === 'roll' ||
@@ -244,6 +247,13 @@ export function NewLife(props: {
               <p className="small">
                 Your nature: <b>{fate.seeds.map(seedName).join(' and ')}</b>
               </p>
+              {props.debug && (
+                <p className="small quiet" data-testid="omen-debug">
+                  Debug: aimed at <b>{fate.aim ? legendName(fate.aim) : 'none'}</b>
+                  {fate.source === 'plain' ? ' (no AI, first legend)' : ''}. These seeds can reach:{' '}
+                  {fate.reachable.length ? fate.reachable.map(legendName).join(', ') : 'none'}.
+                </p>
+              )}
             </div>
           )}
         </>
