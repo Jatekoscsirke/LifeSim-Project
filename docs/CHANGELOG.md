@@ -19,6 +19,11 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 4: roadmap (inventory and equipment)
+
+### Changed
+- Docs only: Milestone 4 now plans a full inventory and equipment system (Dave's request). The inventory row is extended and a new row adds equip slots and gear effects on stats and combat, placed before turn-based fights. The engine owns every number. Not designed yet; the design waits on Dave.
+
 ## [Unreleased] — Milestone 2: plan change (years pass naturally)
 
 ### Changed

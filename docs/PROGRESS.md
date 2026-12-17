@@ -312,7 +312,8 @@ Big and complex, so it has its own milestone (D37). Comes after Milestone 2 is m
 | --- | --- | --- | --- |
 | Economy: prices, income, upkeep, what money buys | ⬜ | | D68, **high priority**, first step of M4; placeholder, not designed. Builds on gold and the reward system. Items, selling and property all need it. Prices and content go to Dave first |
 | AI-generated items with game-approved granting and rarity check | ⬜ | | |
-| Inventory (use, give, sell, examine) | ⬜ | | |
+| Inventory (use, give, sell, examine) | ⬜ | | Dave, 2026-12-17: becomes a full inventory system together with equipment (next row). Placeholder, not designed; design waits on Dave |
+| Equipment: equip slots and gear effects on stats and combat | ⬜ | | Dave, 2026-12-17. Placeholder, not designed; slots, gear and effects go to Dave first. The engine owns every number (slots, bonuses, durability); the AI only describes gear. Comes after the inventory and before turn-based fights, which read gear from it |
 | Turn-based fights (attack, skill, defend, observe, flee, item, custom) | ⬜ | | |
 | Lasting injuries and death in combat | ⬜ | | Dave, 2026-12-16 playtest: cutting off a leg in a scene should be a real lasting injury with effects, such as a lost limb. Today only a disaster roll gives a lasting wound, and what the player writes is only an attempt |
 | Illness and injury outside combat (disease, accidents, healers and cures) | ⬜ | | D68, placeholder, not designed. Builds on body age and strain (D65). Includes illness as a cause of death, left out of D65 because without an illness system it would be random dice. Plague as a world event waits for the Milestone 5b scheduler |
@@ -585,7 +586,7 @@ Skill creation from free text for magic, martial and hybrid skills; the skill bu
 
 #### M4 — Items and combat (plan)
 
-Generated items with a rarity check and grant decision by the game; inventory actions (use, give, sell, examine); turn-based fight scenes resolved by rules with AI describing only results; lasting injuries; one owner-authored boss with fixed abilities, phases and weaknesses. Cheap model for routine rounds, mid model for start and end.
+Generated items with a rarity check and grant decision by the game; inventory actions (use, give, sell, examine); equipment with equip slots and gear effects on stats and combat, numbers owned by the engine (design waits on Dave); turn-based fight scenes resolved by rules with AI describing only results; lasting injuries; one owner-authored boss with fixed abilities, phases and weaknesses. Cheap model for routine rounds, mid model for start and end.
 
 #### M5 — World pressure (plan)
 
