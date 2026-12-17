@@ -9,11 +9,13 @@ import {
   type ActionOutcome,
   type ActionRequest,
   type AppliedChange,
+  type DeathCause,
   type GameState,
   type Ruleset,
   type YearContent,
   type YearOptionDef,
 } from '@hollow/shared';
+import { ageOneYear, endLife, heavyHit } from './ageing';
 import { applyDebugSet } from './debug';
 import { applyEffects, passiveModifier } from './effects';
 import { beatEvents, finishScene, fitIntent, resolveBeat, startScene } from './scenes';
@@ -245,6 +247,8 @@ export function resolveAction(
   let summary = '';
   /** A scene reply's beat result, kept on the outcome so nothing has to parse the summary. */
   let beatStep: number | undefined;
+  /** Set when the cause of a death is known where it happens (old age). */
+  let deathCause: DeathCause | null = null;
 
   const apply = (effects: Parameters<typeof applyEffects>[1]) => {
     const r = applyEffects(next, effects, rules);
@@ -277,7 +281,14 @@ export function resolveAction(
         closed = `${end.summary} `;
         if (!next.character.alive) break;
       }
+      // What the year that is ending held, for its wear (D67): read before the new year resets it.
+      const lived = {
+        worked: (next.activityCounts['work'] ?? 0) > 0,
+        pickedId: next.character.yearCard?.pickedId ?? null,
+      };
       summary = closed + startNewYear(next, opts.content, rules, action.id, changes);
+      const ageRng = Rng.stream(state.meta.seed, 'ageing', action.id);
+      if (ageOneYear(next, lived, rules, opts.content, ageRng, changes)) deathCause = 'old_age';
       break;
     }
     case 'year_pick': {
@@ -477,7 +488,36 @@ export function resolveAction(
     changes.push({ path: 'meta.debugUsed', before: false, after: true });
   }
 
-  if (state.character.alive && !next.character.alive) summary += ' You die.';
+  // A heavy hit marks the body, more so the older it is (D67). Debug changes don't count.
+  const lost = state.character.health - next.character.health;
+  if (lost > 0 && next.character.alive && !DEBUG_KINDS.includes(action.kind)) {
+    if (next === state) next = structuredClone(next);
+    heavyHit(next, lost, rules, changes);
+  }
+
+  // Every death ends the life for good and is recorded with its cause (D65).
+  if (!next.character.alive || deathCause) {
+    if (next === state) next = structuredClone(next);
+    if (!next.character.death) {
+      const optionId =
+        state.character.scene?.optionId ??
+        next.character.scene?.optionId ??
+        (action.kind === 'year_pick' || action.kind === 'debug_force_option'
+          ? action.optionId
+          : null);
+      const cause: DeathCause =
+        deathCause ??
+        (DEBUG_KINDS.includes(action.kind)
+          ? 'debug'
+          : optionId
+            ? opts.content?.scenes.arena.optionIds.includes(optionId)
+              ? 'arena'
+              : 'scene'
+            : 'wounds');
+      endLife(next, cause, rules, opts.content, optionId, changes);
+      summary += ` ${rules.ageing.deathLine.replace('{name}', next.character.name)}`;
+    }
+  }
 
   return {
     state: next,

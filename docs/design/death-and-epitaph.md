@@ -1,6 +1,6 @@
 # Death and epitaph (design note)
 
-Status: agreed with Dave on 2026-12-16 (D65). Step 1, event log importance, is built (D66); steps 2 and 3 are not. Lifespan and ageing are in `lifespan-and-ageing.md`.
+Status: agreed with Dave on 2026-12-16 (D65). Step 1, event log importance, is built (D66); step 2, death and ageing, is built (D67); step 3 is not. Lifespan and ageing are in `lifespan-and-ageing.md`.
 
 ## Decisions so far
 

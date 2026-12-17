@@ -396,6 +396,23 @@
 .g-ageup .icon {
   color: #f3e3c4;
 }
+.g-ageup:disabled {
+  cursor: not-allowed;
+  filter: grayscale(1) brightness(0.55);
+}
+.body-line {
+  margin: 6px 0 0;
+  font-size: 15px;
+}
+.body-line b {
+  color: var(--gold);
+}
+.death-line {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border: 1px solid var(--crimson-bright);
+  color: #f3e3c4;
+}
 
 @media (max-width: 1280px) {
   .game {

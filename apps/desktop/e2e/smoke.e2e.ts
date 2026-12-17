@@ -419,12 +419,28 @@ try {
     'the debug event log filters lines by importance',
   );
   await win.selectOption('[data-testid=dbg-log-min]', '1');
+  // Death (D67): a frail body dies of age at the next Age Up, and the life ends for good.
+  await win.waitForSelector('[data-testid=body-condition]');
+  check(true, 'the character panel shows the body condition');
+  await win.fill('[data-testid=dbg-bodyAge]', '150');
+  await win.click('[data-testid=dbg-set-body]');
+  await win.waitForSelector('[data-testid=body-condition] >> text=Dying');
+  check(true, 'a frail body shows as Dying');
   await win.waitForTimeout(300);
   if (shots) await win.screenshot({ path: join(shots, 'debug-panel.png') });
   await win.click('[data-testid=yc-later]');
   await win.keyboard.press('F9');
   await win.waitForSelector('[data-testid=debug-panel]', { state: 'detached' });
   check(true, 'F9 closes the debug panel');
+
+  await win.click('[data-testid=age-up]');
+  await win.waitForSelector('[data-testid=age-warning]');
+  await win.click('[data-testid=age-warning-confirm]');
+  await win.waitForSelector('[data-testid=death-record] >> text=Died of old age');
+  check(true, 'Age Up with a dying body ends the life, with the cause recorded');
+  check(await win.locator('[data-testid=age-up]').isDisabled(), 'Age Up is disabled after death');
+  await win.waitForSelector('[data-testid=age-up] >> text=LIFE ENDED');
+  if (shots) await win.screenshot({ path: join(shots, 'death.png') });
 
   await win.click('text=Check save integrity');
   await win.waitForSelector('text=Replay OK');
@@ -438,9 +454,14 @@ try {
   });
   const w2 = await again.firstWindow();
   await w2.waitForSelector('text=Life of Ilse');
+  check(
+    (await w2.locator('text=Life of Ilse').first().textContent())?.includes('ended') ?? false,
+    'the title screen shows the life as ended',
+  );
   await w2.click('text=Life of Ilse');
-  await w2.waitForSelector('[data-testid=age] >> text=18');
-  check(true, 'the save survives a restart');
+  await w2.waitForSelector('[data-testid=age] >> text=19');
+  await w2.waitForSelector('[data-testid=death-record]');
+  check(true, 'the save survives a restart, still ended');
   await again.close();
 
   // Model per function (D30): with a (fake, never called) ChatGPT key, each part

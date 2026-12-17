@@ -37,6 +37,8 @@ export function DebugPanel(props: {
       maxHealth: String(i.maxHealth),
       money: String(i.money),
       monthsLeft: String(i.monthsLeft),
+      bodyAge: String(i.body.age),
+      strain: String(i.body.strain),
       renown: String(i.renown),
       repute: String(i.repute),
       ...Object.fromEntries(i.stats.map((s) => [`stat:${s.key}`, String(s.value)])),
@@ -119,6 +121,35 @@ export function DebugPanel(props: {
           <small className="quiet">
             Skipped years pass quietly: no AI, no year cards, no scenes. You land on the new
             year&apos;s card.
+          </small>
+        </section>
+
+        <section>
+          <h4>Ageing</h4>
+          <small className="quiet" data-testid="dbg-body">
+            Body {info.body.condition}: ages {info.body.rate} years a year; {info.body.risk}% chance
+            to die of age this year.
+          </small>
+          <div className="dbg-row">
+            {field('bodyAge', 'Body age')}
+            {field('strain', 'Strain')}
+            <button
+              data-testid="dbg-set-body"
+              onClick={() => void set({ bodyAge: num('bodyAge'), strain: num('strain') })}
+            >
+              Set body
+            </button>
+            <button
+              className="ghost"
+              data-testid="dbg-make-old"
+              onClick={() => void set({ bodyAge: info.age + 40 })}
+            >
+              Make frail (+40 body years)
+            </button>
+          </div>
+          <small className="quiet">
+            Death of age is rolled at each Age Up from body age plus strain. Quiet years move the
+            body with the calendar, without rolls.
           </small>
         </section>
 
