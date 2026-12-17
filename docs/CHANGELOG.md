@@ -19,6 +19,11 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Roadmap: missing base systems (D67)
+
+### Changed
+- `docs/PROGRESS.md`: six base systems added to the roadmap as placeholders (economy, crime and law, illness and injury outside combat, career and property, reputation, settings and onboarding), with economy and crime marked high priority. Docs only; no game change.
+
 ## [Unreleased] — Milestone 2: death and epitaph, step 1: event log importance (D65, D66)
 
 ### Added
