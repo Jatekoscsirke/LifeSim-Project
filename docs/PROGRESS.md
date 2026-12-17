@@ -29,7 +29,6 @@ The one planning document (D62). Every piece of work, idea, known issue and thin
 3. Then the remaining Milestone 2 items, one at a time.
 4. **Traits (Dave, 2026-12-17):** only the seed traits and trait evolution are built; the Sovereign tier waits until every system it needs is in the game (last row of Milestone 7).
 5. **The roadmap is frozen until Milestone 2 is done.** New ideas still get a row in their milestone here, but no planning sessions for them. Brainstorming in parallel is fine as long as it doesn't become a second build.
-6. **Check this document before every idea (Dave, 2026-12-17).** Before any idea, brainstorm or design proposal, read the newest PROGRESS.md on main and fit the idea to where the roadmap already places it (its milestone, its row and the build order).
 
 ## How each step is done (D29)
 
