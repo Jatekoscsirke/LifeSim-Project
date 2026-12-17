@@ -201,7 +201,7 @@ bloodlines:
   - {
       id: bloodline_sovereign_soul,
       tier: mythical,
-      name: Sovereign Soul,
+      name: Archon Soul,
       playstyle: Legendary archmage,
       benefit: Can sustain two spells simultaneously and cast spells while maintaining another magical effect.,
       pending: true,
@@ -209,7 +209,7 @@ bloodlines:
   - {
       id: bloodline_the_unbound,
       tier: mythical,
-      name: The Unbound,
+      name: The Twofold,
       playstyle: Ultimate hybrid,
       benefit: Can develop physical and magical disciplines simultaneously without cross-discipline learning penalties.,
       pending: true,
