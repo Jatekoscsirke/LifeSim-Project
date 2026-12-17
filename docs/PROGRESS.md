@@ -414,6 +414,9 @@ Design: `docs/design/lifespan-and-ageing.md` and `docs/design/death-and-epitaph.
 | Faith system | Before the Sovereign trait tier | Dave, 2026-12-16: which god you serve; joining, leaving, turning and renouncing; temples and priests reacting; blessings. A trait that resonates with a god you don't serve gives the choice to stay loyal (weaker), turn (traitor to your old faith) or hold both in secret (heretic). A trait's god can only change through a big story moment, at a cost. Come back to the traits design doc and thread when this is built. |
 | Godless lives (Unbound) | With the faith system | Dave, 2026-12-16: a life with no god must be possible. Godless traits evolve along their own Unbound branches instead of god branches: unique, but with no temple support. How you become godless is open (Dave decides). |
 | Earned traits | Later (not built) | Traits gained from how you lived (years of fighting give *Scarred*). Left out of the trait steps for now (Dave). |
+| Strain testing with Midas | When Midas (Sovereign) is built | Dave, 2026-12-17: Midas makes abilities cost no essence or stamina, so magical strain is the only limit left. Playtest strain hard when Midas is in the game, so it can't become endless casting. |
+| Exclusions between powers | Milestone 3 (skills) and the faith system | Dave, 2026-12-17: make real exclusions happen (for example holy magic versus necromancy, opposing affinities, rival gods' blessings), so choices close doors and Adam (Sovereign) has something to break. |
+| Races and peoples | Later milestone (not built) | Dave, 2026-12-17: a system for races or peoples, needed for Lilith (Sovereign), whose infection creates a new people descended from the player. |
 
 ### Missing base systems (D68)
 
