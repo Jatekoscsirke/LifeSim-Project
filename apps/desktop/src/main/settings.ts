@@ -24,6 +24,22 @@ interface SettingsFile {
   models: Partial<Record<AiJob, ModelChoice>>;
   /** Skip the odds card and roll at once (D44). The odds still show on the reply. */
   rollAtOnce: boolean;
+  /** Title-screen music (D76): volume 0 to 1, and mute. */
+  music: MusicSettings;
+}
+
+export interface MusicSettings {
+  volume: number;
+  muted: boolean;
+}
+
+/** The menu theme is loud and dynamic, so it starts a bit under half volume (D76). */
+export const DEFAULT_MUSIC_VOLUME = 0.45;
+
+/** A volume from an edited or old file: a number clamped to 0..1, else the default. */
+export function cleanVolume(v: unknown): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return DEFAULT_MUSIC_VOLUME;
+  return Math.min(1, Math.max(0, v));
 }
 
 /** The part of Electron's safeStorage that settings use (injected so tests can fake it). */
@@ -33,7 +49,13 @@ export interface KeyCrypto {
   decryptString(encrypted: Buffer): string;
 }
 
-const DEFAULTS = (): SettingsFile => ({ aiMode: 'mock', keys: {}, models: {}, rollAtOnce: false });
+const DEFAULTS = (): SettingsFile => ({
+  aiMode: 'mock',
+  keys: {},
+  models: {},
+  rollAtOnce: false,
+  music: { volume: DEFAULT_MUSIC_VOLUME, muted: false },
+});
 
 /** Development-only keys from a git-ignored .env; they win over stored keys. */
 const ENV_KEYS: Record<RealProviderName, string> = {
@@ -79,7 +101,11 @@ function readFile(path: string, notices: string[]): SettingsFile {
   for (const [job, c] of Object.entries(savedModels))
     if (AI_JOBS.includes(job as AiJob) && c && isListedModel(c.provider, c.model))
       models[job as AiJob] = c;
-  return { aiMode, keys, models, rollAtOnce: raw.rollAtOnce === true };
+  const music = {
+    volume: cleanVolume(raw.music?.volume),
+    muted: raw.music?.muted === true,
+  };
+  return { aiMode, keys, models, rollAtOnce: raw.rollAtOnce === true, music };
 }
 
 export class Settings {
@@ -123,6 +149,15 @@ export class Settings {
 
   set rollAtOnce(on: boolean) {
     this.data.rollAtOnce = on;
+    this.save();
+  }
+
+  get music(): MusicSettings {
+    return { ...this.data.music };
+  }
+
+  set music(m: MusicSettings) {
+    this.data.music = { volume: cleanVolume(m.volume), muted: m.muted === true };
     this.save();
   }
 

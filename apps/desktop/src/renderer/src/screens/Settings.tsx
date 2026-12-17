@@ -1,4 +1,4 @@
-/** Settings overlay: AI service, API keys, model per AI function (D30, D41) and roll at once (D44). */
+/** Settings overlay: AI service, API keys, model per AI function (D30, D41), menu music (D76) and roll at once (D44). */
 import { useState } from 'react';
 import { KEY_PROVIDERS, type AiMode, type AppStatus, type KeyProvider } from '../../../shared/api';
 import { aiLabel, api, Ribbon } from '../ui';
@@ -139,6 +139,37 @@ export function Settings(props: {
         </div>
       ))}
       <AiModels status={status} run={run} />
+      <div className="row music-row" data-testid="music">
+        <label htmlFor="music-volume" className="keyname">
+          Menu music
+        </label>
+        <input
+          id="music-volume"
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          value={Math.round(status.music.volume * 100)}
+          disabled={status.music.muted}
+          onChange={(e) => {
+            const volume = Number(e.target.value) / 100;
+            void run(() => api.setMusic({ volume, muted: status.music.muted }));
+          }}
+        />
+        <span className="quiet small music-pct">{Math.round(status.music.volume * 100)}%</span>
+        <label className="check">
+          <input
+            type="checkbox"
+            aria-label="Mute music"
+            checked={status.music.muted}
+            onChange={(e) => {
+              const muted = e.target.checked;
+              void run(() => api.setMusic({ volume: status.music.volume, muted }));
+            }}
+          />
+          <span>Mute</span>
+        </label>
+      </div>
       <label className="row check" data-testid="roll-at-once">
         <input
           type="checkbox"

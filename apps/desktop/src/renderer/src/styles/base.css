@@ -275,6 +275,19 @@ select:focus {
   width: auto;
   flex: 1;
 }
+.music-row input[type='range'] {
+  flex: 1;
+  accent-color: var(--gold);
+}
+.music-row .music-pct {
+  width: 3.5em;
+  text-align: right;
+}
+.music-row label.check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .keyname {
   width: 170px;
   flex: none;

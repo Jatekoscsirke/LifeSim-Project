@@ -99,6 +99,7 @@ Goal: a 15–20 minute life that feels alive.
 | Action ids so retries never apply twice | 🟩 | store.test | From M1 |
 | Plain-summary fallback when AI fails | 🟩 | life.test | |
 | Monthly time budget (12 months, diminishing returns) | 🟩 | actions.test, e2e | |
+| Main menu music | 🟪 | music.test, settings.test, e2e | D76: Dave's "Empire of Ashes" on the title and New Life screens, fade in, looped with a dip at the seam, fade out when a life starts; volume (45% default) and mute in Settings. Waiting on Dave's playtest |
 | Years pass naturally: no Age Up button | ⬜ | | Dave, 2026-12-17. Plan in "Time model: years pass naturally" below. When all 12 months are spent, the year rolls over on its own and the new year card appears. A small "Let the year pass" button stays. Build after custom free-text actions (PR 24) and the main menu music are merged |
 | Activities that cross into the next year | ⬜ | | Step 3 of the time model below: a deed longer than the months left carries the rest into next year. Its data shape (a pending commitment: kind, months left) is designed with the Actions rework so prison (5a) and academy or army (M7) reuse it |
 | Option dependency checks and refresh | 🟨 | m2.test | Age and time checks |
