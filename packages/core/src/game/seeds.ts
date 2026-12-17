@@ -151,7 +151,10 @@ export function registerMockSeeds(mock: MockProvider, file: () => SeedFile): voi
   mock.register(SEED_PICK_SCHEMA_NAME, (_rng, req) => {
     const wish = /What the player wrote: """([\s\S]*?)"""/.exec(req.prompt)?.[1] ?? '';
     const seeds = guessSeeds(wish, file());
-    const aim = file().legends.findIndex((l) => l.seeds.every((s) => seeds.includes(s))) + 1;
+    // The legend both guessed seeds lead to, else one the first guess leads to.
+    const legends = file().legends;
+    const both = legends.findIndex((l) => l.seeds.every((s) => seeds.includes(s)));
+    const aim = (both >= 0 ? both : legends.findIndex((l) => l.seeds.includes(seeds[0]!))) + 1;
     return { aim: aim || 1, omen: `[Mock omen] ${plainOmen(seeds, file())}`.slice(0, 300) };
   });
   mock.register(SEED_QUESTION_SCHEMA_NAME, (_rng, req) => {
