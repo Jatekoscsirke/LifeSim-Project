@@ -15,3 +15,4 @@ export * from './ageing';
 export * from './epitaph';
 export * from './version';
 export * from './seeds';
+export * from './deeds';

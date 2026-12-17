@@ -19,6 +19,29 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: custom free-text actions (D75)
+
+### Added
+- **The "write your own" box works all year.** Outside a scene you can type anything your character does. The words are read into one action and shown on a card first, with what they were read as and the months it takes; nothing is spent until you press Do it (or Roll), and Change puts the words back.
+- **Matches a button:** rest, work, training an attribute, travelling to a place by name, or one of this year's card paths. The game runs exactly that action, by the same rules and costs as the button. A card path picked in words opens its scene.
+- **Own deed:** anything else (fishing the river, selling herbs at market). One roll by the scene rules, with the same odds card and modifiers. Its size (brief, a season, half a year) sets the months and the most it can give: one attribute up to +1/+1/+2, gold only when done for money (up to 5/15/30), health only when risky (up to 10/20/30% of max health). Success or better gives the full cap, mixed half. Placeholder numbers in `rules.yaml` (`deeds`), Dave's to tune. Own deeds are possible from age 3 (placeholder).
+- **Refused:** the impossible, or words aimed at the game instead of the world. Nothing is spent.
+- If the action can't be done now (too young, not enough months), the card says why and has no Do it.
+- The story shows your words with what they were read as (and a deed's roll and modifiers), then the narration, then the result line.
+- "Always roll at once" also skips this card, unless the words were refused or can't be done now.
+
+### AI
+- New schema `custom_read` on the "Reading your replies" function: one action from a fixed list (match with button and target, deed with size, attribute, boldness, judgement, traits, situations, earns and risky, or refuse). The engine checks it: a match whose target doesn't exist becomes an own deed. The player's words are quoted and can't close their quotes. Without the AI, keywords are used and the card says so.
+- New schema `custom_story` on the "Scene narration" function: 1-2 paragraphs telling what came of the typed action, from the engine's outcome facts.
+
+### Tests
+- `custom.test.ts`: deeds' months, caps, gold and health rules, age gate and open scene; matches for rest, training, travel and a card path; refusals spend nothing; blocked actions; retries apply once; keyword fallback; quoting. The end-to-end test types a rest, an own deed (with Change) and an impossible action.
+
+### Save format
+- New action kind `own_deed`. No change to the save or the database, so older lives load as before; the rules fingerprint changes with `rules.yaml`.
+
+---
+
 ## [Unreleased] — Milestone 2: seed traits at birth (D73)
 
 ### Added

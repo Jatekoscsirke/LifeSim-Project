@@ -8,6 +8,7 @@ import { ConditionInstanceSchema, EffectSchema } from './effects';
 import { ActionIdSchema, IdSchema } from './ids';
 import { SceneIntentSchema } from './scenes';
 import { FACINGS } from './epitaph';
+import { DeedIntentSchema, DeedSizeSchema } from './deeds';
 
 /**
  * What the debug panel can set (D63). Every field is optional; values are absolute.
@@ -65,6 +66,17 @@ export const ActionRequestSchema = z.discriminatedUnion('kind', [
     text: z.string().max(600),
     intent: SceneIntentSchema,
   }),
+  /**
+   * An own deed typed in the "write your own" box (D75), with the AI's reading.
+   * One roll by the scene rules; months and caps come from its size (rules.yaml).
+   */
+  z.object({
+    id: ActionIdSchema,
+    kind: z.literal('own_deed'),
+    text: z.string().min(1).max(600),
+    size: DeedSizeSchema,
+    intent: DeedIntentSchema,
+  }),
   /** Walk away from the year's scene; it ends with what was done so far. */
   z.object({ id: ActionIdSchema, kind: z.literal('scene_leave') }),
   /** The last moment before an old-age death (D70): how the character meets it, and last words. */
@@ -91,8 +103,8 @@ export const ActionRequestSchema = z.discriminatedUnion('kind', [
 ]);
 export type ActionRequest = z.infer<typeof ActionRequestSchema>;
 
-/** Scene actions carry the AI's reading of a reply, so only the game service may build them. */
-const SERVICE_ONLY_KINDS: readonly string[] = ['scene_reply', 'scene_leave'];
+/** Scene actions and own deeds carry the AI's reading, so only the game service may build them. */
+const SERVICE_ONLY_KINDS: readonly string[] = ['scene_reply', 'scene_leave', 'own_deed'];
 
 /**
  * What the game window may send straight to the engine: everything except the
@@ -121,7 +133,7 @@ export const ActionOutcomeSchema = z.object({
   changes: z.array(AppliedChangeSchema),
   /** Plain-text summary used when narration is unavailable. */
   plainSummary: z.string(),
-  /** A scene reply's beat result, 0 (disaster) to 4 (triumph); absent for other actions. */
+  /** A scene reply's or own deed's result, 0 (disaster) to 4 (triumph); absent for other actions. */
   beatStep: z.number().int().min(0).max(4).optional(),
 });
 export type ActionOutcome = z.infer<typeof ActionOutcomeSchema>;

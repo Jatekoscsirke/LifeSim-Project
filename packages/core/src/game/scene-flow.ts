@@ -45,6 +45,49 @@ import {
 import { once } from './once';
 import type { ActionResponse } from './service';
 
+/** The odds card for one beat's reply (D44): every modifier, the target and the chances. */
+export function oddsView(
+  lore: LoreBible,
+  state: GameState,
+  scene: SceneState,
+  words: string,
+  intent: SceneIntent,
+  estimate: boolean,
+): SceneOddsView {
+  const content = lore.yearContent;
+  const t = content.scenes.tuning;
+  const beat = scene.plan[scene.results.length]!;
+  const target = beatTarget(state, content, scene);
+  const { attribute, mods, bonus } = beatModifiers(state, content, lore.rules, scene, intent);
+  const age = state.character.age;
+  const hard =
+    beat.difficulty <= -2
+      ? 'an easy moment'
+      : beat.difficulty <= 1
+        ? 'a fair moment'
+        : beat.difficulty <= 4
+          ? 'a hard moment'
+          : 'a very hard moment';
+  return {
+    text: words,
+    possible: intent.possible,
+    note: intent.note,
+    attribute: lore.rules.stats.find((s) => s.key === attribute)?.name ?? attribute,
+    boldness: intent.boldness,
+    mods: mods.map((m) => ({ label: modifierLabel(m, state, lore), value: m.value })),
+    bonus,
+    target,
+    targetWhy: `age ${age}${age < t.childAgeBelow ? ", a child's ease" : ''} and ${hard}`,
+    odds: !intent.possible
+      ? [0, 0, 0, 0, 0]
+      : intent.certain
+        ? [0, 0, 100, 0, 0]
+        : beatOdds(bonus, target, intent.boldness, t.margins),
+    certain: intent.certain,
+    estimate,
+  };
+}
+
 /** What the scene flow needs from the game service. */
 export interface SceneFlowDeps {
   store: SaveStore;
@@ -223,44 +266,7 @@ export class SceneFlow {
     intent: SceneIntent,
     estimate: boolean,
   ): SceneOddsView {
-    const content = this.lore.yearContent;
-    const t = content.scenes.tuning;
-    const beat = scene.plan[scene.results.length]!;
-    const target = beatTarget(state, content, scene);
-    const { attribute, mods, bonus } = beatModifiers(
-      state,
-      content,
-      this.lore.rules,
-      scene,
-      intent,
-    );
-    const age = state.character.age;
-    const hard =
-      beat.difficulty <= -2
-        ? 'an easy moment'
-        : beat.difficulty <= 1
-          ? 'a fair moment'
-          : beat.difficulty <= 4
-            ? 'a hard moment'
-            : 'a very hard moment';
-    return {
-      text: words,
-      possible: intent.possible,
-      note: intent.note,
-      attribute: this.lore.rules.stats.find((s) => s.key === attribute)?.name ?? attribute,
-      boldness: intent.boldness,
-      mods: mods.map((m) => ({ label: modifierLabel(m, state, this.lore), value: m.value })),
-      bonus,
-      target,
-      targetWhy: `age ${age}${age < t.childAgeBelow ? ", a child's ease" : ''} and ${hard}`,
-      odds: !intent.possible
-        ? [0, 0, 0, 0, 0]
-        : intent.certain
-          ? [0, 0, 100, 0, 0]
-          : beatOdds(bonus, target, intent.boldness, t.margins),
-      certain: intent.certain,
-      estimate,
-    };
+    return oddsView(this.lore, state, scene, words, intent, estimate);
   }
 
   /** The odds card for a reply, before anything is rolled or spent (D44). */

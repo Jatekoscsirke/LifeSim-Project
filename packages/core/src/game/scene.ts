@@ -114,7 +114,7 @@ export function guessIntent(text: string, allowed: string[], fallback: string): 
   };
 }
 
-function place(state: GameState, realms: Realm[]): string {
+export function placeLine(state: GameState, realms: Realm[]): string {
   const c = state.character;
   const p = c.locationId ? state.places[c.locationId] : undefined;
   const realm = realms.find((r) => r.id === (p?.regionId ?? c.realmId));
@@ -184,7 +184,7 @@ export function hintText(state: GameState, scene: SceneState, lore: LoreBible): 
 }
 
 /** The character sheet the AI reads a reply against (D44). Facts only; numbers stay with the engine. */
-function characterSheet(state: GameState, lore: LoreBible): string[] {
+export function characterSheet(state: GameState, lore: LoreBible): string[] {
   const c = state.character;
   const yc = lore.yearContent.file;
   const stats = lore.rules.stats.map((s) => `${s.name} ${c.stats[s.key] ?? 0}`).join(', ');
@@ -309,7 +309,7 @@ export function buildBeatPrompt(
     'Do not list the numbers in the outcome facts either (the game shows them under your text); describe them in story terms.',
     `Character: ${c.name}, age ${c.age}, health ${c.health}.`,
     extra.nature ? `${extra.nature} Let it colour how they act and feel, never name it.` : '',
-    `Place: ${place(state, realms)}.`,
+    `Place: ${placeLine(state, realms)}.`,
     `Scene: ${optionName} (${template.name}).`,
     extra.goal
       ? `Scene goal: ${extra.goal}. The whole scene is about this. Beat labels only give the shape of each moment (the kind of challenge); play every beat as a step toward this goal, never as a separate topic.`

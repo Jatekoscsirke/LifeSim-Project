@@ -5,6 +5,8 @@
  */
 import type {
   ActionOutcome,
+  CustomDoneView,
+  CustomPreviewView,
   DeathView,
   DebugInfoView,
   EventLogEntry,
@@ -18,6 +20,8 @@ import type {
 } from '@hollow/shared';
 
 export type {
+  CustomDoneView,
+  CustomPreviewView,
   DeathView,
   DebugInfoView,
   SceneEntryView,
@@ -161,6 +165,10 @@ export interface HollowApi {
   suggestionOdds(saveId: string, texts: string[]): Promise<SceneOddsView[]>;
   sceneReply(saveId: string, actionId: string, text: string): Promise<SceneView | null>;
   sceneLeave(saveId: string, actionId: string): Promise<SceneView | null>;
+  /** A typed action outside a scene (D75): what it would do, before anything is spent. */
+  customPreview(saveId: string, actionId: string, text: string): Promise<CustomPreviewView>;
+  /** Does the typed action, by the same rules as the buttons, and narrates it. */
+  customAction(saveId: string, actionId: string, text: string): Promise<CustomDoneView>;
   eventLog(saveId: string): Promise<EventLogEntry[]>;
   cost(saveId: string): Promise<CostSummary>;
   verifyReplay(saveId: string): Promise<ReplayCheck>;
@@ -196,6 +204,8 @@ export const CHANNELS = [
   'suggestionOdds',
   'sceneReply',
   'sceneLeave',
+  'customPreview',
+  'customAction',
   'eventLog',
   'cost',
   'verifyReplay',

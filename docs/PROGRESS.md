@@ -92,8 +92,8 @@ Goal: a 15–20 minute life that feels alive.
 | Age up and yearly AI call (summary + sub-options, structured JSON) | 🟨 | life.test | Yearly story done; AI-written sub-options next |
 | Fixed categories with generated sub-options and option tags | 🟨 | m2.test | Engine categories: rest, train, work, travel, with age gates |
 | Follow-up chains (1–3 steps) | 🟩 | scenes.test | Leads: 1–3 step follow-ups found in scenes, shown on the next card (D48, D59) |
-| Custom free-text actions (intent parsing, same rules as buttons) | ⬜ | | |
-| Action pipeline: intent, validate, resolve and save, narrate | ⬜ | | |
+| Custom free-text actions (intent parsing, same rules as buttons) | 🟪 | custom.test, e2e | D75: outside a scene the box matches a button (same action, same rules), or makes an own deed (one roll, caps by size in `rules.yaml`), or refuses; a card shows it before anything is spent. Deed numbers and the age gate (3) are placeholders. Awaiting Dave's playtest |
+| Action pipeline: intent, validate, resolve and save, narrate | 🟪 | custom.test, scenes.test | D75: typed actions go read, check on a copy, resolve and save with the words in one transaction, narrate (plain line if the AI fails). Scene replies already did (D34, D44). Awaiting Dave's playtest |
 | Action ids so retries never apply twice | 🟩 | store.test | From M1 |
 | Plain-summary fallback when AI fails | 🟩 | life.test | |
 | Monthly time budget (12 months, diminishing returns) | 🟩 | actions.test, e2e | |

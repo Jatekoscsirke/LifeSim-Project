@@ -18,7 +18,7 @@ A single-player dark fantasy life simulation, built as a standalone Windows desk
 
 ## 2. What the game is
 
-The Hollow Age is BitLife's pace and structure with a serious tone and an AI narrator. Each turn is one year: start a life with 2 seed traits (choose them, roll them, describe the life you want, or answer a seer's questions, and let fate pick them with an omen), press **Age up**, then pick one thing to do from the year card (six options that fit who you are, from Dave's approved lists). Bigger picks open a short scene you play by writing what you do; the engine rolls the dice and the AI narrates in a light novel voice. Rest, work, train and travel sit in the bottom tabs. Big moments (first spell, duels, bosses, deaths) open short detailed scenes, then the game returns to the yearly pace until the character dies. A death of old age gives a last moment (how they meet it, and last words), then the death screen shows the headstone, the epitaph the AI writes once (new "Epitaph" model setting), the life's key moments and what they never knew.
+The Hollow Age is BitLife's pace and structure with a serious tone and an AI narrator. Each turn is one year: start a life with 2 seed traits (choose them, roll them, describe the life you want, or answer a seer's questions, and let fate pick them with an omen), press **Age up**, then pick one thing to do from the year card (six options that fit who you are, from Dave's approved lists). Bigger picks open a short scene you play by writing what you do; the engine rolls the dice and the AI narrates in a light novel voice. Rest, work, train and travel sit in the bottom tabs. Outside a scene the same box takes any action in your own words: something a button does runs that action, anything else becomes an own deed with one roll, and the impossible is refused, each shown on a card before anything is spent (D75). Big moments (first spell, duels, bosses, deaths) open short detailed scenes, then the game returns to the yearly pace until the character dies. A death of old age gives a last moment (how they meet it, and last words), then the death screen shows the headstone, the epitaph the AI writes once (new "Epitaph" model setting), the life's key moments and what they never knew.
 
 Players invent their own magic and martial techniques by describing what they attempt; skills then evolve from how they are actually used. The world moves on its own: scheduled lore events, NPCs who grow up, rise and fall, and consequences that come back years later.
 
@@ -74,7 +74,7 @@ Details and reasons for each choice are in [`docs/DECISIONS.md`](docs/DECISIONS.
 
 The packages form layers, and lint enforces them: `shared` (schemas, seeded dice) is used by `engine` (pure rules: no I/O, no AI, no Node), which is used by `core` (saves, lore, AI, the game service), which is used by the desktop app. The game window only talks to the main process through the typed bridge in `apps/desktop/src/shared/api.ts`.
 
-**Engine first.** The engine owns every number, table and rule; the numbers live in the lore files (`rules.yaml`, `year-card.yaml`, `year-scenes.yaml`, `scene-rewards.yaml`, `seeds.yaml`) so they can be tuned without code. The AI only writes prose and reads the player's words into a fixed set of choices (which attribute, how bold, which offered traits apply, which fixed situations the moment is, which story aims from a fixed list). The engine checks and clamps every reading (for example a "certain" act is refused when someone resists), rolls the dice and decides every reward.
+**Engine first.** The engine owns every number, table and rule; the numbers live in the lore files (`rules.yaml` (including own deeds' months and caps), `year-card.yaml`, `year-scenes.yaml`, `scene-rewards.yaml`, `seeds.yaml`) so they can be tuned without code. The AI only writes prose and reads the player's words into a fixed set of choices (which attribute, how bold, which offered traits apply, which fixed situations the moment is, which story aims from a fixed list; outside a scene, which button, deed size or refusal, D75). The engine checks and clamps every reading (for example a "certain" act is refused when someone resists), rolls the dice and decides every reward.
 
 Modules from the handover:
 
@@ -92,9 +92,9 @@ Modules from the handover:
 
 ### Action pipeline
 
-1. Understand intent (typed actions only)
-2. Validate (rules, requirements, costs, time left)
-3. Resolve and save (dice and rules; atomic save)
+1. Understand intent (typed actions only): the AI reads the words into one action from a fixed set (a scene reply's attribute and boldness; outside a scene, a button's action, an own deed or a refusal, D75). The words are quoted as the character's act, never as instructions. Without the AI, keywords are used.
+2. Validate (rules, requirements, costs, time left): the engine tries the action on a copy, so the player sees what it was read as, its months and odds, or why it can't be done, before anything is spent.
+3. Resolve and save (dice and rules; atomic save): the same path as a button press, with the player's words saved in the same transaction.
 4. Narrate (AI describes what was saved; plain summary on failure)
 
 ## 7. Project layout
@@ -106,7 +106,7 @@ apps/desktop/          Electron app: main process (owns saves, lore, AI, keys), 
 packages/shared/       Zod schemas for every record, the effect and condition language, seeded RNG
 packages/engine/       Pure deterministic rules: effects, actions, year card, scenes/ (start, roll, finish, events), rewards. No I/O, no AI
 packages/core/         Node side: SQLite save store and migrations, lore importer, AI adapter and providers,
-                       game/ (service, scene-flow, year-card-view, prompts), sim/ (balance simulation)
+                       game/ (service, scene-flow, custom-flow, year-card-view, prompts), sim/ (balance simulation)
 lore/                  The lore bible: manifest, rules and tuning YAML, year options, narrator voice, one Markdown file per entry
 docs/                  Handover, changelog, decision log, progress tracker; content/ holds Dave's approved option lists
 .github/workflows/     CI: checks on Linux, Windows installer build and packaged-app test on Windows
@@ -159,6 +159,7 @@ The true answer. Never sent until the player has unlocked it.
   - lore: importer errors, and leak tests that a locked secret (a canary string) never leaves the lore store
   - year card: path weights, the 6-options-per-path balance for childhood and adulthood, social-rank and realm locks, changing direction (a mercenary turning priest)
   - scenes: odds, certain acts, rewards, hints and leads; crash and retry safety (a reply saved just before a crash is narrated on retry, never applied twice); the window cannot send scene actions straight to the engine
+  - typed actions (D75): matching a button, training, travel and a card path by name; own deeds' months, caps, gold and health rules; refusing the impossible and words aimed at the game; blocked actions shown and never done; retries applied once; keyword reading when the AI fails
 - Debug panel: press **F9** while playing (playtest builds) to set the age, attributes, paths, standing, place and more, kill the character, play any year option at once (D63), read the event log with each line's importance score (D66), or see and set body age and strain to test old age (D67). A release build (`HOLLOW_RELEASE=1 pnpm dist:win`) has no debug panel.
 - `pnpm e2e`: launches the built Electron app, creates a life, plays years and scenes with the mock AI, checks replay and restarts the app. CI runs it against the packaged Windows build.
 - `apps/desktop/test`: settings recovery (a key that can't be decrypted, a damaged settings file, old setting names)
