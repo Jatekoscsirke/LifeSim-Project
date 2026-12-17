@@ -19,6 +19,13 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 3 prep: bloodline names (D71)
+
+### Lore
+- Bloodline **The Unbound** is renamed **The Twofold**, and **Sovereign Soul** is renamed **Archon Soul**. Ids and effects are unchanged.
+
+---
+
 ## [Unreleased] — Milestone 2: death and epitaph, step 3: death screen and epitaph (D70)
 
 ### Added
