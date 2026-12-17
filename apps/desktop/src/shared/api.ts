@@ -5,6 +5,7 @@
  */
 import type {
   ActionOutcome,
+  DeathView,
   DebugInfoView,
   EventLogEntry,
   GameState,
@@ -16,6 +17,7 @@ import type {
 } from '@hollow/shared';
 
 export type {
+  DeathView,
   DebugInfoView,
   SceneEntryView,
   SceneOddsView,
@@ -125,6 +127,8 @@ export interface HollowApi {
   cost(saveId: string): Promise<CostSummary>;
   verifyReplay(saveId: string): Promise<{ ok: boolean; actions: number }>;
   debugInfo(saveId: string): Promise<DebugInfoView>;
+  /** The death screen of a finished life (D68). */
+  deathView(saveId: string): Promise<DeathView>;
   setApiKey(provider: KeyProvider, key: string | null): Promise<AppStatus>;
   setAiMode(mode: AiMode): Promise<AppStatus>;
   setRollAtOnce(on: boolean): Promise<AppStatus>;
@@ -155,6 +159,7 @@ export const CHANNELS = [
   'cost',
   'verifyReplay',
   'debugInfo',
+  'deathView',
   'setApiKey',
   'setAiMode',
   'setRollAtOnce',

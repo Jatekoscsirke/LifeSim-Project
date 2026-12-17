@@ -15,7 +15,7 @@ import {
   type YearContent,
   type YearOptionDef,
 } from '@hollow/shared';
-import { ageOneYear, endLife, heavyHit } from './ageing';
+import { ageOneYear, endLife, heavyHit, takeToDeathbed } from './ageing';
 import { applyDebugSet } from './debug';
 import { applyEffects, passiveModifier } from './effects';
 import { beatEvents, finishScene, fitIntent, resolveBeat, startScene } from './scenes';
@@ -225,13 +225,21 @@ export function resolveAction(
   if (!c.alive) return reject(state, action, 'The character is dead.');
   if (state.meta.endedAt) return reject(state, action, 'This life has ended.');
 
+  // On the deathbed only the last moment remains (debug changes still work).
+  if (c.deathbed && action.kind !== 'last_moment' && !DEBUG_KINDS.includes(action.kind))
+    return reject(state, action, 'Your last moment has come.');
+  if (!c.deathbed && action.kind === 'last_moment')
+    return reject(state, action, 'This is not your last moment.');
+
   const tooYoung = ageGateReason(state, action, rules);
   if (tooYoung) return reject(state, action, tooYoung);
 
   const rng = Rng.stream(state.meta.seed, `action:${action.kind}`, action.id);
   const key = ruleKey(state, action);
   const cost = rules.timeCosts[key] ?? rules.timeCosts[action.kind] ?? 0;
-  const free = ['age_up', 'year_pick', 'scene_reply', 'scene_leave'].includes(action.kind);
+  const free = ['age_up', 'year_pick', 'scene_reply', 'scene_leave', 'last_moment'].includes(
+    action.kind,
+  );
   if (!free && cost > state.meta.monthsLeft) {
     return reject(
       state,
@@ -288,7 +296,20 @@ export function resolveAction(
       };
       summary = closed + startNewYear(next, opts.content, rules, action.id, changes);
       const ageRng = Rng.stream(state.meta.seed, 'ageing', action.id);
-      if (ageOneYear(next, lived, rules, opts.content, ageRng, changes)) deathCause = 'old_age';
+      // An old-age death waits for the last moment (D68).
+      if (ageOneYear(next, lived, rules, opts.content, ageRng, changes))
+        takeToDeathbed(next, changes);
+      break;
+    }
+    case 'last_moment': {
+      next = structuredClone(state);
+      const words = action.words?.trim() || null;
+      endLife(next, 'old_age', rules, opts.content, null, changes, {
+        facing: action.facing,
+        words,
+      });
+      summary = words ? `"${words}"` : '';
+      deathCause = 'old_age';
       break;
     }
     case 'year_pick': {
@@ -495,6 +516,8 @@ export function resolveAction(
     heavyHit(next, lost, rules, changes);
   }
 
+  if (action.kind === 'last_moment')
+    summary = `${summary} ${rules.ageing.deathLine.replace('{name}', next.character.name)}`.trim();
   // Every death ends the life for good and is recorded with its cause (D65).
   if (!next.character.alive || deathCause) {
     if (next === state) next = structuredClone(next);

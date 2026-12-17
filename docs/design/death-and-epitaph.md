@@ -35,6 +35,23 @@ The engine picks the cause, epithet, events, reveals and facts (the fact sheet).
 
 Every action's log line gets an importance score (1 to 10) when it is written, from engine rules in `lore/rules.yaml` (`importance`), with the reasons stored on the line, so the epitaph can pick what mattered. Built in step 1 (D66); the debug panel shows the scored log.
 
+## Where to change the epitaph
+
+Everything the player reads on the last moment and the death screen is in one file, `lore/epitaph.yaml`. Change it, restart the game, and the lore check (`pnpm check`) tells you if a rule names something that doesn't exist.
+
+- **`epithets`**: the list of titles. The game goes from the top and uses the first one whose conditions all fit, so put rarer, stronger titles first. A title with no conditions always fits. Conditions you can use:
+  - `diedBefore: 16` / `livedPast: 100`: age at death.
+  - `socialRanks: [royal]`: the standing at death (ids from `socialRanks` in `lore/year-card.yaml`).
+  - `topPath: { id: faith, rankAtLeast: 8 }`: the highest path, at or above that rank (path ids from `paths` in `lore/year-card.yaml`).
+  - `arenaWinsAtLeast`, `woundsAtLeast`, `goldAtLeast`.
+- **`lastMoment.prompt`**: the question on the last-moment card.
+- **`lastMoment.facings`**: the four ways to meet death. `label` is the button, `line` the quote under it, `closing` the last sentence of the plain epitaph. You can reword them; the four ids (peace, defiant, afraid, bitter) stay.
+- **`lastMoment.suddenClosing`**: the closing sentence for a death with no deathbed (a fight, a fall, an illness).
+- **`tone`**: the instructions the AI gets for the chronicle (voice, length, how much it judges). Changing it affects only epitaphs written after the change; old ones are stored.
+- **`fallback`**: the plain template used without the AI. Placeholders: `{name}`, `{epithet}`, `{born}`, `{birthplace}`, `{cause}`, `{age}`, `{place}`, `{moments}`, `{closing}`.
+
+Not in that file: the cause of death wording and the death line ("{name} dies.") are in `lore/rules.yaml` under `ageing`, and which events count as important is under `importance` there.
+
 ## Proposed build steps (one at a time, each with its own plan, PR and playtest)
 
 1. **Event log with importance scores.** Visible in the debug menu.

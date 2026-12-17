@@ -18,7 +18,7 @@ A single-player dark fantasy life simulation, built as a standalone Windows desk
 
 ## 2. What the game is
 
-The Hollow Age is BitLife's pace and structure with a serious tone and an AI narrator. Each turn is one year: press **Age up**, then pick one thing to do from the year card (six options that fit who you are, from Dave's approved lists). Bigger picks open a short scene you play by writing what you do; the engine rolls the dice and the AI narrates in a light novel voice. Rest, work, train and travel sit in the bottom tabs. Big moments (first spell, duels, bosses, deaths) open short detailed scenes, then the game returns to the yearly pace until the character dies and the game writes an epitaph.
+The Hollow Age is BitLife's pace and structure with a serious tone and an AI narrator. Each turn is one year: press **Age up**, then pick one thing to do from the year card (six options that fit who you are, from Dave's approved lists). Bigger picks open a short scene you play by writing what you do; the engine rolls the dice and the AI narrates in a light novel voice. Rest, work, train and travel sit in the bottom tabs. Big moments (first spell, duels, bosses, deaths) open short detailed scenes, then the game returns to the yearly pace until the character dies. A death of old age gives a last moment (how they meet it, and last words), then the death screen shows the headstone, the epitaph the AI writes once (new "Epitaph" model setting), the life's key moments and what they never knew.
 
 Players invent their own magic and martial techniques by describing what they attempt; skills then evolve from how they are actually used. The world moves on its own: scheduled lore events, NPCs who grow up, rise and fall, and consequences that come back years later.
 

@@ -97,6 +97,8 @@ export interface YearCardView {
   /** The body's warning for this year (D67), or null. */
   warning: string | null;
   profile: {
+    /** The last moment, while the character is on their deathbed (D68). */
+    deathbed: { prompt: string; facings: { id: string; label: string; line: string }[] } | null;
     /** How worn the body is, in words (D67). */
     body: { condition: string; name: string; about: string };
     /** Set once the life has ended (D67). */
@@ -153,4 +155,26 @@ export interface DebugInfoView {
     why: string[];
     summary: string;
   }[];
+}
+
+/** The death screen (D68): the headstone, the epitaph and the facts of a finished life. */
+export interface DeathView {
+  name: string;
+  epithet: string | null;
+  born: number;
+  died: number;
+  age: number;
+  causeText: string;
+  place: string | null;
+  birthplace: string | null;
+  /** How they met an old-age death; null for sudden deaths. */
+  facing: { label: string; line: string } | null;
+  lastWords: string | null;
+  /** The chronicle paragraph, written once (AI or the fallback template). */
+  chronicle: string;
+  source: 'ai' | 'stored' | 'plain';
+  keyMoments: { year: number; age: number; text: string }[];
+  facts: { label: string; value: string }[];
+  /** Hidden things the life never learned. */
+  neverKnew: string[];
 }

@@ -10,3 +10,4 @@ export * from './yearcard';
 export * from './scenes';
 export * from './rewards';
 export * from './views';
+export * from './epitaph';

@@ -83,6 +83,16 @@ export function buildYearCardView(state: GameState, lore: LoreBible): YearCardVi
     options,
     warning: bodyWarning(state, lore.rules),
     profile: {
+      deathbed: c.deathbed
+        ? {
+            prompt: lore.epitaph.lastMoment.prompt,
+            facings: Object.entries(lore.epitaph.lastMoment.facings).map(([id, f]) => ({
+              id,
+              label: f.label,
+              line: f.line,
+            })),
+          }
+        : null,
       body: (() => {
         const b = bodyOf(state);
         const lines = lore.rules.ageing.conditions[b.condition];

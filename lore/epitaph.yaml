@@ -1,0 +1,59 @@
+# Death and epitaph, step 3 (D68). Every line here is Dave's to change; nothing else needs editing.
+# How to change things: docs/design/death-and-epitaph.md, "Where to change the epitaph".
+
+# Epithets: the first rule whose conditions all hold gives the title ("Ilse the Devout").
+# Conditions: diedBefore, livedPast (age), socialRanks (at death), arenaWinsAtLeast,
+# woundsAtLeast, topPath {id, rankAtLeast} (the highest path), goldAtLeast. No rule fits: no epithet.
+epithets:
+  - { title: the Brief, diedBefore: 16 }
+  - { title: the Undying, livedPast: 100 }
+  - { title: the Crowned, socialRanks: [royal] }
+  - { title: the Lordly, socialRanks: [high_noble] }
+  - { title: the Unbroken, arenaWinsAtLeast: 10 }
+  - { title: the Scarred, woundsAtLeast: 3 }
+  - { title: the Devout, topPath: { id: faith, rankAtLeast: 8 } }
+  - { title: the Blade, topPath: { id: warrior, rankAtLeast: 8 } }
+  - { title: Coinsword, topPath: { id: mercenary, rankAtLeast: 8 } }
+  - { title: the Learned, topPath: { id: scholar, rankAtLeast: 8 } }
+  - { title: the Wise, topPath: { id: arcane, rankAtLeast: 8 } }
+  - { title: Ironhand, topPath: { id: craft, rankAtLeast: 8 } }
+  - { title: Goldtongue, topPath: { id: trade, rankAtLeast: 8 } }
+  - { title: the Wild, topPath: { id: wilds, rankAtLeast: 8 } }
+  - { title: the Mender, topPath: { id: healer, rankAtLeast: 8 } }
+  - { title: the Unseen, topPath: { id: shadow, rankAtLeast: 8 } }
+  - { title: Silvertongue, topPath: { id: court, rankAtLeast: 8 } }
+  - { title: the Far-walker, topPath: { id: wanderer, rankAtLeast: 8 } }
+  - { title: the Rich, goldAtLeast: 1000 }
+  - { title: the Forgotten, socialRanks: [outcast] }
+
+# The last moment before an old-age death: how the character meets it, plus optional last words.
+lastMoment:
+  prompt: Your time has come. How do you meet it?
+  facings:
+    peace:
+      label: At peace
+      line: I have lived enough.
+      closing: They went quietly, at peace with what they had been.
+    defiant:
+      label: Defiant
+      line: Not yet. Not like this.
+      closing: They did not go quietly.
+    afraid:
+      label: Afraid
+      line: Don't let it be dark.
+      closing: At the end, they were afraid of the dark.
+    bitter:
+      label: Bitter
+      line: All of it, for nothing.
+      closing: They died bitter, sure it had all been for nothing.
+  suddenClosing: Death came for them without warning.
+
+# What the AI is told when it writes the chronicle paragraph.
+tone: >-
+  Write as a chronicler of Ejdrad recording a finished life. Third person, past tense, 80 to 120
+  words. Begin with who they were and how they died, then their key moments in order of weight.
+  Judge the life a little, never cruelly, and only from the facts given. Invent nothing.
+
+# The epitaph without AI. Placeholders: {name} {epithet} {born} {birthplace} {cause} {age}
+# {place} {moments} {closing}. {epithet} includes its leading space, or is empty.
+fallback: '{name}{epithet}, born {born} in {birthplace}, {cause} at {age} in {place}. {moments} {closing}'

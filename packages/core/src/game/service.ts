@@ -24,6 +24,7 @@ import {
   type ActionOutcome,
   type GameState,
   type DebugInfoView,
+  type DeathView,
   type SaveMeta,
   type EventLogEntry,
   type SceneOddsView,
@@ -37,6 +38,13 @@ import { once } from './once';
 import { SceneFlow } from './scene-flow';
 import { buildYearCardView } from './year-card-view';
 import { buildDebugInfo } from './debug-view';
+import {
+  buildDeathFacts,
+  buildEpitaphPrompt,
+  EPITAPH_SCHEMA_NAME,
+  EpitaphSchema,
+  plainEpitaph,
+} from './epitaph';
 import type { SaveStore } from '../db/store';
 import type { LoreBible } from '../lore/importer';
 import {
@@ -210,6 +218,51 @@ export class GameService {
       data: { job: 'year', mood: r.value.mood },
     });
     return { year, age, story: r.value.story, mood: r.value.mood, source: r.source, note: null };
+  }
+
+  // --- Death screen and epitaph (D68) ----------------------------------------
+
+  /**
+   * The death screen for a finished life. The epitaph is written once (by the
+   * AI, or from the fallback template) and stored; later calls return it.
+   */
+  deathView(saveId: string): Promise<DeathView> {
+    return once(this.running, `epitaph:${saveId}`, () => this.tellDeath(saveId));
+  }
+
+  private async tellDeath(saveId: string): Promise<DeathView> {
+    const state = this.store.loadState(saveId);
+    if (!state.character.death) throw new Error('This life has not ended.');
+    const log = this.store.eventLog(saveId);
+    const facts = buildDeathFacts(state, log, this.lore);
+    const stored = log.find((e) => e.data.job === 'epitaph');
+    if (stored) return { ...facts, chronicle: String(stored.data.text), source: 'stored' };
+    const plain = plainEpitaph(facts, this.lore);
+    // Keyed to the action that ended the life, so a retry reuses a recorded answer.
+    const last = this.store.listActions(saveId).at(-1);
+    const r = await this.ai.run(
+      'epitaph',
+      {
+        cachedPrefix: buildFixedPrefix(this.lore),
+        prompt: buildEpitaphPrompt(facts, plain, this.lore),
+        schemaName: EPITAPH_SCHEMA_NAME,
+        schema: EpitaphSchema,
+      },
+      { saveId, actionId: last?.id ?? null, costLimitUsd: state.meta.costLimitUsd },
+    );
+    const chronicle = r.ok ? r.value.epitaph : plain;
+    // Only a real epitaph is kept: a failed call tries again next time.
+    if (r.ok)
+      this.store.appendEvent(saveId, {
+        year: state.character.death.year,
+        age: state.character.death.age,
+        actionId: null,
+        kind: 'scene',
+        summary: chronicle.slice(0, 600),
+        importance: 10,
+        data: { job: 'epitaph', text: chronicle, epithet: facts.epithet },
+      });
+    return { ...facts, chronicle, source: r.ok ? 'ai' : 'plain' };
   }
 
   // --- Year scenes (D34): see scene-flow.ts ----------------------------------

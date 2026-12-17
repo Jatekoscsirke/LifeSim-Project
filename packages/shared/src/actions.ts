@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { ConditionInstanceSchema, EffectSchema } from './effects';
 import { ActionIdSchema, IdSchema } from './ids';
 import { SceneIntentSchema } from './scenes';
+import { FACINGS } from './epitaph';
 
 /**
  * What the debug panel can set (D63). Every field is optional; values are absolute.
@@ -63,6 +64,13 @@ export const ActionRequestSchema = z.discriminatedUnion('kind', [
   }),
   /** Walk away from the year's scene; it ends with what was done so far. */
   z.object({ id: ActionIdSchema, kind: z.literal('scene_leave') }),
+  /** The last moment before an old-age death (D68): how the character meets it, and last words. */
+  z.object({
+    id: ActionIdSchema,
+    kind: z.literal('last_moment'),
+    facing: z.enum(FACINGS),
+    words: z.string().max(300).optional(),
+  }),
   /** Development only: applies effects directly. Disabled in release builds. */
   z.object({
     id: ActionIdSchema,

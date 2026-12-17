@@ -12,7 +12,9 @@ import { BottomBar, type Tab } from './play/BottomBar';
 import { CharacterPanel } from './play/CharacterPanel';
 import { CharacterView } from './play/CharacterView';
 import { Chronicle } from './play/Chronicle';
+import { DeathScreen } from './play/DeathScreen';
 import { DebugPanel } from './play/DebugPanel';
+import { LastMoment } from './play/LastMoment';
 import { LifeLog } from './play/LifeLog';
 import { SideNav, type View } from './play/SideNav';
 import { TopBar } from './play/TopBar';
@@ -41,6 +43,8 @@ export function Play(props: {
   const debugOn = Boolean(props.status?.debug);
   const [debugOpen, setDebugOpen] = useState(false);
   const [reveal, setReveal] = useState(false);
+  /** The death screen shows over a finished life until the player reads the log (D68). */
+  const [deathHidden, setDeathHidden] = useState(false);
   useEffect(() => {
     if (!debugOn) return;
     const onKey = (e: KeyboardEvent) => {
@@ -102,9 +106,14 @@ export function Play(props: {
       <CharacterPanel state={state} info={info} card={card} cost={g.cost} status={props.status} />
       <BottomBar view={view} setView={setView} tab={tab} setTab={setTab} />
 
-      <button className="g-ageup" disabled={busy || !c.alive} data-testid="age-up" onClick={ageUp}>
+      <button
+        className="g-ageup"
+        disabled={busy || (!c.alive && !deathHidden)}
+        data-testid="age-up"
+        onClick={c.alive ? ageUp : () => setDeathHidden(false)}
+      >
         <Icon name="hourglass" size={30} />
-        <span>{c.alive ? 'AGE UP' : 'LIFE ENDED'}</span>
+        <span>{c.alive ? 'AGE UP' : deathHidden ? 'EPITAPH' : 'LIFE ENDED'}</span>
       </button>
 
       {ageWarn && (
@@ -121,6 +130,26 @@ export function Play(props: {
         />
       )}
 
+      {card?.profile.deathbed && (
+        <LastMoment
+          deathbed={card.profile.deathbed}
+          busy={busy}
+          onChoose={(facing, words) =>
+            void act({ kind: 'last_moment', facing, ...(words.trim() ? { words } : {}) })
+          }
+        />
+      )}
+      {!c.alive && !deathHidden && (
+        <DeathScreen
+          saveId={saveId}
+          onError={props.onError}
+          onMenu={props.onMenu}
+          onLog={() => {
+            setDeathHidden(true);
+            setView('log');
+          }}
+        />
+      )}
       {g.cardOpen && card?.hasCard && !card.pickedId && (
         <YearCard
           card={card}

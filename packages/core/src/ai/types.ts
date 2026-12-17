@@ -10,6 +10,7 @@ export const AI_JOBS = [
   'skill_creation', // M3
   'major_moment', // bosses, revelations, transcendence (M4+)
   'summary', // period summaries (M2), batchable
+  'epitaph', // the chronicle paragraph when a life ends (D68)
   'diagnostic', // M1 test call
 ] as const;
 export type AiJob = (typeof AI_JOBS)[number];

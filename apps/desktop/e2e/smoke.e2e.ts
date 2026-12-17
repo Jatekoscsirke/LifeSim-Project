@@ -436,11 +436,28 @@ try {
   await win.click('[data-testid=age-up]');
   await win.waitForSelector('[data-testid=age-warning]');
   await win.click('[data-testid=age-warning-confirm]');
-  await win.waitForSelector('[data-testid=death-record] >> text=Died of old age');
-  check(true, 'Age Up with a dying body ends the life, with the cause recorded');
-  check(await win.locator('[data-testid=age-up]').isDisabled(), 'Age Up is disabled after death');
-  await win.waitForSelector('[data-testid=age-up] >> text=LIFE ENDED');
+  // The last moment (D68): how to meet death, and last words.
+  await win.waitForSelector('[data-testid=last-moment]');
+  check(true, 'Age Up with a dying body opens the last moment');
+  if (shots) await win.screenshot({ path: join(shots, 'last-moment.png') });
+  await win.fill('[data-testid=last-words]', 'Tell them I tried.');
+  await win.click('[data-testid=facing-defiant]');
+  await win.waitForSelector('[data-testid=death-screen] [data-testid=epitaph]');
+  check(true, 'the death screen shows the epitaph');
+  await win.waitForSelector('[data-testid=headstone] >> text=Tell them I tried.');
+  await win.waitForSelector('[data-testid=headstone] >> text=Died of old age');
+  check(true, 'the headstone shows the cause and the last words');
+  check(
+    (await win.locator('[data-testid=epitaph]').textContent())?.includes('did not go quietly') ??
+      false,
+    'the epitaph reflects how the character met death',
+  );
   if (shots) await win.screenshot({ path: join(shots, 'death.png') });
+  await win.click('[data-testid=death-log]');
+  await win.waitForSelector('[data-testid=death-screen]', { state: 'detached' });
+  await win.waitForSelector('[data-testid=death-record] >> text=Died of old age');
+  await win.waitForSelector('[data-testid=age-up] >> text=EPITAPH');
+  check(true, 'the life log can be read after death, and the epitaph reopened');
 
   await win.click('text=Check save integrity');
   await win.waitForSelector('text=Replay OK');
@@ -459,9 +476,8 @@ try {
     'the title screen shows the life as ended',
   );
   await w2.click('text=Life of Ilse');
-  await w2.waitForSelector('[data-testid=age] >> text=19');
-  await w2.waitForSelector('[data-testid=death-record]');
-  check(true, 'the save survives a restart, still ended');
+  await w2.waitForSelector('[data-testid=death-screen] [data-testid=epitaph]');
+  check(true, 'the save survives a restart: a finished life opens on its death screen');
   await again.close();
 
   // Model per function (D30): with a (fake, never called) ChatGPT key, each part
@@ -476,8 +492,8 @@ try {
   await w3.selectOption('#ai-mode', 'openai');
   await w3.waitForSelector('[data-testid=ai-models]');
   check(
-    (await w3.locator('[data-testid=ai-models] select').count()) === 7,
-    'a model dropdown for each of the 7 AI functions',
+    (await w3.locator('[data-testid=ai-models] select').count()) === 8,
+    'a model dropdown for each of the 8 AI functions',
   );
   check(
     (await w3.locator('[data-testid=model-year] option').first().textContent())?.includes(

@@ -8,6 +8,8 @@ import { join, relative } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import {
   BackgroundFileSchema,
+  EpitaphContentSchema,
+  type EpitaphContent,
   BloodlineFileSchema,
   type BackgroundFile,
   RealmFileSchema,
@@ -44,6 +46,8 @@ export interface LoreBible {
   /** The year card: paths, standing, tuning and all options (D31, D32). */
   yearContent: YearContent;
   entries: Map<string, LoreEntry>;
+  /** Epithets, the last moment and the epitaph's wording (lore/epitaph.yaml, D68). */
+  epitaph: EpitaphContent;
   /** The narrator's voice (lore/narrator.txt), sent with every AI call. Empty if missing. */
   narrator: string;
 }
@@ -200,6 +204,21 @@ export function importLore(dir: string): LoreBible {
       ),
     );
 
+  const epitaphParsed = EpitaphContentSchema.safeParse(
+    readYaml(join(dir, 'epitaph.yaml'), problems, dir),
+  );
+  if (!epitaphParsed.success) problems.push(...zodProblems('epitaph.yaml', epitaphParsed.error));
+  else if (cardParsed.success) {
+    const paths = new Set(cardParsed.data.paths.map((p) => p.id));
+    const ranks = new Set(cardParsed.data.socialRanks.map((r) => r.id));
+    for (const e of epitaphParsed.data.epithets) {
+      if (e.topPath && !paths.has(e.topPath.id))
+        problems.push(`epitaph.yaml: "${e.title}" names unknown path "${e.topPath.id}"`);
+      for (const r of e.socialRanks ?? [])
+        if (!ranks.has(r)) problems.push(`epitaph.yaml: "${e.title}" names unknown rank "${r}"`);
+    }
+  }
+
   const entries = new Map<string, LoreEntry>();
   for (const path of listMarkdown(dir)) {
     const file = relative(dir, path).replace(/\\/g, '/');
@@ -277,7 +296,8 @@ export function importLore(dir: string): LoreBible {
     !bgParsed.success ||
     !cardParsed.success ||
     !scenesParsed.success ||
-    !rewardsParsed.success
+    !rewardsParsed.success ||
+    !epitaphParsed.success
   ) {
     throw new LoreImportError(problems);
   }
@@ -295,6 +315,7 @@ export function importLore(dir: string): LoreBible {
       rewards: rewardsParsed.data,
     },
     entries,
+    epitaph: epitaphParsed.data,
     narrator: existsSync(join(dir, 'narrator.txt'))
       ? readFileSync(join(dir, 'narrator.txt'), 'utf8').replace(/\r\n/g, '\n').trim()
       : '',

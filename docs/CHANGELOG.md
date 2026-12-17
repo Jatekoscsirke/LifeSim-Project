@@ -19,6 +19,25 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: death and epitaph, step 3: death screen and epitaph (D68)
+
+### Added
+- **The last moment.** A death of old age now comes with a deathbed: the Age Up that rolls it asks how the character meets the end (at peace, defiant, afraid or bitter) and lets the player write last words. Nothing else can be done until it is answered.
+- **The death screen** after every death: a headstone with name, epithet, years, cause, place and last words, the chronicle paragraph, the 3 to 5 most important moments of the life, a facts panel and "What they never knew". Read the life log from it, or go back to the main menu. Age Up reads "Epitaph" and reopens it; loading a finished life opens on it.
+- **Epithets** from Dave's table (for example "the Brief", "the Devout", "the Unbroken"): the first rule that fits.
+
+### AI
+- New AI function **Epitaph** in the model settings. It writes the chronicle once, from the engine's fact sheet, third person, judging a little, inventing nothing; it is stored and never rewritten. Without the AI a plain template version is shown and the AI tries again next time.
+
+### Lore
+- `lore/epitaph.yaml`: epithets, the last-moment choices and closings, the epitaph tone and the fallback template. Every text is Dave's to change (see `docs/design/death-and-epitaph.md`, "Where to change the epitaph").
+
+### Save format
+- Characters gain `deathbed`; the death record gains `facing` and `lastWords`. Older saves load with the defaults.
+
+### Tests
+- `epitaph.test`: last moment, epitaph written once and stored, plain fallback, sudden death, refusal for a living character. e2e: the last moment, the death screen, reopening it and loading a finished life.
+
 ## [Unreleased] — Milestone 2: death and epitaph, step 2: ageing and the end of a life (D67)
 
 ### Added
