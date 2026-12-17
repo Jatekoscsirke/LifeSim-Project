@@ -18,7 +18,9 @@ import { Rng, type GameState, type SceneState } from '@hollow/shared';
 import {
   buildSeedPrompt,
   aimedLegend,
+  buildSeedQuestionPrompt,
   fitSeedPick,
+  plainSeedQuestion,
   reachableLegends,
   guessSeeds,
   importLore,
@@ -169,6 +171,23 @@ describe('seed traits: birth (D73)', () => {
       'restless',
       'curious',
     ]);
+  });
+  it('"Answer questions" asks broad to specific, tailored to the answers, then reads fate', async () => {
+    const t = setup();
+    const q1 = await t.game.seedQuestion([]);
+    expect(q1).toMatchObject({ n: 1, total: 5 });
+    expect(buildSeedQuestionPrompt(file, [])).toMatch(/question 1 of 5/);
+    const answers = [{ question: q1.question, answer: 'I want to wander and explore, free.' }];
+    const q2 = await t.game.seedQuestion(answers);
+    expect(q2.n).toBe(2);
+    // The next question is built on the player's own words, and never names a legend or god.
+    const prompt = buildSeedQuestionPrompt(file, answers);
+    expect(prompt).toMatch(/wander and explore/);
+    expect(prompt).not.toMatch(/fenrir|icarus|astra/i);
+    expect(plainSeedQuestion(5)).not.toBe(plainSeedQuestion(1));
+    const r = await t.game.answerSeeds(answers);
+    expect(r.seeds).toContain('restless');
+    expect(r.omen.length).toBeGreaterThan(0);
   });
   it('maps the aim number to a legend only when the chosen seeds reach it', () => {
     const i = file.legends.findIndex((l) => l.id === 'fenrir') + 1;

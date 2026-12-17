@@ -48,6 +48,8 @@ export const SeedFileSchema = z.object({
     penalty: z.number().int(),
     cardFit: z.number().min(0),
     streak: z.number().int().min(1),
+    /** "Answer questions": how many questions the seer asks before reading fate. */
+    questions: z.number().int().min(1).max(10).default(5),
   }),
   situations: z.array(z.object({ id: z.string().min(1).max(40), means: z.string().min(1) })),
   seeds: z.array(SeedDefSchema).min(1),

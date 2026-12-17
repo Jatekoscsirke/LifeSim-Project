@@ -164,6 +164,10 @@ function status(rt: Runtime): AppStatus {
 }
 
 const SaveId = z.uuid();
+/** "Answer questions" (D73): the seer's questions and the player's answers so far. */
+const SeedAnswers = z.array(
+  z.object({ question: z.string().min(1).max(300), answer: z.string().trim().min(1).max(400) }),
+);
 
 function registerIpc(rt: Runtime): void {
   const handlers: {
@@ -236,6 +240,8 @@ function registerIpc(rt: Runtime): void {
     },
     describeSeeds: (wish: unknown) =>
       rt.game.describeSeeds(z.string().trim().min(1).max(600).parse(wish)),
+    seedQuestion: (answers: unknown) => rt.game.seedQuestion(SeedAnswers.max(9).parse(answers)),
+    answerSeeds: (answers: unknown) => rt.game.answerSeeds(SeedAnswers.min(1).parse(answers)),
     load: (saveId: unknown) => rt.game.load(SaveId.parse(saveId)),
     deleteSave: (saveId: unknown) => rt.store.deleteSave(SaveId.parse(saveId)),
     perform: (saveId: unknown, action: unknown) =>

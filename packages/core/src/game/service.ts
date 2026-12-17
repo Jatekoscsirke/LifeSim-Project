@@ -58,6 +58,13 @@ import {
   plainOmen,
   aimedLegend,
   reachableLegends,
+  answersText,
+  buildSeedQuestionPrompt,
+  plainSeedQuestion,
+  SEED_QUESTION_SCHEMA_NAME,
+  SeedQuestionSchema,
+  type SeedAnswer,
+  type SeedQuestion,
   SEED_PICK_SCHEMA_NAME,
   SeedPickSchema,
   type SeedOmen,
@@ -216,12 +223,41 @@ export class GameService {
    * a plain omen are used. Nothing is saved: the player accepts, asks again or changes it.
    */
   async describeSeeds(wish: string): Promise<SeedOmen> {
+    return this.readSeeds(wish, 600);
+  }
+
+  /** "Answer questions" (D73): the seer's next question, tailored to the answers so far. */
+  async seedQuestion(answers: SeedAnswer[]): Promise<SeedQuestion> {
+    const file = this.lore.yearContent.seeds;
+    const n = answers.length + 1;
+    const total = file.tuning.questions;
+    const r = await this.ai.run(
+      'character_creation',
+      {
+        cachedPrefix: buildFixedPrefix(this.lore),
+        prompt: buildSeedQuestionPrompt(file, answers),
+        schemaName: SEED_QUESTION_SCHEMA_NAME,
+        schema: SeedQuestionSchema,
+      },
+      { saveId: null, actionId: null, costLimitUsd: this.opts.defaultCostLimitUsd },
+    );
+    return r.ok
+      ? { question: r.value.question, n, total, source: 'ai' }
+      : { question: plainSeedQuestion(n), n, total, source: 'plain' };
+  }
+
+  /** "Answer questions" (D73): after the last answer, the omen and the pick. */
+  async answerSeeds(answers: SeedAnswer[]): Promise<SeedOmen> {
+    return this.readSeeds(answersText(answers), 4000);
+  }
+
+  private async readSeeds(wish: string, maxLength: number): Promise<SeedOmen> {
     const file = this.lore.yearContent.seeds;
     const r = await this.ai.run(
       'character_creation',
       {
         cachedPrefix: buildFixedPrefix(this.lore),
-        prompt: buildSeedPrompt(file, wish),
+        prompt: buildSeedPrompt(file, wish, maxLength),
         schemaName: SEED_PICK_SCHEMA_NAME,
         schema: SeedPickSchema,
       },

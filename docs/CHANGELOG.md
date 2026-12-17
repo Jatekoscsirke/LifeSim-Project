@@ -27,10 +27,12 @@ Section types used in each release:
 - Seeds grow when used where something real is at stake; repeating the same action stops counting after 3 in a row.
 - Year card options that suit your seeds come up more often.
 - Seeds and the omen show on the character panel and sheet, the death screen and the debug panel (set seeds and growth).
-- Playtest builds show, under the omen from Describe it, which legend the omen aimed at and every legend the 2 seeds can reach (Dave's request). Release builds never show it.
+- **Answer questions** (Dave's request): a seer asks 5 questions (`tuning.questions`), broad at first and sharper at the end, each tailored to your earlier answers; then the omen and the pick, like Describe it. Ask again, Start over and Change work as there.
+- Playtest builds show, under the omen from Describe it or Answer questions, which legend the omen aimed at and every legend the 2 seeds can reach (Dave's request). Release builds never show it.
 
 ### AI
 - New AI function "seed_pick" for Describe it: returns 2 seed ids from the fixed list, a short omen and the number of the hint it used (shown only in playtest builds); only seeds and legend hint lines are sent, never names or gods. Without the AI a keyword pick and a plain omen are used.
+- New AI function "seed_question" for Answer questions: returns one question, given the earlier questions and answers and which number it is. The seed names and descriptions are sent, never legends or gods. Without the AI five plain questions are used (in `packages/core/src/game/seeds.ts`, Dave's to change).
 - The scene intent gains `situations` (up to 4 of 14 fixed situations). The narrator's fact sheet gains the character's nature.
 
 ### Save format

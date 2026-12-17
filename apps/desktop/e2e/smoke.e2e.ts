@@ -87,6 +87,20 @@ try {
     'exactly 2 seeds are chosen',
   );
   if (shots) await win.screenshot({ path: join(shots, 'm2-new-life.png') });
+  // "Answer questions" (D73): five questions, then the omen.
+  await win.click('[data-testid=seed-mode-questions]');
+  await win.click('[data-testid=questions-begin]');
+  for (let i = 1; i <= 5; i++) {
+    await win.waitForSelector(`text=Question ${i} of 5`);
+    await win.fill('textarea[aria-label="Your answer"]', 'I want to learn every secret.');
+    await win.click('[data-testid=questions-next]');
+  }
+  await win.waitForSelector('[data-testid=omen]');
+  check(
+    ((await win.textContent('[data-testid=omen]')) ?? '').includes('Curious'),
+    'answering the seer picks seeds and speaks an omen',
+  );
+  if (shots) await win.screenshot({ path: join(shots, 'm2-new-life-questions.png') });
   await win.click('button:has-text("Describe it")');
   await win.fill('textarea[aria-label="Describe your life"]', 'I want to roam the world.');
   await win.click('[data-testid=read-fate]');

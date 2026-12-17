@@ -40,14 +40,69 @@ export function aimedLegend(aim: number, ids: string[], file: SeedFile): string 
   return l && l.seeds.every((s) => ids.includes(s)) ? l.id : null;
 }
 
-export function buildSeedPrompt(file: SeedFile, wish: string): string {
+export const SEED_QUESTION_SCHEMA_NAME = 'seed_question';
+
+export const SeedQuestionSchema = z.object({ question: z.string().min(1).max(240) });
+
+/** One question from the seer and the player's answer ("Answer questions", D73). */
+export interface SeedAnswer {
+  question: string;
+  answer: string;
+}
+
+export interface SeedQuestion {
+  question: string;
+  /** Counts from 1. */
+  n: number;
+  total: number;
+  source: 'ai' | 'plain';
+}
+
+/** The seer's next question, tailored to the answers so far: broad first, specific at the end. */
+export function buildSeedQuestionPrompt(file: SeedFile, answers: SeedAnswer[]): string {
+  const n = answers.length + 1;
+  const total = file.tuning.questions;
+  return [
+    'Job: before a soul is born, a seer questions it to learn its nature. Write the next question.',
+    `This is question ${n} of ${total}.`,
+    'Shape: the first questions are broad (what they want from this life, what they value, what they fear). The middle ones follow up on what their answers revealed. The last ones are specific and sharp: concrete dilemmas or either-or choices that test what the answers left open, so the seer can tell apart the natures below that still fit.',
+    'Tailor it to this player: build on their own words, never repeat a question, and never ask what an answer already settled.',
+    `The natures the seer chooses from (never name them, never mention traits, powers, legends or gods): ${file.seeds.map((s) => `${s.name}: ${s.about}`).join('; ')}.`,
+    'Write one question, at most 2 short sentences, in plain words, spoken to the player as "you". Dark fantasy tone, no game terms.',
+    answers.length
+      ? `The questions and answers so far:\n${answersText(answers)}`
+      : 'No questions asked yet.',
+  ].join('\n');
+}
+
+/** The questions and answers as one text for the seer. */
+export function answersText(answers: SeedAnswer[]): string {
+  return answers
+    .map((a, i) => `${i + 1}. Q: ${a.question.slice(0, 240)}\nA: ${a.answer.slice(0, 400)}`)
+    .join('\n');
+}
+
+/** The questions used without the AI (broad to specific). */
+const PLAIN_QUESTIONS = [
+  'What do you want this life to be about?',
+  'What would you never give up, whatever it cost you?',
+  'When trouble finds you, do you face it, slip around it, or outthink it?',
+  'Who would you bleed for, and what would you do to keep them?',
+  'If one thing could set you apart from everyone else, what would it be?',
+];
+
+export function plainSeedQuestion(n: number): string {
+  return PLAIN_QUESTIONS[(n - 1) % PLAIN_QUESTIONS.length]!;
+}
+
+export function buildSeedPrompt(file: SeedFile, wish: string, maxLength = 600): string {
   return [
     'Job: a newborn is given its nature. Read what the player wants from this life and how they want to play it, and pick the seed traits that suit it best.',
     `Pick exactly ${file.tuning.pick} different seeds from this list, by id: ${file.seeds.map((s) => `${s.id} = ${s.name}: ${s.about}`).join('; ')}.`,
     'Then write the omen: 1-2 sentences, like a seer bent over the cradle. Dark and mystical. Hint at the kind of power the chosen seeds could one day grow into, using one of the possibilities below whose seeds are both chosen. Never name a power, a legend or a god, never mention gods at all, and promise nothing.',
     'Set aim to the number of the possibility the omen hints at.',
     `Possibilities (number, the seeds that lead there, the hint): ${file.legends.map((l, i) => `#${i + 1} ${l.seeds.join('+')}: ${l.hint}`).join(' | ')}`,
-    `What the player wrote: """${wish.slice(0, 600)}"""`,
+    `What the player wrote: """${wish.slice(0, maxLength)}"""`,
   ].join('\n');
 }
 
@@ -97,5 +152,9 @@ export function registerMockSeeds(mock: MockProvider, file: () => SeedFile): voi
     const seeds = guessSeeds(wish, file());
     const aim = file().legends.findIndex((l) => l.seeds.every((s) => seeds.includes(s))) + 1;
     return { seeds, omen: `[Mock omen] ${plainOmen(seeds, file())}`.slice(0, 300), aim };
+  });
+  mock.register(SEED_QUESTION_SCHEMA_NAME, (_rng, req) => {
+    const n = Number(/This is question (\d+) of/.exec(req.prompt)?.[1] ?? 1);
+    return { question: `[Mock] ${plainSeedQuestion(n)}` };
   });
 }

@@ -89,6 +89,18 @@ export interface CreationInfo {
 export type SeedChoice = { mode: 'pick'; ids: string[]; omen?: string | null } | { mode: 'roll' };
 
 /** "Describe it": the seeds the AI picked and the omen it spoke. */
+export interface SeedAnswerView {
+  question: string;
+  answer: string;
+}
+
+export interface SeedQuestionView {
+  question: string;
+  n: number;
+  total: number;
+  source: 'ai' | 'plain';
+}
+
 export interface SeedOmenView {
   seeds: string[];
   omen: string;
@@ -130,6 +142,10 @@ export interface HollowApi {
   }): Promise<GameState>;
   /** "Describe it" (D73): seeds and an omen for the life the player describes. */
   describeSeeds(wish: string): Promise<SeedOmenView>;
+  /** "Answer questions" (D73): the seer's next question, broad first, specific at the end. */
+  seedQuestion(answers: SeedAnswerView[]): Promise<SeedQuestionView>;
+  /** "Answer questions" (D73): the omen and the pick after the last answer. */
+  answerSeeds(answers: SeedAnswerView[]): Promise<SeedOmenView>;
   load(saveId: string): Promise<GameState>;
   deleteSave(saveId: string): Promise<void>;
   perform(
@@ -166,6 +182,8 @@ export const CHANNELS = [
   'listSaves',
   'createLife',
   'describeSeeds',
+  'seedQuestion',
+  'answerSeeds',
   'load',
   'deleteSave',
   'perform',

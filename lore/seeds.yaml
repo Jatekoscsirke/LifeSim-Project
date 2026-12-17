@@ -17,6 +17,7 @@ tuning:
   penalty: -2 # roll penalty when a seed's downside situation fits
   cardFit: 1.2 # year card score for options on a seed's paths
   streak: 3 # the same situation counts for growth at most this many times in a row
+  questions: 5 # "Answer questions" at creation: questions before fate is read, broad to specific
 
 # The situations the AI may name for a moment. The engine maps them to seeds.
 situations:
