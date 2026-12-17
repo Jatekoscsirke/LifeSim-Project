@@ -12,3 +12,4 @@ export * from './scenes';
 export * from './rewards';
 export * from './importance';
 export * from './ageing';
+export * from './epitaph';

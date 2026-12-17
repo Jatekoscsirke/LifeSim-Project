@@ -215,3 +215,110 @@
   display: inline-flex;
   cursor: help;
 }
+
+/* The last moment and the death screen (D70). */
+.lm-words {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 640px;
+  margin: 0 auto 14px;
+}
+.lm-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.lm-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  text-align: left;
+}
+.lm-choice b {
+  font-family: var(--display);
+  color: var(--gold);
+  font-size: 18px;
+}
+.death-backdrop {
+  background: rgba(3, 2, 4, 0.9);
+}
+.death {
+  width: min(1040px, 94vw);
+}
+.headstone {
+  text-align: center;
+  padding: 10px 0 14px;
+  border-bottom: 1px solid var(--gold-faint);
+}
+.headstone small {
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--quiet);
+}
+.headstone h1 {
+  margin: 6px 0 2px;
+  font-family: var(--display);
+  font-size: 40px;
+}
+.headstone .epithet {
+  color: var(--gold);
+}
+.headstone .dates {
+  margin: 0;
+  letter-spacing: 0.2em;
+  color: var(--gold);
+}
+.headstone .cause {
+  margin: 6px 0 0;
+}
+.headstone .last-words {
+  margin: 6px 0 0;
+  font-style: italic;
+  color: var(--crimson-bright);
+}
+.chronicle-text {
+  max-width: 760px;
+  margin: 18px auto;
+  font-size: 18px;
+  line-height: 1.6;
+  font-style: italic;
+}
+.death-cols {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 24px;
+}
+.death-cols h3 {
+  margin: 8px 0 6px;
+  font-family: var(--display);
+  color: var(--gold);
+}
+.moments {
+  margin: 0;
+  padding-left: 18px;
+}
+.moments li {
+  margin-bottom: 6px;
+}
+.death-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 0;
+}
+.death-facts div {
+  display: contents;
+}
+.death-facts dt {
+  color: var(--quiet);
+}
+.death-facts dd {
+  margin: 0;
+}
+.death-buttons {
+  justify-content: center;
+  gap: 12px;
+  margin-top: 18px;
+}

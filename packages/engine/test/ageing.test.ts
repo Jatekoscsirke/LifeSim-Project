@@ -209,7 +209,7 @@ describe('injuries and frailty (Dave, D67)', () => {
 describe('dying of old age in play (D67)', () => {
   const opts = { allowDebug: true };
 
-  it('ends the life at Age Up with the cause recorded, and nothing more can be done', () => {
+  it('rolls death at Age Up, plays the last moment, then ends the life for good', () => {
     let s = freshState('old');
     s = resolveAction(s, { id: uid(), kind: 'debug_set', set: { age: 90 } }, RULES, opts).state;
     s = resolveAction(
@@ -219,15 +219,30 @@ describe('dying of old age in play (D67)', () => {
       opts,
     ).state;
     expect(s.character.body?.condition).toBe('dying');
-    const r = resolveAction(s, { id: uid(), kind: 'age_up' }, RULES, opts);
+    const bed = resolveAction(s, { id: uid(), kind: 'age_up' }, RULES, opts);
+    // The death is rolled, but the last moment comes first (D70).
+    expect(bed.state.character.deathbed).toBe(true);
+    expect(bed.state.character.alive).toBe(true);
+    expect(bed.state.character.yearCard).toBeNull();
+    expect(resolveAction(bed.state, { id: uid(), kind: 'rest' }, RULES, opts).outcome.reason).toBe(
+      'Your last moment has come.',
+    );
+    const r = resolveAction(
+      bed.state,
+      { id: uid(), kind: 'last_moment', facing: 'defiant', words: 'Not yet.' },
+      RULES,
+      opts,
+    );
     expect(r.state.character.alive).toBe(false);
+    expect(r.state.character.deathbed).toBe(false);
+    expect(r.state.character.death).toMatchObject({ facing: 'defiant', lastWords: 'Not yet.' });
     expect(r.state.character.death).toMatchObject({
       cause: 'old_age',
       causeText: 'Died of old age',
       age: 91,
     });
     expect(r.state.meta.endedAt).toBe(String(r.state.meta.currentYear));
-    expect(r.outcome.plainSummary).toMatch(/Ilse dies\.$/);
+    expect(r.outcome.plainSummary).toBe('"Not yet." Ilse dies.');
     expect(resolveAction(r.state, { id: uid(), kind: 'age_up' }, RULES, opts).outcome.result).toBe(
       'rejected',
     );
@@ -242,14 +257,14 @@ describe('dying of old age in play (D67)', () => {
         RULES,
         opts,
       ).state;
-      for (let i = 2; s.character.alive && i < 200; i++)
+      for (let i = 2; !s.character.deathbed && i < 200; i++)
         s = resolveAction(
           s,
           { id: `a0000000-0000-4000-8000-${String(i).padStart(12, '0')}`, kind: 'age_up' },
           RULES,
           opts,
         ).state;
-      return s.character.death?.age;
+      return s.character.deathbed ? s.character.age : undefined;
     };
     expect(play()).toBeDefined();
     expect(play()).toBe(play());
