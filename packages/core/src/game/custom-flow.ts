@@ -163,6 +163,7 @@ export class CustomFlow {
           situations: read.situations,
           earns: read.earns,
           risky: read.risky,
+          roll: read.roll,
         },
       },
       label: `Own deed, ${rules.deeds.sizes[read.size].name}`,
@@ -297,6 +298,7 @@ export class CustomFlow {
   ): Record<string, unknown> {
     if (action.kind !== 'own_deed' || outcome.beatStep === undefined) return {};
     const roll = outcome.rolls[0];
+    if (!roll) return { outcome: 'done', roll: null, check: 'no roll needed', mods: [] };
     return {
       outcome: OUTCOME_STEPS[outcome.beatStep],
       roll: roll ? `${roll.expression}: ${roll.total}` : null,

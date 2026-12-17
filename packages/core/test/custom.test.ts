@@ -31,6 +31,7 @@ const DEED: DeedIntent = {
   situations: [],
   earns: false,
   risky: false,
+  roll: true,
 };
 
 /** A grown-up life with an unpicked year card, on the mock AI. */
@@ -201,6 +202,28 @@ describe('typed actions in the game (D75)', () => {
     expect(line.data.outcome).toMatch(/disaster|failure|mixed|success|triumph/);
     expect(String(line.data.roll)).toMatch(/1d20\+/);
     expect(t.game.verifyReplay(t.id).ok).toBe(true);
+  });
+
+  it('roll only for what needs it: an ordinary act just happens (Dave)', async () => {
+    const t = life();
+    const words = 'I walk up to a girl in the village and start talking to her';
+    const id = uid();
+    const p = await t.game.customPreview(t.id, id, words);
+    expect(p.kind).toBe('deed');
+    expect(p.odds?.certain).toBe(true);
+    await t.game.customAction(t.id, id, words);
+    const done = t.store.getAction(id)!.outcome;
+    expect(done.rolls).toHaveLength(0);
+    expect(done.plainSummary).toMatch(/no roll needed/);
+    const line = t.game
+      .eventLog(t.id)
+      .find((e) => e.data.forAction === id && e.data.job === 'custom');
+    expect(line?.data.check).toBe('no roll needed');
+    // A risky deed always rolls, whatever the reading says.
+    const s = t.state();
+    const r = t.run(s, deed('brief', { roll: false, risky: true }));
+    expect(r.outcome.rolls).toHaveLength(1);
+    expect(t.run(s, deed('brief', { roll: false })).outcome.rolls).toHaveLength(0);
   });
 
   it('refuse the impossible and words aimed at the game, spending nothing', async () => {

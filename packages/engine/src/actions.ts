@@ -422,11 +422,13 @@ export function resolveAction(
       const beat = scene.plan[0]!;
       const intent = deedSceneIntent(action.intent);
       const r = resolveBeat(state, content, rules, scene, action.text, intent, rng);
-      rolls.push({
-        label: `Own deed (${r.attribute})`,
-        expression: `1d20+${r.bonus} vs ${r.target}`,
-        total: (r.roll ?? 0) + r.bonus,
-      });
+      // A deed that needs no roll just happens (Dave: roll only for what needs it).
+      if (r.roll !== null)
+        rolls.push({
+          label: `Own deed (${r.attribute})`,
+          expression: `1d20+${r.bonus} vs ${r.target}`,
+          total: r.roll + r.bonus,
+        });
       // Seed traits (D73): a risky deed is real risk, so a fitting seed can grow.
       growSeeds(
         next,
@@ -468,7 +470,11 @@ export function resolveAction(
       result = r.step >= 3 ? 'success' : r.step === 2 ? 'partial' : 'failure';
       beatStep = r.step;
       const word = OUTCOME_STEPS[r.step]!;
-      summary = `Own deed (${rules.deeds.sizes[action.size].name}): ${word}.${parts.length ? ` ${parts.join(', ')}.` : ''}`;
+      const head =
+        r.roll === null
+          ? `Own deed (${rules.deeds.sizes[action.size].name}), no roll needed: it happens as they wrote it.`
+          : `Own deed (${rules.deeds.sizes[action.size].name}): ${word}.`;
+      summary = `${head}${parts.length ? ` ${parts.join(', ')}.` : ''}`;
       break;
     }
     case 'rest': {

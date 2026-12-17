@@ -46,9 +46,28 @@ export function deedGrowthBeat(beat: SceneBeatPlan, intent: DeedIntent): SceneBe
   return intent.risky ? { ...beat, fight: true } : beat;
 }
 
-/** A deed's reading as a scene intent. Deeds always roll and reach for no story aims. */
+/** True when a deed needs a roll. A risky deed always rolls, whatever the reading says. */
+export function deedRolls(intent: DeedIntent): boolean {
+  return intent.roll !== false || intent.risky;
+}
+
+/**
+ * A deed's reading as a scene intent. A deed that needs no roll is a certain act (D45):
+ * it happens as written and scores the scene's certain step. Deeds reach for no story aims.
+ */
 export function deedSceneIntent(intent: DeedIntent): SceneIntent {
-  return { ...intent, possible: true, certain: false, aims: [], pursuesHint: false };
+  return {
+    attribute: intent.attribute,
+    boldness: intent.boldness,
+    shift: intent.shift,
+    note: intent.note,
+    traits: intent.traits,
+    situations: intent.situations,
+    possible: true,
+    certain: !deedRolls(intent),
+    aims: [],
+    pursuesHint: false,
+  };
 }
 
 export interface DeedGains {

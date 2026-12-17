@@ -58,8 +58,13 @@ export const DeedIntentSchema = z.object({
   situations: z.array(z.string().max(40)).max(4).default([]),
   /** Done for money: only then can it earn gold. */
   earns: z.boolean(),
-  /** Can hurt the character: only then can it cost health. */
+  /** Can hurt the character: only then can it cost health. A risky deed always rolls. */
   risky: z.boolean(),
+  /**
+   * The outcome is truly uncertain and failing matters (Dave: roll only for what needs it,
+   * like D&D). False for ordinary things a person simply does: it happens, with no roll.
+   */
+  roll: z.boolean().default(true),
 });
 export type DeedIntent = z.infer<typeof DeedIntentSchema>;
 
@@ -86,5 +91,7 @@ export const CustomReadSchema = z.object({
   situations: z.array(z.string().max(40)).max(4).default([]),
   earns: z.boolean(),
   risky: z.boolean(),
+  /** A deed needs a roll: someone or something resists, danger, skill under pressure, or chance. */
+  roll: z.boolean(),
 });
 export type CustomRead = z.infer<typeof CustomReadSchema>;

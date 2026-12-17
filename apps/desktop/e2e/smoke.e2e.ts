@@ -383,6 +383,15 @@ try {
   );
   await win.click('[data-testid=custom-change]');
   await win.fill('[data-testid=scene-input]', '');
+  // Roll only for what needs it (Dave): an ordinary act just happens, with no card.
+  await win.fill('[data-testid=scene-input]', 'I walk up to a girl in the village and talk to her');
+  await win.click('[data-testid=scene-send]');
+  await win.waitForSelector('[data-testid=custom-read] >> nth=2');
+  check(
+    !(await win.isVisible('[data-testid=custom-card]')) &&
+      /no roll needed/.test((await win.textContent('[data-testid=scene-reply] >> nth=-1')) ?? ''),
+    'an ordinary act just happens, with no roll and no card',
+  );
   if (shots) await win.screenshot({ path: join(shots, 'm2-play.png') });
 
   // A teenager in a village sees a full card: 5 matches and a wildcard.

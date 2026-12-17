@@ -25,13 +25,14 @@ Section types used in each release:
 - **The "write your own" box works all year.** Outside a scene you can type anything your character does. The words are read into one action and shown on a card first, with what they were read as and the months it takes; nothing is spent until you press Do it (or Roll), and Change puts the words back.
 - **Matches a button:** rest, work, training an attribute, travelling to a place by name, or one of this year's card paths. The game runs exactly that action, by the same rules and costs as the button. A card path picked in words opens its scene.
 - **Own deed:** anything else (fishing the river, selling herbs at market). One roll by the scene rules, with the same odds card and modifiers. Its size (brief, a season, half a year) sets the months and the most it can give: one attribute up to +1/+1/+2, gold only when done for money (up to 5/15/30), health only when risky (up to 10/20/30% of max health). Success or better gives the full cap, mixed half. Placeholder numbers in `rules.yaml` (`deeds`), Dave's to tune. Own deeds are possible from age 3 (placeholder).
+- **Roll only for what needs it (Dave, like D&D):** an own deed rolls only when the outcome is truly uncertain and failing matters (someone resists, danger, skill under pressure, chance). Ordinary acts, like walking up to someone and talking, just happen: no roll and no card, and they count as the scene rules' certain result (half the caps, no health lost). A risky deed always rolls.
 - **Refused:** the impossible, or words aimed at the game instead of the world. Nothing is spent.
 - If the action can't be done now (too young, not enough months), the card says why and has no Do it.
 - The story shows your words with what they were read as (and a deed's roll and modifiers), then the narration, then the result line.
 - "Always roll at once" also skips this card, unless the words were refused or can't be done now.
 
 ### AI
-- New schema `custom_read` on the "Reading your replies" function: one action from a fixed list (match with button and target, deed with size, attribute, boldness, judgement, traits, situations, earns and risky, or refuse). The engine checks it: a match whose target doesn't exist becomes an own deed. The player's words are quoted and can't close their quotes. Without the AI, keywords are used and the card says so.
+- New schema `custom_read` on the "Reading your replies" function: one action from a fixed list (match with button and target, deed with size, attribute, boldness, judgement, traits, situations, earns, risky and whether it needs a roll, or refuse). The engine checks it: a match whose target doesn't exist becomes an own deed. The player's words are quoted and can't close their quotes. Without the AI, keywords are used and the card says so.
 - New schema `custom_story` on the "Scene narration" function: 1-2 paragraphs telling what came of the typed action, from the engine's outcome facts.
 
 ### Tests

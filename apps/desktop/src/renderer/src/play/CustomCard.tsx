@@ -51,7 +51,12 @@ export function CustomCard(props: {
           {caps}
         </p>
       )}
-      {v.odds && canDo ? (
+      {v.odds?.certain && (
+        <p className="quiet small" data-testid="custom-no-roll">
+          No roll needed: it simply happens.
+        </p>
+      )}
+      {v.odds && canDo && !v.odds.certain ? (
         <OddsCard
           view={v.odds}
           busy={props.busy}

@@ -153,7 +153,10 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
     });
     const v = view as CustomPreviewView | null;
     if (!v) return;
-    if (status?.rollAtOnce && v.kind !== 'refused' && !v.blocked) return doCustom(id, words);
+    // Nothing to weigh (Dave: roll only for what needs it): a deed with no roll just happens.
+    const noRoll = v.kind === 'deed' && Boolean(v.odds?.certain);
+    if ((status?.rollAtOnce || noRoll) && v.kind !== 'refused' && !v.blocked)
+      return doCustom(id, words);
     setCustom({ id, view: v });
   };
 
