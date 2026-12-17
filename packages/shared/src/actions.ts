@@ -137,5 +137,7 @@ export const ActionOutcomeSchema = z.object({
   plainSummary: z.string(),
   /** A scene reply's or own deed's result, 0 (disaster) to 4 (triumph); absent for other actions. */
   beatStep: z.number().int().min(0).max(4).optional(),
+  /** Set when this action ended the year (its last month spent): the new year's summary. */
+  newYear: z.string().optional(),
 });
 export type ActionOutcome = z.infer<typeof ActionOutcomeSchema>;

@@ -206,6 +206,12 @@ export const RulesetSchema = z.object({
     repeatFactor: z.number().min(0).max(1),
     restRoll: z.string().regex(/^\d+d\d+([+-]\d+)?$/),
     workRoll: z.string().regex(/^\d+d\d+([+-]\d+)?$/),
+    /**
+     * Letting the year pass turns unused months into one quiet rest: this roll,
+     * plus 1 health for every `quietRestPer` unused months. No repeats stack (Dave, 2026-12-17).
+     */
+    quietRestRoll: z.string().regex(/^\d+d\d+([+-]\d+)?$/),
+    quietRestPer: z.number().int().min(1),
     /** Work pays the roll plus the average attribute divided by this. */
     workAverageDivisor: z.number().min(1),
     /** Training on a d20 (D49). */

@@ -100,7 +100,7 @@ Goal: a 15–20 minute life that feels alive.
 | Plain-summary fallback when AI fails | 🟩 | life.test | |
 | Monthly time budget (12 months, diminishing returns) | 🟩 | actions.test, e2e | |
 | Main menu music | 🟪 | music.test, settings.test, e2e | D76: Dave's "Empire of Ashes" on the title and New Life screens, fade in, looped with a dip at the seam, fade out when a life starts; volume (45% default) and mute in Settings. Waiting on Dave's playtest |
-| Years pass naturally: no Age Up button | ⬜ | | Dave, 2026-12-17. Plan in "Time model: years pass naturally" below. When all 12 months are spent, the year rolls over on its own and the new year card appears. A small "Let the year pass" button stays. Build after custom free-text actions (PR 24) and the main menu music are merged |
+| Years pass naturally: no Age Up button | 🟩 | actions.test, yearpass.test, e2e | D77, step 1 of "Time model: years pass naturally" below. When the last month is spent the year ends on its own (after a warning) and the new year card opens; a small "Let the year pass" button turns unused months into one quiet rest (1d6+2 health plus 1 per 3 unused months, Dave). Playtested and approved by Dave, 2026-12-17 |
 | Activities that cross into the next year | ⬜ | | Step 3 of the time model below: a deed longer than the months left carries the rest into next year. Its data shape (a pending commitment: kind, months left) is designed with the Actions rework so prison (5a) and academy or army (M7) reuse it |
 | Option dependency checks and refresh | 🟨 | m2.test | Age and time checks |
 | Scene closer (summary, facts, threads, importance) | ⬜ | | Relationship changes moved to Milestone 2.5 |
@@ -119,18 +119,18 @@ Goal: a 15–20 minute life that feels alive.
 | One starting region with its key locations (capitals, starting region) | ⛔ | | Waiting on Dave's lore. Reminder (Dave, 2026-12-16): remind Dave before this step starts. Key NPCs for it are in Milestone 2.5a |
 | Settlement rule tables: fields and values for every realm (O14, D20) | ⛔ | | Waiting on Dave; settlements use placeholder tables until then |
 | Cost limit per life (O6) | ⛔ | | Waiting on Dave. The game enforces a $5 limit per save until Dave sets the number; the handover targets about $4 per 80-year life. The player-set spending cap is in Milestone 6 |
-| Chat-style story feed UI with top bar, category buttons, Age up, option buttons | 🟩 | e2e | Dave's mockup layout (2b step 1, merged in PR 3) |
-| Attribute tooltips: hover an attribute to see what uses it | ⬜ | | Dave, 2026-12-17. The engine builds each tooltip from the data that reads the attribute (the paths it is key to, the year options that raise it, the scene steps that roll it, the Train and Work rules, ageing for Vitality, the wound and low-health penalty on physical attributes), so it stays correct as systems change and later systems (skills, combat, items) add their own lines. Shown in the Core Stats panel and on character creation. Plan approved by Dave, 2026-12-17: the ten base attributes only (health, gold and paths later). Description lines approved by Dave: the notes from `rules.yaml`, with "melee damage" cut from Strength until combat exists. Build after "Years pass naturally" and before the Actions tab rework (Dave paused the Train design until this is done) |
+| Chat-style story feed UI with top bar, category buttons, Let the year pass (was Age up, D77), option buttons | 🟩 | e2e | Dave's mockup layout (2b step 1, merged in PR 3) |
+| Attribute tooltips: hover an attribute to see what uses it | ⬜ | | Dave, 2026-12-17. The engine builds each tooltip from the data that reads the attribute (the paths it is key to, the year options that raise it, the scene steps that roll it, the Train and Work rules, ageing for Vitality, the wound and low-health penalty on physical attributes), so it stays correct as systems change and later systems (skills, combat, items) add their own lines. Shown in the Core Stats panel and on character creation. Plan approved by Dave, 2026-12-17: the ten base attributes only (health, gold and paths later). Description lines approved by Dave: the notes from `rules.yaml`, with "melee damage" cut from Strength until combat exists. Being built after "Years pass naturally" (merged, PR 29) and before the Actions tab rework (Dave paused the Train design until this is done) |
 
 ### Time model: years pass naturally (Dave, 2026-12-17)
 
 **The model.** Each year has 12 months. Rest 1, Train 3, Work 3, Travel 1 (3 to another realm) and own typed deeds (brief 1, a season 3, half a year 6; D75) spend months; these already have costs, so no new numbers are needed to start. The year card pick, its scene, scene replies and talking cost nothing for now (Dave). When the months reach 0 the year rolls over by itself: age, ageing and death checks, conditions, path and lead fading, and the new year card. The Age Up button goes.
 
-**Rules for the rollover (to confirm with Dave in the step 1 plan):**
+**Rules for the rollover (built in step 1, D77):**
 - The engine rolls the year over inside the same saved action that spends the last month, so a crash or reload can never leave a life stuck at 0 months, and a retried action never ages twice.
 - A running scene always finishes first: months can reach 0 mid-scene (a seed's backing-away months), and the year turns when the scene closes.
 - An action that would spend the last months warns first ("this ends your year"); the same warning says so if this year's card is still unpicked. Skipping the card is one confirm, never a hard block.
-- "Let the year pass" turns the unused months into one quiet rest (a single small heal scaled by months left, no stacking). Without it, ages 0 to 2 (where only Rest exists) would be twelve Rest clicks. The number is Dave's.
+- "Let the year pass" turns the unused months into one quiet rest: 1d6+2 health plus 1 for every 3 unused months, no stacking (Dave). Without it, ages 0 to 2 (where only Rest exists) would be twelve Rest clicks.
 - Debug "set months" never triggers a rollover; debug quiet years stay as they are.
 - If the character dies or reaches the deathbed at a rollover, the last moment shows instead of a new card.
 
@@ -154,7 +154,7 @@ Goal: a 15–20 minute life that feels alive.
 | Dungeons (M8) | An expedition spends months |
 
 **Build order:**
-1. Automatic rollover, "Let the year pass" with the quiet-rest rule, and the warning. One small step, after PR 24 and the main menu music.
+1. Automatic rollover, "Let the year pass" with the quiet-rest rule, and the warning. Done (D77): playtested and approved by Dave, 2026-12-17.
 2. Actions tab rework (Work, Train, Rest), with month costs designed with Dave.
 3. Activities that cross into the next year (carry-over).
 

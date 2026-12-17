@@ -24,6 +24,21 @@ Section types used in each release:
 ### Changed
 - Docs only: Milestone 2 now plans attribute tooltips (Dave's request): hovering an attribute shows what uses it, built from engine data. Placed after "Years pass naturally" and before the Actions tab rework. Ten base attributes only. Plan and description lines approved by Dave; not built yet.
 
+## [Unreleased] — Milestone 2: years pass naturally (D77)
+
+### Changed
+- **No more Age Up.** Rest, Train, Work, Travel and own deeds spend the year's 12 months; the action that spends the last month ends the year on its own and the new year card opens. A running scene finishes first.
+- Before an action that spends the last months, a warning says "this ends your year" (and that this year's path is still unchosen, if it is).
+
+### Added
+- A small **Let the year pass** button in Age Up's place. Unused months become one quiet rest: 1d6+2 health plus 1 for every 3 unused months (`quietRestRoll`, `quietRestPer` in `rules.yaml`).
+
+### Save format
+- Action outcomes can carry `newYear` (the new year's summary when an action ended the year). Old saves load unchanged; the action kind stays `age_up` inside.
+
+### Tests
+- Engine: the last month ends the year, the quiet rest, a refused action that doesn't fit, debug months never end a year. Core: the new year's own log line, replay and retry safety, a scene finishing before the year turns. End-to-end: resting through a whole baby year ends it after the warning.
+
 ## [Unreleased] — Milestone 2: main menu music (D76)
 
 ### Added

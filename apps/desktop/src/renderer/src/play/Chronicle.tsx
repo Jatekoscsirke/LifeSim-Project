@@ -200,7 +200,7 @@ export function Chronicle(props: {
         <CustomCard
           view={custom.view}
           busy={busy}
-          onDo={() => void doCustom(custom.id, custom.view.text)}
+          onDo={() => void doCustom(custom.id, custom.view.text, custom.view.months)}
           onChange={changeCustom}
         />
       )}
