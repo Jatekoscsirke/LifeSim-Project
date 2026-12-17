@@ -98,7 +98,7 @@ Goal: a 15–20 minute life that feels alive.
 | Action ids so retries never apply twice | 🟩 | store.test | From M1 |
 | Plain-summary fallback when AI fails | 🟩 | life.test | |
 | Monthly time budget (12 months, diminishing returns) | 🟩 | actions.test, e2e | |
-| Years pass naturally: no Age Up button | ⬜ | | Dave, 2026-12-17. When all 12 months are spent, the year rolls over on its own and the new year card appears. A small "Let the year pass" button stays, so a year you don't want to use never traps you (talking costs no months). An action that would use the last months warns first: "this ends your year". Build after custom free-text actions (PR 24) and the main menu music are merged |
+| Years pass naturally: no Age Up button | ⬜ | | Dave, 2026-12-17. When all 12 months are spent, the year rolls over on its own and the new year card appears. A small "Let the year pass" button stays, so a year you don't want to use never traps you (talking costs no months). An action that would use the last months warns first: "this ends your year". Months come from the costs that exist (Rest, Train, Work, Travel, own deeds); the year card pick and its scene stay free for now (Dave, 2026-12-17). Build after custom free-text actions (PR 24) and the main menu music are merged |
 | Activities that cross into the next year | ⬜ | | |
 | Option dependency checks and refresh | 🟨 | m2.test | Age and time checks |
 | Scene closer (summary, facts, threads, importance) | ⬜ | | Relationship changes moved to Milestone 2.5 |
