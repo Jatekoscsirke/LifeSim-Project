@@ -62,10 +62,17 @@ try {
   check(await win.isVisible('[data-testid=ai-models-off]'), 'no model picker without a service');
   // Menu music (D76): 45% by default, and the setting is saved.
   check((await win.inputValue('#music-volume')) === '45', 'menu music starts at 45%');
-  await win.check('input[aria-label="Mute music"]');
-  await win.waitForFunction(async () => (await window.hollow.status()).music.muted === true);
+  // The box is controlled by the saved setting, so it ticks once the save comes back.
+  const mute = 'input[aria-label="Mute music"]';
+  await win.click(mute);
+  await win.waitForSelector(mute + ':checked');
+  check(
+    (await win.evaluate(() => window.hollow.status())).music.muted,
+    'muting the music is saved',
+  );
   check(await win.isDisabled('#music-volume'), 'muting greys out the music slider');
-  await win.uncheck('input[aria-label="Mute music"]');
+  await win.click(mute);
+  await win.waitForSelector(mute + ':not(:checked)');
   if (shots) await win.screenshot({ path: join(shots, 'm2-settings.png') });
   await win.click('button:has-text("Close")');
 
