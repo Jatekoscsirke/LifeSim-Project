@@ -107,11 +107,6 @@ export function D20(props: { face: number }) {
   );
 }
 
-const reducedMotion = () =>
-  typeof window !== 'undefined' &&
-  typeof window.matchMedia === 'function' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 /** The roll window. `die` is set by the caller: null before the roll, then the result. */
 export function RollWindow(props: {
   view: SceneOddsView;
@@ -194,20 +189,16 @@ export function RollWindow(props: {
     if (mode.current) return;
     mode.current = three === 'ok' && die3d.current ? '3d' : '2d';
     started.current = Date.now();
-    if (mode.current === '3d' && !reducedMotion()) die3d.current!.throw();
+    if (mode.current === '3d') die3d.current!.throw();
   }, [rolling, three]);
 
   // The 3D die lands on the engine's face once it is known.
   useEffect(() => {
     if (mode.current !== '3d' || !result || landed) return;
-    die3d.current?.land(
-      result.roll,
-      () => {
-        setFace(result.roll);
-        setLanded(true);
-      },
-      reducedMotion(),
-    );
+    die3d.current?.land(result.roll, () => {
+      setFace(result.roll);
+      setLanded(true);
+    });
   }, [result, landed, three]);
 
   useEffect(() => {
@@ -217,7 +208,7 @@ export function RollWindow(props: {
   // The flat die: faces flicker while it tumbles, then it lands.
   useEffect(() => {
     if (!rolling || mode.current !== '2d' || landed) return;
-    if (result && (skip || reducedMotion())) {
+    if (result && skip) {
       setFace(result.roll);
       setLanded(true);
       return;

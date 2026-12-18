@@ -17,7 +17,9 @@ export const THROW_MS = 1300;
 const SETTLE_MS = 650;
 const SKIP_SETTLE_MS = 220;
 const SPARK_MS = 1100;
-const SPARKS = 140;
+const SPARKS = 90;
+/** Multiplies the model's colours: old ivory instead of bright white marble. */
+const AGED = 0x8f8170;
 /** The die leans back a little at rest, so it reads as a solid die, not a flat triangle. */
 const REST_TILT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.2, 0.12, 0));
 
@@ -46,7 +48,7 @@ function numberTexture(value: number): THREE.CanvasTexture {
   g.font = `700 ${value >= 10 ? 84 : 100}px 'Cormorant Garamond', Georgia, serif`;
   g.lineJoin = 'round';
   g.lineWidth = 7;
-  g.strokeStyle = 'rgba(214, 170, 90, 0.9)';
+  g.strokeStyle = 'rgba(170, 135, 80, 0.75)';
   g.strokeText(String(value), size / 2, size / 2 + 6);
   g.fillStyle = '#5a0c14';
   g.fillText(String(value), size / 2, size / 2 + 6);
@@ -110,13 +112,13 @@ export class Die3D {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = 0.8;
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     pmrem.dispose();
-    const key = new THREE.DirectionalLight(0xffe2b0, 2.2);
+    const key = new THREE.DirectionalLight(0xffe2b0, 1.3);
     key.position.set(-300, 500, 900);
-    const rim = new THREE.DirectionalLight(0xc0242f, 1.6);
+    const rim = new THREE.DirectionalLight(0xc0242f, 1.2);
     rim.position.set(500, -300, -200);
     this.glow = new THREE.PointLight(0xffd27a, 0, 0, 0);
     this.glow.position.set(0, 0, 300);
@@ -156,6 +158,13 @@ export class Die3D {
     await document.fonts.ready;
     const gltf = await new GLTFLoader().loadAsync(modelUrl);
     if (this.disposed) return;
+    // Aged and dimmed (Dave: the bright marble popped out of the dark screen too much).
+    gltf.scene.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+      if (!m?.isMeshStandardMaterial) return;
+      m.color.set(AGED);
+      m.envMapIntensity = 0.45;
+    });
     this.die.add(gltf.scene);
     for (const f of DIE_FACES) {
       const n = new THREE.Vector3(...f.n);
@@ -207,8 +216,8 @@ export class Die3D {
   /** Throws the die: it flies and bounces around the window until it is told to land. */
   throw() {
     const a = this.rand() * Math.PI * 2;
-    // A short, contained throw (Dave: not too much moving around): about a die's width a second.
-    const speed = this.size * (2.2 + this.rand() * 0.8);
+    // A small, contained throw (Dave: not too much moving around): it mostly turns in place.
+    const speed = this.size * (1.5 + this.rand() * 0.5);
     this.vel.set(Math.cos(a) * speed, Math.sin(a) * speed * 0.6);
     this.spin.set(
       (this.rand() * 2 - 1) * 14,
@@ -290,8 +299,8 @@ export class Die3D {
     } else if (m.kind === 'throw') {
       // Rattle and bounce in a small box around its place, and slow down.
       this.pos.addScaledVector(this.vel, dt);
-      const maxX = Math.min(this.width / 2 - r, r * 0.9);
-      const maxY = r * 0.35;
+      const maxX = Math.min(this.width / 2 - r, r * 0.55);
+      const maxY = r * 0.2;
       const dx = this.pos.x - this.home.x;
       const dy = this.pos.y - this.home.y;
       if (Math.abs(dx) > maxX) {
@@ -338,7 +347,7 @@ export class Die3D {
       }
     }
     const lift = m.kind === 'idle' || m.kind === 'rest' ? 0 : this.hop;
-    this.die.position.set(this.pos.x, this.pos.y, lift * this.size * 0.5);
+    this.die.position.set(this.pos.x, this.pos.y, lift * this.size * 0.35);
     this.die.scale.setScalar(this.size / 2 / DIE_RADIUS);
     this.sparkFrame(now, dt);
   }
@@ -374,10 +383,10 @@ export class Die3D {
     mat.opacity = 1 - t;
     mat.size = 5 + this.size * 0.08 * (1 - t * 0.6);
     const flashT = Math.min(1, t * 2.6);
-    fm.opacity = (1 - flashT) * 0.9;
+    fm.opacity = (1 - flashT) * 0.6;
     this.flash.position.set(this.home.x, this.home.y, 60);
     this.flash.scale.setScalar(this.size * (1.2 + flashT * 1.8));
     this.glow.position.set(this.home.x, this.home.y, this.size);
-    this.glow.intensity = (1 - flashT) * 6;
+    this.glow.intensity = (1 - flashT) * 3;
   }
 }

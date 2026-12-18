@@ -368,13 +368,6 @@
     filter: none;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .roll-die.rolling,
-  .roll-die.landed,
-  .roll-veil[data-phase='rolling'] .roll-rays {
-    animation: none;
-  }
-}
 .d20 {
   display: block;
   width: 100%;
