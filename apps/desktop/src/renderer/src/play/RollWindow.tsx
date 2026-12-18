@@ -1,14 +1,17 @@
 /**
  * The roll window (D88): the odds as a vertical ladder with the d20 on the target
  * line, the bonus on its left and the number to beat on its right. Roll tumbles the
- * die until the engine's result is in (at least ROLL_MS), then it lands on the real
- * face, that outcome's row lights up and the sum is shown. A click skips the tumble.
- * The engine rolls before the die moves: the animation is only for show.
+ * die until the engine's result is in, then it lands on the real face, that outcome's
+ * row lights up and the sum is shown. A click skips the tumble. The die is Dave's 3D
+ * model (die3d.ts), thrown and landed in 3D; where 3D can't run, the flat line-drawn
+ * die tumbles instead (at least ROLL_MS). The engine rolls before the die moves: the
+ * animation is only for show.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { RollResultView, SceneOddsView } from '../../../shared/api';
 import { OUTCOME_NAMES, signed } from './odds';
+import { Die3D } from './die3d';
 
 /** The shortest tumble, so even an instant result feels rolled. */
 export const ROLL_MS = 900;
@@ -131,22 +134,95 @@ export function RollWindow(props: {
   const [skip, setSkip] = useState(false);
   const [face, setFace] = useState(20);
   const started = useRef(0);
+  // The 3D die: loading, shown, or failed (then the flat die stays).
+  const [three, setThree] = useState<'loading' | 'ok' | 'failed'>('loading');
+  const die3d = useRef<Die3D | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const windowRef = useRef<HTMLDivElement | null>(null);
+  const dieRef = useRef<HTMLDivElement | null>(null);
+  /** Which die this roll uses, fixed when it starts so a late model load can't switch mid-roll. */
+  const mode = useRef<'3d' | '2d' | null>(null);
 
   useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    let d: Die3D;
+    try {
+      d = new Die3D(canvas);
+    } catch {
+      setThree('failed');
+      return;
+    }
+    die3d.current = d;
+    const place = () => {
+      const w = windowRef.current?.getBoundingClientRect();
+      const r = dieRef.current?.getBoundingClientRect();
+      if (!w || !r) return;
+      d.layout(
+        w.width,
+        w.height,
+        r.left - w.left + r.width / 2,
+        r.top - w.top + r.height / 2,
+        r.width,
+      );
+    };
+    place();
+    const watch = new ResizeObserver(place);
+    if (windowRef.current) watch.observe(windowRef.current);
+    d.load().then(
+      () => setThree('ok'),
+      () => setThree('failed'),
+    );
+    return () => {
+      watch.disconnect();
+      d.dispose();
+      die3d.current = null;
+    };
+  }, []);
+
+  // Start, reset and skip, for whichever die this roll uses.
+  useEffect(() => {
     if (!rolling) {
+      mode.current = null;
+      started.current = 0;
       setLanded(false);
       setSkip(false);
       setFace(20);
+      die3d.current?.idle();
       return;
     }
-    if (!started.current) started.current = Date.now();
-    if (landed) return;
+    if (mode.current) return;
+    mode.current = three === 'ok' && die3d.current ? '3d' : '2d';
+    started.current = Date.now();
+    if (mode.current === '3d' && !reducedMotion()) die3d.current!.throw();
+  }, [rolling, three]);
+
+  // The 3D die lands on the engine's face once it is known.
+  useEffect(() => {
+    if (mode.current !== '3d' || !result || landed) return;
+    die3d.current?.land(
+      result.roll,
+      () => {
+        setFace(result.roll);
+        setLanded(true);
+      },
+      reducedMotion(),
+    );
+  }, [result, landed, three]);
+
+  useEffect(() => {
+    if (mode.current === '3d' && skip) die3d.current?.skip();
+  }, [skip]);
+
+  // The flat die: faces flicker while it tumbles, then it lands.
+  useEffect(() => {
+    if (!rolling || mode.current !== '2d' || landed) return;
     if (result && (skip || reducedMotion())) {
       setFace(result.roll);
       setLanded(true);
       return;
     }
-    // Faces flicker while the die tumbles: a scrambled walk through all twenty, for show only.
+    // A scrambled walk through all twenty faces, for show only.
     let tick = 0;
     const flicker = window.setInterval(() => setFace(((tick++ * 7 + 3) % 20) + 1), 70);
     const wait = result ? Math.max(0, started.current + ROLL_MS - Date.now()) : -1;
@@ -162,10 +238,6 @@ export function RollWindow(props: {
       if (land) window.clearTimeout(land);
     };
   }, [rolling, result, skip, landed]);
-
-  useEffect(() => {
-    if (!rolling) started.current = 0;
-  }, [rolling]);
 
   const phase = !rolling ? 'ready' : landed && result ? 'landed' : 'rolling';
   const step = phase === 'landed' ? result!.step : -1;
@@ -191,12 +263,15 @@ export function RollWindow(props: {
   return createPortal(
     <div className="roll-veil" data-testid="roll-window" data-phase={phase}>
       <div
-        className="roll-window"
+        ref={windowRef}
+        onClick={() => phase === 'rolling' && setSkip(true)}
+        className={`roll-window${three === 'ok' ? ' three' : ''}`}
         data-testid={props.testid ?? 'odds-card'}
         data-kind={props.kind}
         role="dialog"
         aria-label="Your odds"
       >
+        <canvas className="roll-3d" ref={canvasRef} aria-hidden="true" />
         <i className="roll-pin tl" />
         <i className="roll-pin tr" />
         <i className="roll-pin bl" />
@@ -213,11 +288,7 @@ export function RollWindow(props: {
           {row(4)}
           {row(3)}
           {row(2)}
-          <div
-            className="roll-stage"
-            onClick={() => phase === 'rolling' && setSkip(true)}
-            title={phase === 'rolling' ? 'Click to skip' : undefined}
-          >
+          <div className="roll-stage" title={phase === 'rolling' ? 'Click to skip' : undefined}>
             <i className="roll-line" />
             <i className="roll-glow" />
             <i className="roll-rays" />
@@ -227,7 +298,7 @@ export function RollWindow(props: {
               </div>
               <small>Bonus</small>
             </div>
-            <div className={`roll-die ${phase}`}>
+            <div className={`roll-die ${phase}`} ref={dieRef}>
               <D20 face={face} />
             </div>
             <div className="roll-side r">
