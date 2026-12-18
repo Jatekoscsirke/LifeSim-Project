@@ -77,7 +77,7 @@ function glowTexture(): THREE.CanvasTexture {
 type Mode =
   | { kind: 'idle' }
   | { kind: 'throw'; start: number }
-  | { kind: 'settle'; start: number; ms: number; from: THREE.Vector3; q0: THREE.Quaternion }
+  | { kind: 'settle'; start: number; ms: number; q0: THREE.Quaternion }
   | { kind: 'rest' };
 
 export class Die3D {
@@ -97,8 +97,6 @@ export class Die3D {
   /** The die's resting place and size, in pixels from the window's centre. */
   private home = new THREE.Vector2();
   private size = 200;
-  private pos = new THREE.Vector2();
-  private vel = new THREE.Vector2();
   private spin = new THREE.Vector3();
   private hop = 0;
   private target: { value: number; done: () => void } | null = null;
@@ -201,7 +199,6 @@ export class Die3D {
     // Screen y grows down; the scene's grows up.
     this.home.set(homeX - this.width / 2, this.height / 2 - homeY);
     this.size = size;
-    if (this.mode.kind !== 'throw' && this.mode.kind !== 'settle') this.pos.copy(this.home);
   }
 
   /** Back to rest on 20, as before a roll. */
@@ -209,16 +206,11 @@ export class Die3D {
     this.mode = { kind: 'idle' };
     this.target = null;
     this.skipping = false;
-    this.pos.copy(this.home);
     this.die.quaternion.copy(REST_TILT).multiply(faceQuaternion(20));
   }
 
   /** Throws the die: it flies and bounces around the window until it is told to land. */
   throw() {
-    const a = this.rand() * Math.PI * 2;
-    // A small, contained throw (Dave: not too much moving around): it mostly turns in place.
-    const speed = this.size * (1.5 + this.rand() * 0.5);
-    this.vel.set(Math.cos(a) * speed, Math.sin(a) * speed * 0.6);
     this.spin.set(
       (this.rand() * 2 - 1) * 14,
       (this.rand() * 2 - 1) * 14,
@@ -234,7 +226,6 @@ export class Die3D {
   land(value: number, done: () => void, instant = false) {
     this.target = { value, done };
     if (instant) {
-      this.pos.copy(this.home);
       this.die.quaternion.copy(REST_TILT).multiply(faceQuaternion(value));
       this.mode = { kind: 'rest' };
       this.burst();
@@ -288,7 +279,6 @@ export class Die3D {
 
   private step(now: number, dt: number) {
     const m = this.mode;
-    const r = (this.size / 2) * 0.92;
     if (m.kind === 'idle') {
       // A slow breath on its place, so it looks like an object, not a picture.
       const t = now / 1000;
@@ -297,26 +287,8 @@ export class Die3D {
       );
       this.die.quaternion.copy(wobble).multiply(REST_TILT).multiply(faceQuaternion(20));
     } else if (m.kind === 'throw') {
-      // Rattle and bounce in a small box around its place, and slow down.
-      this.pos.addScaledVector(this.vel, dt);
-      const maxX = Math.min(this.width / 2 - r, r * 0.55);
-      const maxY = r * 0.2;
-      const dx = this.pos.x - this.home.x;
-      const dy = this.pos.y - this.home.y;
-      if (Math.abs(dx) > maxX) {
-        this.pos.x = this.home.x + Math.sign(dx) * maxX;
-        this.vel.x *= -0.82;
-        this.spin.multiplyScalar(0.85);
-        this.hop = 1;
-      }
-      if (Math.abs(dy) > maxY) {
-        this.pos.y = this.home.y + Math.sign(dy) * maxY;
-        this.vel.y *= -0.82;
-        this.spin.multiplyScalar(0.85);
-        this.hop = 1;
-      }
-      this.vel.multiplyScalar(Math.pow(0.55, dt));
-      this.hop = Math.max(0, this.hop - dt * 2.2);
+      // It spins on its place and never travels (Dave: "make it so it's not moving around").
+      this.spin.multiplyScalar(Math.pow(0.6, dt));
       const turn = new THREE.Quaternion().setFromEuler(
         new THREE.Euler(this.spin.x * dt, this.spin.y * dt, this.spin.z * dt),
       );
@@ -327,18 +299,14 @@ export class Die3D {
           kind: 'settle',
           start: now,
           ms: this.skipping ? SKIP_SETTLE_MS : SETTLE_MS,
-          from: new THREE.Vector3(this.pos.x, this.pos.y, 0),
           q0: this.die.quaternion.clone(),
         };
     } else if (m.kind === 'settle') {
       const k = ease((now - m.start) / m.ms);
-      this.pos.set(
-        THREE.MathUtils.lerp(m.from.x, this.home.x, k),
-        THREE.MathUtils.lerp(m.from.y, this.home.y, k),
-      );
       const end = REST_TILT.clone().multiply(faceQuaternion(this.target!.value));
       this.die.quaternion.copy(m.q0).slerp(end, k);
-      this.hop = Math.max(0, this.hop - dt * 3) + Math.sin(Math.PI * k) * 0.25;
+      // Sinks back from its slight rise as it turns to the rolled face.
+      this.hop = 1 - k;
       if (k >= 1) {
         this.mode = { kind: 'rest' };
         this.hop = 0;
@@ -347,7 +315,8 @@ export class Die3D {
       }
     }
     const lift = m.kind === 'idle' || m.kind === 'rest' ? 0 : this.hop;
-    this.die.position.set(this.pos.x, this.pos.y, lift * this.size * 0.35);
+    // A slight rise towards the viewer while it spins; it stays on its place.
+    this.die.position.set(this.home.x, this.home.y, lift * this.size * 0.15);
     this.die.scale.setScalar(this.size / 2 / DIE_RADIUS);
     this.sparkFrame(now, dt);
   }
