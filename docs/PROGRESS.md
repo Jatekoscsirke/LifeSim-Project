@@ -490,7 +490,7 @@ Split from Milestone 5 (D68, Dave 2026-12-17) so World pressure doesn't hold fiv
 | 3D models (Three.js viewer, static fallback) | ⛔ | | Waiting on Dave: which boss or character gets the first animation, and which animations (idle, attack, death). Proposed: the simplest humanoid model first |
 | Licence check for Meshy and art tools | ⬜ | | |
 | Final title, world map and regions (O1) | ⛔ | | Waiting on Dave, before release |
-| Game-style play screen (pulled forward from this milestone) | 🟦 | moment.test, hud.test, e2e | Dave, 2026-12-18: the play screen feels like a plain UI with too much text, not a game; he picked the concept in `main-menu/gameplay-concept/game-style-concept.png` and asked to make it work. Slot: built after the Actions tab rework is merged (Dave). Plan and steps below, approved by Dave on 2026-12-18 (step 1 as written). Steps 1 to 4 built (D81, D82; Dave asked for the whole concept at once on 2026-12-18): waiting on Dave's playtest. Step 5 (shorter AI text) not started |
+| Game-style play screen (pulled forward from this milestone) | 🟦 | moment.test, hud.test, e2e | Dave, 2026-12-18: the play screen feels like a plain UI with too much text, not a game; he picked the concept in `main-menu/gameplay-concept/game-style-concept.png` and asked to make it work. Slot: built after the Actions tab rework is merged (Dave). Plan and steps below, approved by Dave on 2026-12-18 (step 1 as written). Steps 1 to 4 built (D81, D82; Dave asked for the whole concept at once on 2026-12-18), playtested and approved by Dave on 2026-12-18 (PR 34). Next: step 6, the face-off view. Step 5 (shorter AI text) not started |
 
 ### Game-style play screen (Dave, 2026-12-18)
 
