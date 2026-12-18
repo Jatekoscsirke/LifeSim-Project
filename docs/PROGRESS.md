@@ -445,6 +445,28 @@ Split from Milestone 5 (D68, Dave 2026-12-17) so World pressure doesn't hold fiv
 | 3D models (Three.js viewer, static fallback) | ⛔ | | Waiting on Dave: which boss or character gets the first animation, and which animations (idle, attack, death). Proposed: the simplest humanoid model first |
 | Licence check for Meshy and art tools | ⬜ | | |
 | Final title, world map and regions (O1) | ⛔ | | Waiting on Dave, before release |
+| Game-style play screen (pulled forward from this milestone) | ⛔ | | Dave, 2026-12-18: the play screen feels like a plain UI with too much text, not a game; he picked the concept in `main-menu/gameplay-concept/game-style-concept.png` and asked to make it work. Slot: built after the Actions tab rework is merged (Dave). Plan and steps below; waiting on Dave's yes to step 1 |
+
+### Game-style play screen (Dave, 2026-12-18)
+
+The concept: the place's art fills the screen with its name banner; a dialogue box shows only the current moment, with the speaker's portrait; older story moves behind a Chronicle icon; big choice buttons show only the attribute and the risk; few numbers on screen (a health bar, coin, 12 month diamonds); the character's portrait top left; an icon rail on the right for the panels; an hourglass for "Let the year pass". The names and lines in the picture (the smith, Bellwake) are placeholders, not content.
+
+**Slot:** after the Actions tab rework is merged (Dave). One step at a time, each with its own plan, pull request, Windows build and playtest. The engine does not change: this is presentation only.
+
+| Step | What it includes | Needs from Dave |
+| --- | --- | --- |
+| 1. Dialogue box and choice buttons | The story feed is replaced on the play screen by one dialogue box with only the current moment (narration, then the line someone says in gold). Scene replies and year card paths become 2 to 4 big buttons: icon, short label, the attribute it rolls and SAFE or the odds in red. The "or do something of your own" line sits inside the box. Long narration is split into pages, clicked through, instead of being cut. The old feed stays reachable as the Chronicle | The look of the box and buttons (done in the concept) |
+| 2. Screen frame | Full-screen background slot with the place name and realm/season banner; the top-left portrait with name, age, year, background, a health bar and coin; the 12 month diamonds; the hourglass button; the icon rail (character, belongings, chronicle, map, actions) opening the existing panels over the scene. Placeholder art until step 3 | Which panels go on the rail and in what order |
+| 3. Place art | One background per realm first (5 pictures), then the capitals; generated settlements use their realm's picture. Missing art falls back to a dark realm-coloured painting | The pictures, or the go-ahead to make them |
+| 4. Portraits | The player's portrait (a set picked by realm, sex and life stage until generated portraits arrive in this milestone) and a speaker portrait in the dialogue box when a scene has one. Real NPC portraits wait for NPC records (Milestone 2.5) | The portrait sets |
+| 5. Shorter AI text | Narration per moment capped (about 60 words, placeholder) so a page fits the box; the yearly summary goes to the Chronicle in full | The cap |
+
+**Costs, honestly:**
+- **Art is the big cost.** The concept works because of the painting behind it. Without art the new screen is an empty dark frame, so step 3 should not lag far behind step 2. Every new place or NPC type later needs a picture, or it falls back to its realm's.
+- **NPC portraits can't be real yet.** Scenes have no NPC records until Milestone 2.5, so the speaker portrait in step 4 can only be a stand-in by role (a smith, a guard).
+- **Shorter text means less story per moment.** Paging (step 1) keeps everything the AI writes; the cap in step 5 also cuts AI cost a little. The full text always stays in the Chronicle.
+- **Numbers move, they don't vanish.** Odds, modifiers and the "read as" line go behind a hover or the Chronicle, so the odds card (D41) and debug panel keep working.
+- **Two layouts for a while.** Until step 2, the new box and buttons sit inside today's frame. That is on purpose: step 1 can be played and judged on its own.
 
 ## Acceptance checks
 
