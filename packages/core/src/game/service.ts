@@ -476,7 +476,12 @@ export class GameService {
   /** The debug panel's values and lists (D63). Refused when debug is off. */
   debugInfo(saveId: string): DebugInfoView {
     if (!this.opts.allowDebugActions) throw new Error('Debug is disabled in this build.');
-    return buildDebugInfo(this.store.loadState(saveId), this.lore, this.store.eventLog(saveId));
+    return buildDebugInfo(
+      this.store.loadState(saveId),
+      this.lore,
+      this.store.eventLog(saveId),
+      this.store.memories(saveId),
+    );
   }
 
   listSaves(): SaveMeta[] {

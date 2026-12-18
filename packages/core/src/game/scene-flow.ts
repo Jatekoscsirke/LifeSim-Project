@@ -17,7 +17,9 @@ import {
 } from '@hollow/engine';
 import {
   OUTCOME_STEPS,
+  SceneClosingSchema,
   SceneIntentSchema,
+  type SceneClosing,
   type SceneIntent,
   type SceneState,
   type ActionOutcome,
@@ -39,9 +41,18 @@ import {
   modifierLabel,
   SCENE_BEAT_SCHEMA_NAME,
   SCENE_INTENT_SCHEMA_NAME,
+  SceneEndSchema,
   SceneNarrationSchema,
   seedLine,
 } from './scene';
+import {
+  buildClosingPrompt,
+  plainClosing,
+  rememberedBlock,
+  rememberedMemories,
+  SCENE_CLOSING_SCHEMA_NAME,
+  SCENE_END_SCHEMA_NAME,
+} from './memory';
 
 import { once } from './once';
 import type { ActionResponse } from './service';
@@ -193,7 +204,15 @@ export class SceneFlow {
     const has = this.store
       .eventLog(saveId)
       .some((e) => e.year === year && e.kind === 'scene' && e.data.job === 'scene');
-    if (has) return this.scene(saveId);
+    if (has) {
+      // A crash between an instant year's story and its memory: write the memory now (D85).
+      const end = this.store
+        .eventLog(saveId)
+        .find((e) => e.year === year && e.kind === 'scene' && e.data.beat === 'end');
+      if (end && typeof end.data.forAction === 'string')
+        await this.closeScene(saveId, state, end.data.forAction, undefined);
+      return this.scene(saveId);
+    }
     const pick = [...this.store.listActions(saveId)].reverse().find((a) => a.kind === 'year_pick');
     const facts =
       this.store.eventLog(saveId).find((e) => e.actionId === pick?.id && e.kind === 'action')
@@ -403,8 +422,13 @@ export class SceneFlow {
    * same id narrates what is missing instead of leaving the story with a gap.
    */
   private async finishNarration(saveId: string, actionId: string): Promise<SceneView | null> {
-    if (this.store.eventLog(saveId).some((e) => e.data.forAction === actionId))
+    const told = this.store.eventLog(saveId).find((e) => e.data.forAction === actionId);
+    if (told) {
+      // The story of the scene's end is there; its memory may not be (D85).
+      if (told.data.beat === 'end')
+        await this.closeScene(saveId, this.store.loadState(saveId), actionId, undefined);
       return this.scene(saveId);
+    }
     const actions = this.store.listActions(saveId);
     const i = actions.findIndex((a) => a.id === actionId);
     const action = actions[i];
@@ -489,45 +513,59 @@ export class SceneFlow {
       .filter(
         (e) =>
           e.kind === 'scene' &&
-          e.year === state.meta.currentYear &&
+          // The scene's own year: its last reply can turn the year (D77).
+          e.year === view.year &&
           e.data.job === 'scene' &&
           e.data.optionId === optionId,
       )
       .map((e) => (typeof e.data.text === 'string' ? e.data.text : e.summary));
-    const r = await this.ai.run(
-      'scene_narration',
-      {
-        cachedPrefix: buildFixedPrefix(this.lore),
-        prompt: buildBeatPrompt(
-          state,
-          view,
-          o?.name ?? optionId,
-          tpl,
-          this.lore.realms,
-          left && !/walk away/.test(facts) ? `I walk away. ${facts}` : facts,
-          done,
-          earlier,
-          impossible,
-          {
-            sizes: content.rewards.sizes,
-            knowledge: state.character.knowledge.flatMap((id) => {
-              const k = content.rewards.knowledge.find((x) => x.id === id);
-              return k ? [k.text] : [];
-            }),
-            hint: view ? hintText(state, view, this.lore) : null,
-            rewards: view ? possibleRewards(state, content, view.optionId) : null,
-            goal: o
-              ? `${o.name}${o.description ? ` (${o.description.replace(/\.$/, '')})` : ''}`
-              : null,
-            nature: seedLine(state, this.lore),
-            wordCaps: this.deps.wordCaps(),
-          },
-        ),
-        schemaName: SCENE_BEAT_SCHEMA_NAME,
-        schema: SceneNarrationSchema,
-      },
-      { saveId, actionId, costLimitUsd: state.meta.costLimitUsd },
-    );
+    const input = {
+      cachedPrefix: buildFixedPrefix(this.lore),
+      prompt: buildBeatPrompt(
+        state,
+        view,
+        o?.name ?? optionId,
+        tpl,
+        this.lore.realms,
+        left && !/walk away/.test(facts) ? `I walk away. ${facts}` : facts,
+        done,
+        earlier,
+        impossible,
+        {
+          sizes: content.rewards.sizes,
+          knowledge: state.character.knowledge.flatMap((id) => {
+            const k = content.rewards.knowledge.find((x) => x.id === id);
+            return k ? [k.text] : [];
+          }),
+          hint: view ? hintText(state, view, this.lore) : null,
+          rewards: view ? possibleRewards(state, content, view.optionId) : null,
+          goal: o
+            ? `${o.name}${o.description ? ` (${o.description.replace(/\.$/, '')})` : ''}`
+            : null,
+          nature: seedLine(state, this.lore),
+          wordCaps: this.deps.wordCaps(),
+          remembered: rememberedBlock(
+            rememberedMemories(this.store.memories(saveId), view.year, this.lore.rules.memory),
+          ),
+        },
+      ),
+    };
+    const ctx = { saveId, actionId, costLimitUsd: state.meta.costLimitUsd };
+    // The end of a scene also returns what later years remember of it (D85).
+    const closed = done
+      ? await this.ai.run(
+          'scene_narration',
+          { ...input, schemaName: SCENE_END_SCHEMA_NAME, schema: SceneEndSchema },
+          ctx,
+        )
+      : null;
+    const r =
+      closed ??
+      (await this.ai.run(
+        'scene_narration',
+        { ...input, schemaName: SCENE_BEAT_SCHEMA_NAME, schema: SceneNarrationSchema },
+        ctx,
+      ));
     const beat = scene?.plan[scene.results.length];
     const plain = done
       ? facts
@@ -554,6 +592,76 @@ export class SceneFlow {
             : tpl.suggestions,
       },
     });
+    if (done)
+      await this.closeScene(saveId, state, actionId, closed?.ok ? closed.value.closing : null);
     return r.ok ? null : r.detail;
+  }
+
+  /**
+   * Saves what a finished scene leaves behind (scene closer, D85), once per scene. The
+   * closing comes from the end narration; when it is missing a cheap fallback call
+   * writes it from the scene's text, and when that fails too the engine's own line is
+   * the memory. `closing` undefined means "look for a recorded one" (after a crash).
+   */
+  private async closeScene(
+    saveId: string,
+    state: GameState,
+    actionId: string,
+    closing: SceneClosing | null | undefined,
+  ): Promise<void> {
+    if (this.store.hasMemory(saveId, actionId)) return;
+    const log = this.store.eventLog(saveId);
+    const endAt = log.findIndex((e) => e.data.forAction === actionId && e.data.beat === 'end');
+    if (endAt < 0) return;
+    const end = log[endAt]!;
+    const optionId = String(end.data.optionId ?? '');
+    const line = log.find((e) => e.actionId === actionId && e.kind === 'action');
+    const facts = line?.summary ?? '';
+    const optionName = findOption(this.lore.yearContent, optionId)?.name ?? optionId;
+    if (closing === undefined) {
+      const recorded = this.store.recordedAiResponse(actionId, 'scene_narration');
+      let parsed: unknown;
+      try {
+        parsed = recorded ? JSON.parse(recorded) : null;
+      } catch {
+        parsed = null;
+      }
+      const r = SceneEndSchema.safeParse(parsed);
+      closing = r.success ? r.data.closing : null;
+    }
+    let source: 'closer' | 'fallback' | 'plain' = 'closer';
+    if (!closing) {
+      // The scene as told: its narration back to the opening beat.
+      const story: string[] = [];
+      for (let i = endAt; i >= 0; i--) {
+        const e = log[i]!;
+        if (e.kind !== 'scene' || e.data.job !== 'scene' || e.data.optionId !== optionId) continue;
+        story.unshift(typeof e.data.text === 'string' ? e.data.text : e.summary);
+        if (e.data.beat === 0) break;
+      }
+      const r = await this.ai.run(
+        'scene_closer_fallback',
+        {
+          cachedPrefix: buildFixedPrefix(this.lore),
+          prompt: buildClosingPrompt(state.character.name, optionName, facts, story),
+          schemaName: SCENE_CLOSING_SCHEMA_NAME,
+          schema: SceneClosingSchema,
+        },
+        { saveId, actionId, costLimitUsd: state.meta.costLimitUsd },
+      );
+      closing = r.ok ? r.value : plainClosing(facts, optionName);
+      source = r.ok ? 'fallback' : 'plain';
+    }
+    this.store.addMemory(saveId, {
+      ...closing,
+      actionId,
+      year: line?.year ?? end.year,
+      age: line?.age ?? end.age,
+      optionId,
+      // The engine's score for the action that ended the scene (D66), never the AI's.
+      importance: line?.importance ?? this.lore.rules.importance.default,
+      source,
+      known: 'player',
+    });
   }
 }

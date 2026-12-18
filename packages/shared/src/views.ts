@@ -190,6 +190,19 @@ export interface DebugInfoView {
     why: string[];
     summary: string;
   }[];
+  /** What the game remembers of finished scenes (D85), newest first. Debug only. */
+  memories: {
+    year: number;
+    age: number;
+    option: string;
+    importance: number;
+    source: 'closer' | 'fallback' | 'plain';
+    /** Whether the next scene prompt would include it. */
+    sent: boolean;
+    summary: string;
+    facts: string[];
+    people: string[];
+  }[];
 }
 
 /** The death screen (D70): the headstone, the epitaph and the facts of a finished life. */

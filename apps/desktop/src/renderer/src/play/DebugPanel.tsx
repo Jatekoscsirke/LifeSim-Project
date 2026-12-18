@@ -521,6 +521,46 @@ export function DebugPanel(props: {
         </section>
 
         <section>
+          <h4>Memories</h4>
+          {info.memories.length === 0 ? (
+            <small className="quiet">No finished scenes yet.</small>
+          ) : (
+            <ul className="dbg-log" data-testid="dbg-memories">
+              {info.memories.map((m, i) => (
+                <li key={i} data-testid={`dbg-memory-${i}`}>
+                  <b className="dbg-score">{m.importance}</b>
+                  <span>
+                    <small className="quiet">
+                      {m.year}, age {m.age}, {m.option} · {m.source}
+                      {m.sent ? ' · sent' : ' · faded'}
+                    </small>
+                    <br />
+                    {m.summary}
+                    {m.facts.map((f, j) => (
+                      <span key={j}>
+                        <br />· {f}
+                      </span>
+                    ))}
+                    {m.people.length > 0 && (
+                      <>
+                        <br />
+                        <small className="quiet">People: {m.people.join(', ')}</small>
+                      </>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <small className="quiet">
+            What the game remembers of each finished scene (D85), newest first. Hidden from the
+            player. &quot;Sent&quot; ones go into the next scene&apos;s prompt; the rule is in
+            rules.yaml (memory). Source: closer (the end narration), fallback (a cheap extra call)
+            or plain (the engine&apos;s line, when the AI failed).
+          </small>
+        </section>
+
+        <section>
           <label className="row check">
             <input
               type="checkbox"

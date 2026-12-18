@@ -247,6 +247,18 @@ export const RulesetSchema = z.object({
       rules: z.array(ImportanceRuleSchema).default([]),
     })
     .default({ base: {}, default: 1, sceneOutcomes: {}, rules: [] }),
+  /**
+   * Scene memories (D85): which ones later scene prompts get. Every memory from the
+   * last `recentYears` years, plus older ones scoring at least `keepFrom` (they never
+   * fade), at most `keepMax` of those, newest first.
+   */
+  memory: z
+    .object({
+      recentYears: z.number().int().min(0).max(20),
+      keepFrom: z.number().int().min(1).max(10),
+      keepMax: z.number().int().min(0).max(20),
+    })
+    .default({ recentYears: 3, keepFrom: 6, keepMax: 5 }),
   /** Ageing and death (D65, D67). Every number and line is Dave's to tune. */
   ageing: AgeingRulesSchema.default(DEFAULT_AGEING),
   /** Own deeds typed in the "write your own" box (D75): months and caps by size. */
