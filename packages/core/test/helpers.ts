@@ -2,7 +2,15 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach } from 'vitest';
-import { AiAdapter, GameService, importLore, MockProvider, mockConfig, SaveStore } from '../src';
+import {
+  AiAdapter,
+  GameService,
+  importLore,
+  MockProvider,
+  mockConfig,
+  SaveStore,
+  type WordCaps,
+} from '../src';
 
 export const LORE_DIR = resolve(import.meta.dirname, '../../../lore');
 
@@ -17,7 +25,7 @@ export function tempDir(): string {
   return dir;
 }
 
-export function setup(opts: { costLimitUsd?: number } = {}) {
+export function setup(opts: { costLimitUsd?: number; wordCaps?: () => WordCaps } = {}) {
   const dir = tempDir();
   const dbPath = join(dir, 'saves.sqlite');
   const store = new SaveStore(dbPath);
@@ -30,6 +38,7 @@ export function setup(opts: { costLimitUsd?: number } = {}) {
   const game = new GameService(store, lore, ai, {
     allowDebugActions: true,
     defaultCostLimitUsd: opts.costLimitUsd ?? 1,
+    wordCaps: opts.wordCaps,
   });
   return { dir, dbPath, store, lore, mock, config, ai, game };
 }

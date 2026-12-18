@@ -27,6 +27,7 @@ import {
   type SceneView,
 } from '@hollow/shared';
 import type { AiAdapter } from '../ai/adapter';
+import type { WordCaps } from './length';
 import { buildFixedPrefix } from '../ai/prefix';
 import type { SaveStore } from '../db/store';
 import type { LoreBible } from '../lore/importer';
@@ -90,6 +91,8 @@ export function oddsView(
 
 /** What the scene flow needs from the game service. */
 export interface SceneFlowDeps {
+  /** The dialogue-box word caps for AI text (D83). */
+  wordCaps: () => WordCaps;
   store: SaveStore;
   lore: LoreBible;
   ai: AiAdapter;
@@ -517,6 +520,7 @@ export class SceneFlow {
               ? `${o.name}${o.description ? ` (${o.description.replace(/\.$/, '')})` : ''}`
               : null,
             nature: seedLine(state, this.lore),
+            wordCaps: this.deps.wordCaps(),
           },
         ),
         schemaName: SCENE_BEAT_SCHEMA_NAME,

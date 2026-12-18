@@ -73,6 +73,7 @@ import {
   type SeedOmen,
 } from './seeds';
 import { seedLine } from './scene';
+import { cleanWordCaps, DEFAULT_WORD_CAPS, type WordCaps } from './length';
 import {
   buildYearPrompt,
   plainYearSummary,
@@ -97,6 +98,12 @@ export interface NewLifeRequest {
 export interface GameServiceOptions {
   allowDebugActions: boolean;
   defaultCostLimitUsd: number;
+  /**
+   * Most words the AI may write for one moment in the dialogue box (D83), normal
+   * and big, read at each call so a change in the debug panel applies at once.
+   * Missing = the default caps.
+   */
+  wordCaps?: () => WordCaps;
 }
 
 export interface ActionResponse {
@@ -129,13 +136,20 @@ export class GameService {
       lore,
       ai,
       perform: (saveId, action, extra) => this.perform(saveId, action, extra),
+      wordCaps: () => this.wordCaps(),
     });
     this.custom = new CustomFlow({
       store,
       lore,
       ai,
       perform: (saveId, action, extra) => this.perform(saveId, action, extra),
+      wordCaps: () => this.wordCaps(),
     });
+  }
+
+  /** The dialogue-box word caps for AI text (D83). */
+  private wordCaps(): WordCaps {
+    return cleanWordCaps(this.opts.wordCaps?.() ?? DEFAULT_WORD_CAPS);
   }
 
   /** Typed actions outside a scene (D75): custom-flow.ts. */
@@ -335,7 +349,13 @@ export class GameService {
       'year',
       {
         cachedPrefix: buildFixedPrefix(this.lore),
-        prompt: buildYearPrompt(state, plain, this.lore.realms, seedLine(state, this.lore)),
+        prompt: buildYearPrompt(
+          state,
+          plain,
+          this.lore.realms,
+          seedLine(state, this.lore),
+          this.wordCaps().normal,
+        ),
         schemaName: YEAR_STORY_SCHEMA_NAME,
         schema: YearStorySchema,
       },

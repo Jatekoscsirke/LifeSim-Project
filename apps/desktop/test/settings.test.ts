@@ -109,4 +109,14 @@ describe('settings', () => {
     expect(cleanVolume(-1)).toBe(0);
     expect(cleanVolume(Number.NaN)).toBe(DEFAULT_MUSIC_VOLUME);
   });
+
+  it('keeps the dialogue-box word caps, with defaults and clamping (D83)', () => {
+    const d = dir();
+    const s = new Settings(d, fakeCrypto());
+    expect(s.wordCaps).toEqual({ normal: 60, big: 120 });
+    s.wordCaps = { normal: 50, big: 0 };
+    expect(new Settings(d, fakeCrypto()).wordCaps).toEqual({ normal: 50, big: 0 });
+    writeFileSync(join(d, 'settings.json'), JSON.stringify({ wordCaps: { normal: 3, big: 'x' } }));
+    expect(new Settings(d, fakeCrypto()).wordCaps).toEqual({ normal: 20, big: 120 });
+  });
 });

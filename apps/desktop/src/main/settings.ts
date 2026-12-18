@@ -12,6 +12,9 @@ import {
   REAL_PROVIDERS,
   type AiJob,
   type AiProviderName,
+  cleanWordCaps,
+  DEFAULT_WORD_CAPS,
+  type WordCaps,
   type ModelChoice,
   type RealProviderName,
 } from '@hollow/core';
@@ -26,6 +29,8 @@ interface SettingsFile {
   rollAtOnce: boolean;
   /** Title-screen music (D76): volume 0 to 1, and mute. */
   music: MusicSettings;
+  /** Word caps for AI text in the dialogue box (D83, debug panel); 0 = no cap. */
+  wordCaps: WordCaps;
 }
 
 export interface MusicSettings {
@@ -55,6 +60,7 @@ const DEFAULTS = (): SettingsFile => ({
   models: {},
   rollAtOnce: false,
   music: { volume: DEFAULT_MUSIC_VOLUME, muted: false },
+  wordCaps: { ...DEFAULT_WORD_CAPS },
 });
 
 /** Development-only keys from a git-ignored .env; they win over stored keys. */
@@ -105,7 +111,14 @@ function readFile(path: string, notices: string[]): SettingsFile {
     volume: cleanVolume(raw.music?.volume),
     muted: raw.music?.muted === true,
   };
-  return { aiMode, keys, models, rollAtOnce: raw.rollAtOnce === true, music };
+  return {
+    aiMode,
+    keys,
+    models,
+    rollAtOnce: raw.rollAtOnce === true,
+    music,
+    wordCaps: cleanWordCaps(raw.wordCaps),
+  };
 }
 
 export class Settings {
@@ -149,6 +162,15 @@ export class Settings {
 
   set rollAtOnce(on: boolean) {
     this.data.rollAtOnce = on;
+    this.save();
+  }
+
+  get wordCaps(): WordCaps {
+    return { ...this.data.wordCaps };
+  }
+
+  set wordCaps(c: WordCaps) {
+    this.data.wordCaps = cleanWordCaps(c);
     this.save();
   }
 

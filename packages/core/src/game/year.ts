@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import type { EventLogEntry, GameState, Realm } from '@hollow/shared';
 import type { MockProvider } from '../ai/mock';
+import { wordCapLine } from './length';
 
 export const YearStorySchema = z.object({
   story: z.string().min(1).max(600),
@@ -40,6 +41,7 @@ export function buildYearPrompt(
   plain: string,
   realms: Realm[],
   nature = '',
+  wordCap = 0,
 ): string {
   const c = state.character;
   const realm = realms.find((r) => r.id === c.realmId);
@@ -48,6 +50,7 @@ export function buildYearPrompt(
     .join(', ');
   return [
     "Job: narrate the start of this year of the character's life in 2-4 sentences, first person, past tense, as the character.",
+    wordCapLine(wordCap),
     'Only describe what the facts say. Do not invent outcomes, items, money or people with ids.',
     "The player already sees the year, age, health, gold, attributes, place and last year's results on screen. Never restate them; write only what is new: what happens now and how it feels.",
     `Character: ${c.name}, age ${c.age}, health ${c.health}, gold ${c.money}.`,

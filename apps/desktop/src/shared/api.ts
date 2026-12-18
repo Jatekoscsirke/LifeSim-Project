@@ -58,6 +58,8 @@ export interface AppStatus {
   };
   /** Skip the odds card and roll at once (D44). */
   rollAtOnce: boolean;
+  /** Word caps for AI text in the dialogue box (D83): ordinary and big moments; 0 = no cap. */
+  wordCaps: { normal: number; big: number };
   /** Title-screen music (D76): volume 0 to 1, and mute. */
   music: { volume: number; muted: boolean };
   /** Problems found at start-up (a damaged settings file, a key that can't be read). */
@@ -187,6 +189,8 @@ export interface HollowApi {
   setApiKey(provider: KeyProvider, key: string | null): Promise<AppStatus>;
   setAiMode(mode: AiMode): Promise<AppStatus>;
   setRollAtOnce(on: boolean): Promise<AppStatus>;
+  /** Debug panel only (D83): the word caps, 0 for none. */
+  setWordCaps(caps: { normal: number; big: number }): Promise<AppStatus>;
   setMusic(music: { volume: number; muted: boolean }): Promise<AppStatus>;
   /** Closes the game (the main menu's Quit, D79). */
   quit(): Promise<void>;
@@ -226,6 +230,7 @@ export const CHANNELS = [
   'setApiKey',
   'setAiMode',
   'setRollAtOnce',
+  'setWordCaps',
   'setMusic',
   'setModel',
   'quit',
