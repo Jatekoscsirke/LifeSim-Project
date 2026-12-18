@@ -102,7 +102,7 @@ Goal: a 15–20 minute life that feels alive.
 | Main menu music | ✅ | music.test, settings.test, e2e | D76: Dave's "Empire of Ashes" on the title and New Life screens, fade in, looped with a dip at the seam, fade out when a life starts; volume (45% default) and mute in Settings. Playtested and approved by Dave, 2026-12-18 |
 | Main menu: video background and new layout | ✅ | title.test, e2e | D79: Dave's Ashfall video loops muted behind the menu, with its still while loading or if it fails. Left side: the logo in flat gold Cinzel, then Continue, New Game, Settings, Quit in Cormorant Garamond with the gold diamond on the hovered or focused button (Dave picked the font mockup). Continue opens every saved life (with Delete) on the same side and is hidden with no saves; Quit closes the game; arrow keys, Enter and Escape work. Playtested and approved by Dave, 2026-12-18 |
 | Years pass naturally: no Age Up button | 🟩 | actions.test, yearpass.test, e2e | D77, step 1 of "Time model: years pass naturally" below. When the last month is spent the year ends on its own (after a warning) and the new year card opens; a small "Let the year pass" button turns unused months into one quiet rest (1d6+2 health plus 1 per 3 unused months, Dave). Playtested and approved by Dave, 2026-12-17 |
-| Activities that cross into the next year | ⬜ | | Step 3 of the time model below: a deed longer than the months left carries the rest into next year. Its data shape (a pending commitment: kind, months left) is designed with the Actions rework so prison (5a) and academy or army (M7) reuse it |
+| Activities that cross into the next year | ✅ | actions.test, m2.test, yearpass.test, custom.test, hud.test, e2e | D84, step 3 of the time model below; plan approved by Dave, 2026-12-18. An action longer than the months left starts anyway: results land at once, the months still owed come out of next year (Dave). The `carry` commitment record (kind, label, months, year started) is what prison (5a) and the academy or army (M7) reuse; the loop for whole years inside one commitment comes with them. Playtested and approved by Dave, 2026-12-18 |
 | Option dependency checks and refresh | 🟨 | m2.test | Age and time checks |
 | Scene closer (summary, facts, threads, importance) | ⬜ | | Relationship changes moved to Milestone 2.5 |
 | NPC records, relationships, NPC memories, generated regional NPCs | ➡️ | | Moved to Milestone 2.5 |
@@ -140,7 +140,7 @@ Goal: a 15–20 minute life that feels alive.
 | Mechanic | Fit with the time model |
 | --- | --- |
 | Year card and scenes | Free for now. The year-end wear check reads the picked option, so a skipped card counts as a quiet year |
-| Own deeds (PR 24) | Sizes set the months; a deed longer than the months left is refused until carry-over (step 3) exists. Follow-up deeds stay in the year they started |
+| Own deeds (PR 24) | Sizes set the months; a deed longer than the months left runs on into next year (step 3, D84). Follow-up deeds stay in the year they started |
 | Diminishing returns | Reset at each rollover, unchanged |
 | Ageing, death, leads, conditions, path fading | Unchanged, but the year-end checks that live in Age Up today (wear, work streak, ageing, deathbed) move into one shared year-end step any action can trigger |
 | Event log and feed | An action that ends the year writes two entries: the action in the old year and the year start in the new one |
@@ -157,7 +157,7 @@ Goal: a 15–20 minute life that feels alive.
 **Build order:**
 1. Automatic rollover, "Let the year pass" with the quiet-rest rule, and the warning. Done (D77): playtested and approved by Dave, 2026-12-17.
 2. Actions tab rework (Work, Train, Rest), with month costs designed with Dave. Done (D80): playtested and approved by Dave, 2026-12-18.
-3. Activities that cross into the next year (carry-over).
+3. Activities that cross into the next year (carry-over). Done (D84): results land at once, the owed months come out of next year. Playtested and approved by Dave, 2026-12-18.
 
 **Rule from now on:** every later milestone plan states the month cost of each new activity.
 

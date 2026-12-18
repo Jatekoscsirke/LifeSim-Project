@@ -88,6 +88,7 @@ export function createInitialState(input: NewLifeInput, rules: Ruleset): GameSta
       omen: input.omen ?? null,
       workYears: 0,
       workWay: null,
+      carry: null,
     },
     npcs: {},
     places: input.world?.places ?? {},

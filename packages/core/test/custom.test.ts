@@ -57,7 +57,7 @@ const deed = (size: (typeof DEED_SIZES)[number], intent: Partial<DeedIntent> = {
   }) as ActionRequest;
 
 describe('own deeds in the engine (D75)', () => {
-  it('cost the months of their size and are refused without them', () => {
+  it('cost the months of their size, and a longer one runs into next year (D84)', () => {
     const t = life();
     const s = t.state();
     for (const size of DEED_SIZES) {
@@ -71,8 +71,11 @@ describe('own deeds in the engine (D75)', () => {
     const short = structuredClone(s);
     short.meta.monthsLeft = 2;
     const r = t.run(short, deed('half_year'));
-    expect(r.outcome.result).toBe('rejected');
-    expect(r.outcome.reason).toMatch(/needs 6 months, 2 left/);
+    expect(r.outcome.result).not.toBe('rejected');
+    expect(r.outcome.plainSummary).toMatch(/runs 4 months into next year/);
+    expect(r.state.character.carry).toMatchObject({ label: 'Your own deed (half a year)' });
+    expect(r.state.character.age).toBe(short.character.age + 1);
+    expect(r.state.meta.monthsLeft).toBe(8);
   });
 
   it('are refused while a scene is open and before the age gate', () => {
@@ -269,11 +272,11 @@ describe('typed actions in the game (D75)', () => {
 
   it('show why an action cannot be done now, and never do it', async () => {
     const t = life();
-    t.game.performPlayerAction(t.id, { id: uid(), kind: 'debug_set', set: { monthsLeft: 2 } });
+    t.game.performPlayerAction(t.id, { id: uid(), kind: 'debug_set', set: { age: 1 } });
     const id = uid();
     const p = await t.game.customPreview(t.id, id, 'I train my Strength');
-    expect(p.blocked).toMatch(/needs 3 months, 2 left/);
-    await expect(t.game.customAction(t.id, id, 'I train my Strength')).rejects.toThrow(/months/);
+    expect(p.blocked).toMatch(/from age/);
+    await expect(t.game.customAction(t.id, id, 'I train my Strength')).rejects.toThrow(/age/);
   });
 
   it('apply a retried action only once', async () => {

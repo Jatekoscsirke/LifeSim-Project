@@ -114,7 +114,7 @@ export function buildCustomReadPrompt(
       : 'continues: false (nothing is going on right now).',
     ...characterSheet(state, lore),
     `Place: ${placeLine(state, lore.realms)}.`,
-    `Months left this year: ${state.meta.monthsLeft}.`,
+    `Months left this year: ${state.meta.monthsLeft} (a longer deed runs on into next year).`,
     `Attributes (key = name): ${lore.rules.stats.map((s) => `${s.key} = ${s.name}`).join('; ')}.`,
     `Places (id = name): ${list(targets.places)}.`,
     `This year's card (id = name): ${list(targets.options)}.`,

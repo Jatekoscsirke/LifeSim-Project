@@ -66,8 +66,23 @@ export function PlaceBanner(props: {
   realm: string;
   monthsLeft: number;
   monthsPerYear: number;
+  /**
+   * An activity that ran on into this year (D84): its months show as dim diamonds.
+   * `pending` is one from this year that will run into the next.
+   */
+  carry?: { label: string; months: number; pending: boolean } | null;
 }) {
   const { monthsLeft, monthsPerYear } = props;
+  const carry = props.carry ?? null;
+  const taken = carry && !carry.pending ? carry.months : 0;
+  const months = (n: number) => (n === 1 ? '1 month' : `${n} months`);
+  const title =
+    `${monthsLeft} of ${monthsPerYear} months left this year` +
+    (carry
+      ? carry.pending
+        ? `. ${carry.label} runs ${months(carry.months)} into next year.`
+        : `. ${months(carry.months)} went to finishing what you started: ${carry.label}.`
+      : '');
   return (
     <div className="hud-place">
       <div data-testid="location">
@@ -82,12 +97,15 @@ export function PlaceBanner(props: {
           </span>
         </p>
       </div>
-      <div className="hud-months" title={`${monthsLeft} of ${monthsPerYear} months left this year`}>
+      <div className="hud-months" data-testid="months-box" title={title}>
         <span>
           Months <b data-testid="months">{monthsLeft}</b>
         </span>
         {Array.from({ length: monthsPerYear }, (_, i) => (
-          <i key={i} className={i < monthsLeft ? 'on' : ''} />
+          <i
+            key={i}
+            className={i < monthsLeft ? 'on' : i >= monthsPerYear - taken ? 'carried' : ''}
+          />
         ))}
       </div>
     </div>

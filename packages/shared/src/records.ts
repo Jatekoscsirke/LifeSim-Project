@@ -97,6 +97,23 @@ export const DeathRecordSchema = z.object({
 });
 export type DeathRecord = z.infer<typeof DeathRecordSchema>;
 
+/**
+ * An activity that runs past the end of the year (time model step 3, D84). Its results
+ * land when it starts; only its months carry on into the next year. Prison (5a) and the
+ * academy or army (M7) reuse this shape for commitments that last whole years.
+ */
+export const CommitmentSchema = z.object({
+  /** The rule key of the action that started it ("train_stat:drill", "own_deed"). */
+  kind: z.string().max(60),
+  /** Words for the player ("drilling Strength hard"). */
+  label: z.string().max(120),
+  /** Months it takes from the next year. */
+  months: z.number().int().min(1).max(12),
+  /** The year it started in; the next year's months pay for it. */
+  fromYear: z.number().int(),
+});
+export type Commitment = z.infer<typeof CommitmentSchema>;
+
 export const CharacterSchema = BeingCoreSchema.extend({
   id: IdSchema,
   bloodlineId: IdSchema.nullable(),
@@ -158,6 +175,12 @@ export const CharacterSchema = BeingCoreSchema.extend({
    * work resets the count (Actions tab rework). Null before any work.
    */
   workWay: z.string().nullable().default(null),
+  // --- Time model step 3 (D84). Defaults keep older saves loading. ---
+  /**
+   * An activity that ran past the end of a year. While fromYear is this year it is still
+   * owed; in the year after, its months have been taken and it is kept to show why.
+   */
+  carry: CommitmentSchema.nullable().default(null),
 });
 export type Character = z.infer<typeof CharacterSchema>;
 

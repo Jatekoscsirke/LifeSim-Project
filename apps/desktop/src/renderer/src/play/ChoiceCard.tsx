@@ -26,6 +26,7 @@ export function ChoiceCard(props: {
         ) : (
           <small className="quiet">
             <Icon name="hourglass" size={12} /> {o.months} month{o.months === 1 ? '' : 's'}
+            {o.carries > 0 && <span data-testid="carries"> · {o.carries} into next year</span>}
             {o.note && <> · {o.note}</>}
           </small>
         )}

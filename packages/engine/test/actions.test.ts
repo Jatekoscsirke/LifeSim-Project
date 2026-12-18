@@ -40,15 +40,49 @@ describe('determinism', () => {
 });
 
 describe('time budget', () => {
-  it('spends months and rejects actions that do not fit', () => {
+  it('spends months, and an action longer than the months left runs into next year (D84)', () => {
     let s = freshState();
     s.meta.monthsLeft = 2;
-    const r = resolveAction(s, { id: uid(), kind: 'train_stat', stat: 'body' }, RULES, opts);
-    expect(r.outcome.result).toBe('rejected');
-    expect(r.outcome.reason).toMatch(/Not enough time/);
-    expect(r.state).toBe(s);
     s = resolveAction(s, { id: uid(), kind: 'rest' }, RULES, opts).state;
     expect(s.meta.monthsLeft).toBe(1);
+    const r = resolveAction(s, { id: uid(), kind: 'train_stat', stat: 'body' }, RULES, opts);
+    expect(r.outcome.result).not.toBe('rejected');
+    expect(r.outcome.monthsUsed).toBe(3);
+    expect(r.outcome.plainSummary).toMatch(/runs 2 months into next year/);
+    expect(r.outcome.newYear).toMatch(/2 months of it go to finishing what you started/);
+    expect(r.state.character.age).toBe(1);
+    expect(r.state.meta.monthsLeft).toBe(10);
+    expect(r.state.character.carry).toMatchObject({ months: 2, fromYear: 1000 });
+    expect(r.state.activityCounts).toEqual({});
+  });
+
+  it('the carry record goes at the next turn and the year after is whole again', () => {
+    let s = freshState();
+    s.meta.monthsLeft = 1;
+    s = resolveAction(s, { id: uid(), kind: 'train_stat', stat: 'body' }, RULES, opts).state;
+    expect(s.meta.monthsLeft).toBe(10);
+    const r = resolveAction(s, { id: uid(), kind: 'age_up' }, RULES, opts);
+    expect(r.outcome.newYear ?? r.outcome.plainSummary).not.toMatch(/finishing/);
+    expect(r.state.meta.monthsLeft).toBe(12);
+    expect(r.state.character.carry).toBeNull();
+  });
+
+  it('only one thing runs into next year at a time', () => {
+    const s = freshState();
+    s.meta.monthsLeft = 0;
+    s.character.carry = { kind: 'rest', label: 'A quiet season', months: 2, fromYear: 1000 };
+    const r = resolveAction(s, { id: uid(), kind: 'rest' }, RULES, opts);
+    expect(r.outcome.result).toBe('rejected');
+    expect(r.outcome.reason).toMatch(/A quiet season already runs into next year/);
+    expect(r.state).toBe(s);
+  });
+
+  it('a carry from an older year does not take months from the new one', () => {
+    let s = freshState();
+    s.character.carry = { kind: 'rest', label: 'A quiet season', months: 2, fromYear: 999 };
+    s = resolveAction(s, { id: uid(), kind: 'age_up' }, RULES, opts).state;
+    expect(s.meta.monthsLeft).toBe(12);
+    expect(s.character.carry).toBeNull();
   });
 
   it('spending the last month ends the year on its own', () => {

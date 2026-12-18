@@ -14,7 +14,7 @@ import type {
   WorkWay,
   YearContent,
 } from '@hollow/shared';
-import { ageGateReason, ruleKey } from './actions';
+import { ageGateReason, carryBlockReason, carryMonths, ruleKey } from './actions';
 import { physicalAttributes, wayBlockReason } from './ways';
 import { pathRank } from './yearcard';
 
@@ -36,6 +36,8 @@ export interface YearOption {
   way: string | null;
   label: string;
   months: number;
+  /** Months it would run into next year (D84); 0 when it fits in this year. */
+  carries: number;
   /** risky = the roll can hurt you (shown as a RISKY tag). */
   risk: 'safe' | 'risky';
   /** A short extra line, such as a price. */
@@ -178,14 +180,16 @@ export function listOptions(state: GameState, rules: Ruleset, content?: YearCont
         ? 'This life has ended.'
         : (ageGateReason(state, probe, rules) ?? x.blocked ?? null);
     if (!blocked) blocked = wayBlockReason(state, probe, rules, content);
-    if (!blocked && months > state.meta.monthsLeft)
-      blocked = `Needs ${months} months; ${state.meta.monthsLeft} left this year.`;
+    // Longer than the months left: it runs on into next year (D84), unless that can't be.
+    const carries = carryMonths(state, months);
+    if (!blocked && carries > 0) blocked = carryBlockReason(state, months, rules);
     return {
       key: x.key,
       group: x.group,
       way: x.way,
       label: x.label,
       months,
+      carries,
       risk: x.risky ? 'risky' : 'safe',
       note: x.note ?? null,
       action: x.action,

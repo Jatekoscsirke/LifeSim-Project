@@ -106,11 +106,17 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
     if (months <= 0 || months < left) return go();
     const unpicked = Boolean(card?.hasCard && !card.pickedId);
     const inScene = Boolean(state?.character.scene);
+    // Longer than the months left: it runs on into next year (D84).
+    const over = months - left;
+    const uses =
+      over > 0
+        ? `This runs ${over === 1 ? '1 month' : `${over} months`} into next year`
+        : 'This uses your last months';
     const text = inScene
-      ? 'This uses your last months. The year ends when your scene does.'
+      ? `${uses}. The year ends when your scene does.`
       : unpicked
-        ? "This uses your last months and ends your year. You haven't chosen this year's path, so that choice will be lost."
-        : 'This uses your last months and ends your year.';
+        ? `${uses} and ends your year. You haven't chosen this year's path, so that choice will be lost.`
+        : `${uses} and ends your year.`;
     setYearWarn({ text, go });
   };
 
