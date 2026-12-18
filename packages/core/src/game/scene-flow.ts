@@ -59,7 +59,7 @@ import {
 import { once } from './once';
 import type { ActionResponse } from './service';
 
-/** A rolled outcome's d20 face, bonus, target and step (D86); null when nothing was rolled. */
+/** A rolled outcome's d20 face, bonus, target and step (D88); null when nothing was rolled. */
 export function rollResult(outcome: ActionOutcome): RollResultView | null {
   const r = outcome.beatRoll;
   return r && outcome.beatStep !== undefined ? { ...r, step: outcome.beatStep } : null;
@@ -423,7 +423,7 @@ export class SceneFlow {
                 : `${this.lore.rules.stats.find((x) => x.key === intent.attribute)?.name ?? intent.attribute}, ${intent.boldness}`,
               // Every modifier on the roll, as the odds card showed it (D44).
               mods: odds.mods,
-              // The d20 face for the roll window's result (D86).
+              // The d20 face for the roll window's result (D88).
               die: rollResult(outcome),
             },
           },

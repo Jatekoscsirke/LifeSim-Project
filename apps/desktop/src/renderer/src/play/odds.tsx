@@ -1,6 +1,6 @@
 /**
  * Shared odds words: the outcome names and the short odds line shown when hovering a
- * suggested reply. The odds themselves are shown in the roll window (D86).
+ * suggested reply. The odds themselves are shown in the roll window (D88).
  */
 import type { SceneOddsView } from '../../../shared/api';
 

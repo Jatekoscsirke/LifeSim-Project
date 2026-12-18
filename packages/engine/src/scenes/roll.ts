@@ -164,7 +164,7 @@ export function beatOdds(
   return out;
 }
 
-/** The outcome step (0..4) for each d20 face 1..20, for the roll window's rows (D86). */
+/** The outcome step (0..4) for each d20 face 1..20, for the roll window's rows (D88). */
 export function beatFaces(
   bonus: number,
   target: number,

@@ -1,5 +1,5 @@
 /**
- * The roll window (D86): the odds as a vertical ladder with the d20 on the target
+ * The roll window (D88): the odds as a vertical ladder with the d20 on the target
  * line, the bonus on its left and the number to beat on its right. Roll tumbles the
  * die until the engine's result is in (at least ROLL_MS), then it lands on the real
  * face, that outcome's row lights up and the sum is shown. A click skips the tumble.

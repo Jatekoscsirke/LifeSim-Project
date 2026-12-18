@@ -19,7 +19,15 @@ Section types used in each release:
 
 ---
 
-## [Unreleased] — Game-style play screen: the roll window (D86)
+## [Unreleased] — Milestone 2: scene size and wildcard on the year choices (D86)
+
+### Fixed
+- The year choice buttons show how long each scene is again, in a small line under the name: "Quick, plays itself", "One moment", "A few moments" or "A whole story" (Dave's playtest).
+- The wildcard is marked again: its line starts with "A different road" in violet and its icon is violet. Follow-up leads say "Follow-up" again.
+
+### Tests
+- e2e: every year option shows its scene size, and only the wildcard says "A different road".
+## [Unreleased] — Game-style play screen: the roll window (D88)
 
 ### Added
 - **The roll window.** Before a roll, the odds open in one window in the middle of the screen: the five outcomes stacked from Triumph at the top to Disaster at the bottom, with a line-drawn d20 between Mixed and Failure on the target line, your bonus on its left and the number to beat on its right. Each row shows its chance and which rolls of the die land in it ("rolls 10–13", "out of reach"). Your modifiers and Roll and Rethink (Change for a typed deed) sit underneath.

@@ -35,7 +35,7 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
   const [hintOdds, setHintOdds] = useState<Record<string, SceneOddsView>>({});
   /** A typed action outside a scene, read but not done yet, and the id doing it will use (D75). */
   const [custom, setCustom] = useState<{ id: string; view: CustomPreviewView } | null>(null);
-  /** The roll window's die (D86): null before the roll, then the engine's result once in. */
+  /** The roll window's die (D88): null before the roll, then the engine's result once in. */
   const [die, setDie] = useState<DieState>(null);
   /** The year the screen last showed, to notice when a new one begins. */
   const yearRef = useRef<number | null>(null);
@@ -133,7 +133,7 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
 
   /**
    * Rolls a reply: the engine rolls with the reading already made, and the story moves on.
-   * From the roll window (D86) the die tumbles meanwhile and lands on the result; the
+   * From the roll window (D88) the die tumbles meanwhile and lands on the result; the
    * window stays until Continue. Without it ("roll at once", certain acts) it just goes on.
    */
   const roll = async (id: string, words: string, windowed = false) => {
@@ -152,7 +152,7 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
     setOdds(null);
   };
 
-  /** Closes the roll window once its result was seen (D86). */
+  /** Closes the roll window once its result was seen (D88). */
   const closeRoll = () => {
     setDie(null);
     setOdds(null);
@@ -182,7 +182,7 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
 
   /**
    * Does a typed action outside a scene, as it was read (D75). An own deed rolled from
-   * the roll window (D86) keeps the window open on its result until Continue.
+   * the roll window (D88) keeps the window open on its result until Continue.
    */
   const runCustom = (id: string, words: string, windowed = false) =>
     busyWhile(async () => {

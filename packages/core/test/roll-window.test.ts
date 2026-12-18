@@ -1,5 +1,5 @@
 /**
- * The roll window (D86): the engine hands the window the real d20 face, the bonus,
+ * The roll window (D88): the engine hands the window the real d20 face, the bonus,
  * the target and the outcome, and which faces land in each outcome row. The window
  * only shows them; nothing here changes how a roll works.
  */

@@ -1,4 +1,4 @@
-/* The roll window (D86): the odds ladder with the d20 on the target line, and its roll. */
+/* The roll window (D88): the odds ladder with the d20 on the target line, and its roll. */
 .roll-veil {
   position: fixed;
   inset: 0;

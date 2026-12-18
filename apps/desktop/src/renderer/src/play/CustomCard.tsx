@@ -2,7 +2,7 @@
  * The card for a typed action outside a scene (D75): what the words were read as
  * and what it costs, before anything is spent. An own deed also shows its odds and
  * the most it can give or take. Do it, or Change to edit the words. An own deed that
- * needs a roll is shown in the roll window (D86) instead, with the same lines on top.
+ * needs a roll is shown in the roll window (D88) instead, with the same lines on top.
  */
 import type { CustomPreviewView } from '../../../shared/api';
 import { RollWindow, type DieState } from './RollWindow';

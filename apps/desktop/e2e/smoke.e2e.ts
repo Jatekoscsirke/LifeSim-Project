@@ -267,7 +267,7 @@ try {
         await win.waitForTimeout(400);
         if (shots) await win.screenshot({ path: join(shots, 'm2-odds-card.png') });
         await win.click('[data-testid=odds-roll]');
-        // The roll window (D86): the die tumbles, lands on the engine's face, its row lights up.
+        // The roll window (D88): the die tumbles, lands on the engine's face, its row lights up.
         await win.waitForSelector('[data-testid=roll-result]');
         const face = Number(await win.textContent('[data-testid=roll-face]'));
         const lit = await win.$$('[data-testid=odds-chances] .roll-row.hit');
@@ -366,6 +366,21 @@ try {
   check(
     (await win.$$('[data-testid=year-card] .yc-option.wild')).length <= 1,
     'at most one wildcard on the card',
+  );
+  // Every option shows its scene size under its name; the wildcard says so (Dave's playtest).
+  const subs = await win.$$eval('[data-testid=year-card] .yc-option', (els) =>
+    els.map((e) => ({
+      wild: e.classList.contains('wild'),
+      sub: e.querySelector('[data-testid=yc-sub]')?.textContent ?? '',
+    })),
+  );
+  check(
+    subs.every((x) => /(Quick, plays itself|One moment|A few moments|A whole story)$/.test(x.sub)),
+    'every year option shows its scene size under its name',
+  );
+  check(
+    subs.every((x) => x.wild === x.sub.startsWith('A different road')),
+    'only the wildcard is marked as a different road',
   );
   await win.waitForTimeout(400);
   if (shots) await win.screenshot({ path: join(shots, 'm2-year-card.png') });

@@ -38,7 +38,7 @@ export interface YearCardOptionView {
   score: number | null;
 }
 
-/** A rolled check, for the roll window's result (D86): the d20 face, bonus, target and outcome step. */
+/** A rolled check, for the roll window's result (D88): the d20 face, bonus, target and outcome step. */
 export interface RollResultView {
   roll: number;
   bonus: number;
@@ -57,7 +57,7 @@ export interface SceneEntryView {
   check: string | null;
   /** For replies: every modifier on the roll (D44). */
   mods: { label: string; value: number }[];
-  /** For rolled replies: the d20 face and the outcome (D86). Older saves have none. */
+  /** For rolled replies: the d20 face and the outcome (D88). Older saves have none. */
   die: RollResultView | null;
 }
 
@@ -93,7 +93,7 @@ export interface SceneOddsView {
   targetWhy: string;
   /** Percent chance of disaster, failure, mixed, success, triumph. */
   odds: number[];
-  /** The outcome step (0..4) for each d20 face 1..20, from the engine; empty with no roll (D86). */
+  /** The outcome step (0..4) for each d20 face 1..20, from the engine; empty with no roll (D88). */
   faces: number[];
   /** True for suggestion odds read offline, without the AI. */
   estimate: boolean;
@@ -132,7 +132,7 @@ export interface CustomDoneView {
   opensScene: boolean;
   /** Set when the narrator was unavailable and the plain summary is shown. */
   note: string | null;
-  /** An own deed's roll, for the roll window's result (D86); null with no roll. */
+  /** An own deed's roll, for the roll window's result (D88); null with no roll. */
   rolled: RollResultView | null;
 }
 
