@@ -19,6 +19,11 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: roadmap (main menu)
+
+### Changed
+- Docs only: Milestone 2 now plans the new main menu (Dave's request): his Ashfall video looping behind a left-side menu with the logo and Continue, New Game, Settings, Quit, in Cinzel and Cormorant Garamond. Placed after the attribute tooltips. Not built yet.
+
 ## [Unreleased] — Milestone 2: years pass naturally (D77)
 
 ### Changed
