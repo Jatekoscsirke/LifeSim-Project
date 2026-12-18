@@ -36,6 +36,23 @@ Section types used in each release:
 ### Tests
 - Engine: carry-over months, the new year's months, the record clearing, one carry at a time, option view `carries`. Core: a quiet season started mid-scene turns the year when the scene closes; hard labour carried, saved and replayed; own deeds carry. Desktop: months counter text; end-to-end: the "into next year" note, the warning and the taken month.
 
+## [Unreleased] — Game-style play screen, step 5: shorter AI text (D83)
+
+### Changed
+- **AI text fits the dialogue box.** Scene moments, the story after a typed action and the year opening are asked for at most 60 words, narration and dialogue together. Big moments (a big scene, a triumph, a disaster, a twist) get up to 120. Longer text is still paged, never cut, and the Chronicle keeps all of it.
+
+### Added
+- **Debug panel (F9): AI text length.** Set the normal and big caps (0 = no cap, up to 400), with a Default button. It is an app setting, not part of the life, and applies to the next AI text.
+
+### AI
+- Scene, typed-action and year prompts carry the cap: the word range comes down to it and a hard-limit line is added (`packages/core/src/game/length.ts`).
+
+### Docs
+- PROGRESS: step 5 built; the face-off view (step 6) parked by Dave; main menu music playtested and approved by Dave.
+
+### Tests
+- `length.test.ts`: caps on ranges, normal vs big moments (big scene, triumph, disaster, twist), caps off, typed-action and year prompts, live change of the caps. `settings.test.ts`: caps stored, defaults and clamping.
+
 ## [Unreleased] — Game-style play screen, steps 2 to 4: the full concept (D82)
 
 ### Added

@@ -17,6 +17,7 @@ import {
   type GameState,
 } from '@hollow/shared';
 import type { AiAdapter } from '../ai/adapter';
+import type { WordCaps } from './length';
 import { buildFixedPrefix } from '../ai/prefix';
 import type { SaveStore } from '../db/store';
 import type { LoreBible } from '../lore/importer';
@@ -36,6 +37,8 @@ import { once } from './once';
 import type { ActionResponse } from './service';
 
 export interface CustomFlowDeps {
+  /** The dialogue-box word caps for AI text (D83). */
+  wordCaps: () => WordCaps;
   store: SaveStore;
   lore: LoreBible;
   ai: AiAdapter;
@@ -395,6 +398,7 @@ export class CustomFlow {
           words,
           outcome.plainSummary,
           this.moment(saveId, state.meta.currentYear, actionId).lines,
+          this.deps.wordCaps().normal,
         ),
         schemaName: CUSTOM_STORY_SCHEMA_NAME,
         schema: CustomStorySchema,
