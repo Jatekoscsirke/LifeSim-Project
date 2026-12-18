@@ -30,7 +30,7 @@ Section types used in each release:
 - **The hourglass**: a round Let the year pass button, bottom right.
 - **Speaker portraits** in scenes: one of Dave's villager portraits in an arched gold frame on the dialogue box, with a deep shadow that lifts it off the art.
 - **Backing behind the top corners**: a feathered dark glow behind the player's name and the place banner so they stay readable over any art (Dave's playtest ask).
-- **Pennant choices**: gold-outlined choice buttons with a pointed end, icons by attribute or path. They fade from solid on the left to see-through on the right so the place art shows through (Dave's playtest ask); the attribute and odds tags keep a dark backing to stay readable.
+- **Pennant choices**: gold-outlined banner buttons with a pointed end and a swallowtail notch, icons in small gold diamond seals by attribute or path, and the attribute and odds tags in an engraved double frame. The rail diamonds have an inner engraved line and the hourglass a dotted inner ring (Dave's playtest ask: less generic, not overboard). They fade from solid on the left to see-through on the right so the place art shows through (Dave's playtest ask); the attribute and odds tags keep a dark backing to stay readable.
 
 ### Changed
 - The top bar, left menu, side panel and bottom tabs are gone; their contents moved to the rail and its windows. "Check save integrity" is in the Life Log window.

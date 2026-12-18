@@ -264,7 +264,7 @@
   display: grid;
   place-items: center;
   border: 1px solid rgba(201, 165, 96, 0.6);
-  background: rgba(14, 10, 18, 0.85);
+  background: radial-gradient(circle, rgba(46, 32, 20, 0.92), rgba(14, 10, 18, 0.9) 70%);
   transform: rotate(45deg);
   color: #e6d6b6;
   box-shadow: 0 0.4vh 1.2vh rgba(0, 0, 0, 0.6);
@@ -274,6 +274,14 @@
 }
 .hud-rail-diamond .icon {
   transform: rotate(-45deg);
+}
+/* An inner engraved line, like the choice seals. */
+.hud-rail-diamond::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid rgba(201, 165, 96, 0.25);
+  pointer-events: none;
 }
 .hud-rail-btn:hover:not(:disabled) .hud-rail-diamond,
 .hud-rail-btn:focus-visible .hud-rail-diamond,
@@ -341,6 +349,18 @@
   transition:
     box-shadow 200ms,
     transform 200ms;
+}
+.hud-hourglass-ring {
+  position: relative;
+}
+/* A dotted inner ring, like the face of a clock. */
+.hud-hourglass-ring::after {
+  content: '';
+  position: absolute;
+  inset: 0.9vh;
+  border-radius: 50%;
+  border: 1px dotted rgba(232, 190, 110, 0.45);
+  pointer-events: none;
 }
 .hud-hourglass-ring .icon {
   width: 5vh;

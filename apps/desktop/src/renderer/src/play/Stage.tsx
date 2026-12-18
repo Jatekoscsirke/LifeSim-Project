@@ -190,7 +190,9 @@ function Choice(props: {
       onClick={props.onClick}
       {...props.extra}
     >
-      <Icon name={props.icon} size={22} />
+      <span className="choice-seal" aria-hidden="true">
+        <Icon name={props.icon} size={22} />
+      </span>
       <span className="big-choice-label">{props.label}</span>
       <span className="big-choice-tags">{props.tags}</span>
     </button>
