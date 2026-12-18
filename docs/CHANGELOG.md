@@ -19,6 +19,11 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Roadmap: game-style play screen
+
+### Docs
+- PROGRESS, Milestone 9: a row and a five-step plan for the game-style play screen Dave picked (dialogue box and choice buttons first), built after the Actions tab rework, with its costs.
+
 ## [Unreleased] — Milestone 2: main menu (D79)
 
 ### Added
