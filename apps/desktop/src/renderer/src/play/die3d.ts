@@ -116,7 +116,8 @@ export class Die3D {
     pmrem.dispose();
     const key = new THREE.DirectionalLight(0xffe2b0, 1.3);
     key.position.set(-300, 500, 900);
-    const rim = new THREE.DirectionalLight(0xc0242f, 1.2);
+    // A faint warm back light; a crimson one lit whole faces red as they turned past it.
+    const rim = new THREE.DirectionalLight(0x8a6a4a, 0.5);
     rim.position.set(500, -300, -200);
     this.glow = new THREE.PointLight(0xffd27a, 0, 0, 0);
     this.glow.position.set(0, 0, 300);
