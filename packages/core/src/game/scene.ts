@@ -18,6 +18,7 @@ import {
 import { seedOfKey, seedsOf, traitCandidates, type RollModifier } from '@hollow/engine';
 import type { MockProvider } from '../ai/mock';
 import type { LoreBible } from '../lore/importer';
+import { capWords, NO_WORD_CAPS, wordCapLine, type WordCaps } from './length';
 import { PLAYER_VOICE_RULE } from './voice';
 
 export const SCENE_INTENT_SCHEMA_NAME = 'scene_intent';
@@ -270,6 +271,8 @@ export function buildBeatPrompt(
     rewards?: { knowledge: boolean; lead: boolean; item: boolean } | null;
     /** The character's seed traits in words (D73). */
     nature?: string;
+    /** Most words per moment, so it fits the dialogue box (D83). Missing = no cap. */
+    wordCaps?: WordCaps;
   } = {},
 ): string {
   const c = state.character;
@@ -278,7 +281,15 @@ export function buildBeatPrompt(
   const last = scene.results.at(-1);
   let at = order.indexOf(scene.size ?? 'normal');
   if (last && (last.step === 0 || last.step === 4)) at = Math.min(order.length - 1, at + 1);
-  const [lo, hi] = extra.sizes?.[order[at]!].words ?? [150, 300];
+  // The dialogue-box cap is dynamic (D83): a big scene, a triumph, a disaster or a twist
+  // gets the big cap, everything else the normal one.
+  const big =
+    scene.size === 'big' ||
+    (!!last && (last.step === 0 || last.step === 4)) ||
+    (!!scene.twist && scene.results.length === 0);
+  const caps = extra.wordCaps ?? NO_WORD_CAPS;
+  const cap = big ? caps.big : caps.normal;
+  const [lo, hi] = capWords(extra.sizes?.[order[at]!].words ?? [150, 300], cap);
   const shape = hi <= 80 ? '1 short paragraph' : hi <= 140 ? '1-2 paragraphs' : '2-4 paragraphs';
   const history = scene.results
     .map(
@@ -289,6 +300,7 @@ export function buildBeatPrompt(
   const nextBeat = done ? null : scene.plan[scene.results.length];
   return [
     `Job: narrate one moment of a roleplayed scene in a dark fantasy life, like a page of an interactive book: ${shape}, about ${lo}-${hi} words, separated by blank lines. Keep small, everyday moments short; save long, vivid writing for exciting moments, high stakes and twists.`,
+    wordCapLine(cap),
     scene.twist && scene.results.length === 0
       ? 'This was meant to be an ordinary year, but something unexpected happens: open with a surprise that turns it into a real scene.'
       : '',

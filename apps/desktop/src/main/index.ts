@@ -31,6 +31,7 @@ import {
   registerMockCustom,
   registerMockStory,
   SaveStore,
+  SCENE_WORDS_MAX,
   type AiProvider,
   type LoreBible,
   type RealProviderName,
@@ -94,6 +95,7 @@ function buildGame(store: SaveStore, lore: LoreBible, settings: Settings): GameS
   return new GameService(store, lore, ai, {
     allowDebugActions: !RELEASE,
     defaultCostLimitUsd: DEFAULT_COST_LIMIT_USD,
+    wordCaps: () => settings.wordCaps,
   });
 }
 
@@ -162,6 +164,7 @@ function status(rt: Runtime): AppStatus {
       models: modelStatus(rt),
     },
     rollAtOnce: rt.settings.rollAtOnce,
+    wordCaps: rt.settings.wordCaps,
     music: rt.settings.music,
     notices: rt.settings.takeNotices(),
   };
@@ -305,6 +308,12 @@ function registerIpc(rt: Runtime): void {
     },
     setRollAtOnce: (on: unknown) => {
       rt.settings.rollAtOnce = z.boolean().parse(on);
+      return status(rt);
+    },
+    setWordCaps: (caps: unknown) => {
+      if (RELEASE) throw new Error('Debug is disabled in this build.');
+      const n = z.number().int().min(0).max(SCENE_WORDS_MAX);
+      rt.settings.wordCaps = z.object({ normal: n, big: n }).parse(caps);
       return status(rt);
     },
     setMusic: (music: unknown) => {

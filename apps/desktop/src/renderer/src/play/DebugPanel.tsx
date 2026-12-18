@@ -27,6 +27,9 @@ export function DebugPanel(props: {
   const [filter, setFilter] = useState('');
   const [minImportance, setMinImportance] = useState(1);
   const [cond, setCond] = useState({ name: '', kind: 'illness', severity: '2', years: '' });
+  // The dialogue-box word caps (D83) are app settings, not part of the life.
+  const [caps, setCaps] = useState({ normal: '', big: '' });
+  const [capsNote, setCapsNote] = useState('');
 
   const load = useCallback(async () => {
     const i = await api.debugInfo(props.saveId);
@@ -51,6 +54,22 @@ export function DebugPanel(props: {
   useEffect(() => {
     void load();
   }, [load, props.version]);
+
+  useEffect(() => {
+    void api
+      .status()
+      .then((st) => setCaps({ normal: String(st.wordCaps.normal), big: String(st.wordCaps.big) }));
+  }, []);
+
+  const saveCaps = async (next: { normal: number; big: number }) => {
+    try {
+      const st = await api.setWordCaps(next);
+      setCaps({ normal: String(st.wordCaps.normal), big: String(st.wordCaps.big) });
+      setCapsNote('Saved. The next AI text uses it.');
+    } catch {
+      setCapsNote('Use 0 (no cap) or a whole number up to 400.');
+    }
+  };
 
   const options = useMemo(() => {
     const f = filter.trim().toLowerCase();
@@ -97,6 +116,39 @@ export function DebugPanel(props: {
         </button>
       </div>
       <fieldset disabled={props.busy}>
+        <section>
+          <h4>AI text length</h4>
+          <div className="dbg-row">
+            {(['normal', 'big'] as const).map((k) => (
+              <label key={k} className="dbg-field">
+                <span>{k === 'normal' ? 'Normal moment' : 'Big moment'}</span>
+                <input
+                  style={{ width: 70 }}
+                  type="number"
+                  min={0}
+                  max={400}
+                  data-testid={`dbg-words-${k}`}
+                  value={caps[k]}
+                  onChange={(e) => setCaps({ ...caps, [k]: e.target.value })}
+                />
+              </label>
+            ))}
+            <button
+              data-testid="dbg-set-words"
+              onClick={() => void saveCaps({ normal: Number(caps.normal), big: Number(caps.big) })}
+            >
+              Set
+            </button>
+            <button className="ghost" onClick={() => void saveCaps({ normal: 60, big: 120 })}>
+              Default
+            </button>
+          </div>
+          <small className="quiet" data-testid="dbg-words-note">
+            {capsNote ||
+              'Most words per moment in the dialogue box. Big: big scenes, triumphs, disasters, twists. 0 = no cap. A setting, not part of this life.'}
+          </small>
+        </section>
+
         <section>
           <h4>Age</h4>
           <div className="dbg-row">
