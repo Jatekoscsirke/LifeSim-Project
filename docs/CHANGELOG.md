@@ -41,6 +41,11 @@ Section types used in each release:
 ### Tests
 - `ways.test`: months, ages and blocks on the list; trade pay and path growth; only hard labour wears the body; years in the same work; a bad roll hurts only physical attributes; the teacher's price, bonus and safety; practice and studying a path; the quiet season's strain. e2e: the Actions tab's Rest, Work and Train groups, drilling closed for a small child, and practice using 1 month.
 
+## [Unreleased] — Roadmap: game-style play screen
+
+### Docs
+- PROGRESS, Milestone 9: a row and a five-step plan for the game-style play screen Dave picked (dialogue box and choice buttons first), built after the Actions tab rework, with its costs.
+
 ## [Unreleased] — Milestone 2: main menu (D79)
 
 ### Added
