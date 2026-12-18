@@ -12,6 +12,7 @@ import {
   PlaceSchema,
   SAVE_SCHEMA_VERSION,
   SaveMetaSchema,
+  SceneMemorySchema,
   TraitSchema,
   type ActionOutcome,
   type ActionRequest,
@@ -19,6 +20,7 @@ import {
   type GameState,
   type KnowledgeFact,
   type SaveMeta,
+  type SceneMemory,
 } from '@hollow/shared';
 import { LATEST_DB_VERSION, MIGRATIONS } from './migrations';
 import { SAVE_UPGRADES, upgradeState, type RawState, type SaveUpgrade } from './save-upgrades';
@@ -408,6 +410,67 @@ export class SaveStore {
         );
       return { outcome, duplicate: false };
     })();
+  }
+
+  // --- Scene memories (D85) ---------------------------------------------------
+
+  /** Saves what a finished scene left behind. A second write for the same action is ignored. */
+  addMemory(saveId: string, memory: SceneMemory): boolean {
+    const m = SceneMemorySchema.parse(memory);
+    const seq = (
+      this.db
+        .prepare('SELECT COALESCE(MAX(seq), -1) + 1 AS n FROM scene_memories WHERE save_id = ?')
+        .get(saveId) as { n: number }
+    ).n;
+    const r = this.db
+      .prepare(
+        'INSERT OR IGNORE INTO scene_memories (save_id, action_id, seq, year, age, option_id, importance, source, memory) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      )
+      .run(
+        saveId,
+        m.actionId,
+        seq,
+        m.year,
+        m.age,
+        m.optionId,
+        m.importance,
+        m.source,
+        JSON.stringify({ summary: m.summary, facts: m.facts, people: m.people, known: m.known }),
+      );
+    return r.changes > 0;
+  }
+
+  hasMemory(saveId: string, actionId: string): boolean {
+    return !!this.db
+      .prepare('SELECT 1 FROM scene_memories WHERE save_id = ? AND action_id = ?')
+      .get(saveId, actionId);
+  }
+
+  /** Every scene memory of a life, oldest first. */
+  memories(saveId: string): SceneMemory[] {
+    return (
+      this.db
+        .prepare('SELECT * FROM scene_memories WHERE save_id = ? ORDER BY seq')
+        .all(saveId) as {
+        action_id: string;
+        year: number;
+        age: number;
+        option_id: string;
+        importance: number;
+        source: string;
+        memory: string;
+      }[]
+    ).map((r) =>
+      SceneMemorySchema.parse({
+        ...(JSON.parse(r.memory) as object),
+        actionId: r.action_id,
+        year: r.year,
+        age: r.age,
+        optionId: r.option_id,
+        importance: r.importance,
+        source: r.source,
+      }),
+    );
   }
 
   // --- Event log --------------------------------------------------------------

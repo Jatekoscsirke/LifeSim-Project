@@ -19,7 +19,7 @@ Section types used in each release:
 
 ---
 
-## [Unreleased] — Milestone 2: scene size and wildcard on the year choices (D85)
+## [Unreleased] — Milestone 2: scene size and wildcard on the year choices (D86)
 
 ### Fixed
 - The year choice buttons show how long each scene is again, in a small line under the name: "Quick, plays itself", "One moment", "A few moments" or "A whole story" (Dave's playtest).
@@ -27,6 +27,28 @@ Section types used in each release:
 
 ### Tests
 - e2e: every year option shows its scene size, and only the wildcard says "A different road".
+## [Unreleased] — Milestone 2: the scene closer (D85)
+
+### Added
+- **Scene memories.** When a year scene ends, the game saves what later years should remember of it: a short summary, up to 3 facts and up to 3 named people. Later scenes get a short "Remembered" block with the last few years and the important older moments, so names and events can come back.
+- Debug panel (F9): a **Memories** section lists each finished scene's memory, its importance, where the text came from (closer, fallback or plain) and whether it still goes into prompts.
+
+### Changed
+- Memories are hidden from the player for now (Dave); only the debug panel shows them.
+
+### Fixed
+- When a scene's last reply turned the year, its closing narration lost the scene's earlier beats. It now reads the scene's own year.
+
+### AI
+- The scene's end narration uses a new schema (`scene_end`) that adds `closing` (summary, facts, people). A missing or broken closing becomes null instead of failing the narration.
+- New fallback call `scene_closing` on the `scene_closer_fallback` job (follows the Scene narration model) only when the closing is missing; the engine's line is used if that fails too. No extra call in the normal case.
+- Scene prompts get the "Remembered" block (about 300 tokens at most). The rule (`memory` in `rules.yaml`: last 3 years, older ones scoring 6 or more, at most 5) is a placeholder to tune.
+
+### Save format
+- Database migration 4: new `scene_memories` table (one row per finished scene, keyed by the action that ended it). Old saves load unchanged and start remembering from their next scene. New sample save `2026-12-m2-memories.sqlite`.
+
+### Tests
+- Core (`memory.test`): the end schema tolerates a broken closing; one memory per scene scored by the engine; written once, restored after a crash from the recorded closing with no new call; the fallback call and the engine's line; the next scene's prompt remembers the first; the selection rule and the block's text. End-to-end: the debug panel lists memories and the player never sees them.
 
 ## [Unreleased] — Milestone 2: activities that cross into the next year (D84)
 

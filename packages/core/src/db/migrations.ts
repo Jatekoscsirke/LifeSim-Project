@@ -129,6 +129,26 @@ export const MIGRATIONS: Migration[] = [
         SELECT save_id, 0, 'unknown', initial, created_at FROM saves;
     `,
   },
+  {
+    version: 4,
+    description: 'Scene closer (D85): what the game remembers of each finished scene',
+    sql: `
+      -- One row per finished scene, keyed by the action that ended it, so a retry never
+      -- writes it twice. Text for later prompts only; no rule reads it.
+      CREATE TABLE scene_memories (
+        save_id    TEXT NOT NULL REFERENCES saves(save_id) ON DELETE CASCADE,
+        action_id  TEXT NOT NULL,
+        seq        INTEGER NOT NULL,
+        year       INTEGER NOT NULL,
+        age        INTEGER NOT NULL,
+        option_id  TEXT NOT NULL,
+        importance INTEGER NOT NULL,
+        source     TEXT NOT NULL,
+        memory     TEXT NOT NULL,         -- summary, facts, people, known (JSON)
+        PRIMARY KEY (save_id, action_id)
+      );
+    `,
+  },
 ];
 
 export const LATEST_DB_VERSION = MIGRATIONS[MIGRATIONS.length - 1]!.version;

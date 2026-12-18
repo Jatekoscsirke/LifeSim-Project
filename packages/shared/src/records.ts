@@ -260,6 +260,41 @@ export const OpenThreadSchema = z.object({
 });
 export type OpenThread = z.infer<typeof OpenThreadSchema>;
 
+/**
+ * What the game remembers of a finished scene (scene closer, D85). Written by the AI
+ * as text for later prompts only: no rule ever reads it, so it can never change the
+ * game. Importance is the engine's score of the action that ended the scene (D66).
+ */
+export const MemoryPersonSchema = z.object({
+  name: z.string().min(1).max(40),
+  role: z.string().min(1).max(60),
+});
+export type MemoryPerson = z.infer<typeof MemoryPersonSchema>;
+
+export const SceneClosingSchema = z.object({
+  /** 1-2 sentences, third person, past tense. */
+  summary: z.string().min(1).max(300),
+  /** Up to 3 short things worth remembering in later years. */
+  facts: z.array(z.string().min(1).max(160)).max(3),
+  /** Up to 3 named people from the scene. */
+  people: z.array(MemoryPersonSchema).max(3),
+});
+export type SceneClosing = z.infer<typeof SceneClosingSchema>;
+
+export const SceneMemorySchema = SceneClosingSchema.extend({
+  /** The action that ended the scene (the last reply, walking away, or an instant year's pick). */
+  actionId: ActionIdSchema,
+  year: z.number().int(),
+  age: z.number().int(),
+  optionId: z.string(),
+  importance: z.number().int().min(1).max(10),
+  /** Where the text came from: the closing narration, the fallback call, or the engine's line. */
+  source: z.enum(['closer', 'fallback', 'plain']),
+  /** Knowledge layer: what the player's character saw. NPC and canon layers come later. */
+  known: z.literal('player').default('player'),
+});
+export type SceneMemory = z.infer<typeof SceneMemorySchema>;
+
 export const EventLogEntrySchema = z.object({
   seq: z.number().int().min(0),
   year: z.number().int(),
