@@ -92,7 +92,7 @@ Goal: a 15–20 minute life that feels alive.
 | Debug panel: traits section | 🟩 | seeds.test | D73: set seeds and growth points | Added with the seed traits; the debug panel (D63) has none because no traits exist yet |
 | Age up and yearly AI call (summary + sub-options, structured JSON) | ✅ | life.test | Yearly story done. No AI-written sub-options (D74): the year card and scenes are the yearly choices |
 | Fixed categories with generated sub-options and option tags | ✅ | m2.test | Engine categories: rest, train, work, travel, with age gates and tags. Generated sub-options dropped (D74): the year card (D31) fills that role |
-| Rework the Actions tab: Work, Train and Rest | ⛔ | | Step 2 of the time model below: this is where every action gets its month cost, and where a job that reserves months every year is designed. Dave, 2026-12-17: the Actions tab is a placeholder; Work, Train and Rest need a full rework, designed with Dave. Not planned yet. Idea from D74 to bring to it: ways to do an activity (steady or hard work, a paid teacher) |
+| Rework the Actions tab: Work, Train and Rest | ⬜ | | Step 2 of the time model below. Design agreed with Dave, 2026-12-18: see "Actions tab rework: plan" below. Ways to do each activity, each with its own month cost; no careers (5a) and no AI-written options (D74). Waits on Dave for the 13 trade names and the numbers before the build |
 | Follow-up chains (1–3 steps) | 🟩 | scenes.test | Leads: 1–3 step follow-ups found in scenes, shown on the next card (D48, D59) |
 | Custom free-text actions (intent parsing, same rules as buttons) | ✅ | custom.test, e2e | D75: outside a scene the box matches a button (same action, same rules), or makes an own deed (one roll only when it needs one, like D&D; ordinary acts just happen; follow-ups in one moment are free and remembered; caps by size in `rules.yaml`), or refuses; a card shows it before anything is spent. Deed numbers and the age gate (3) are placeholders. Playtested and approved by Dave, 2026-12-17 |
 | Action pipeline: intent, validate, resolve and save, narrate | ✅ | custom.test, scenes.test | D75: typed actions go read, check on a copy, resolve and save with the words in one transaction, narrate (plain line if the AI fails). Scene replies already did (D34, D44). Approved by Dave, 2026-12-17 |
@@ -144,7 +144,7 @@ Goal: a 15–20 minute life that feels alive.
 | Ageing, death, leads, conditions, path fading | Unchanged, but the year-end checks that live in Age Up today (wear, work streak, ageing, deathbed) move into one shared year-end step any action can trigger |
 | Event log and feed | An action that ends the year writes two entries: the action in the old year and the year start in the new one |
 | Balance simulation | Uses "Let the year pass" instead of Age Up |
-| Actions tab rework (step 2) | Where every action's month cost is designed with Dave, plus a job that reserves months each year |
+| Actions tab rework (step 2) | Every way to Work, Train and Rest gets its own month cost (plan below). A job that reserves months every year moves to careers in 5a (Dave, 2026-12-18) |
 | NPCs (2.5) | Talking free; the yearly NPC tick and relationship drift run at rollover |
 | Skills (M3) | Researching or creating a skill spends months; the M3 plan sets how many |
 | Items and combat (M4) | Fights inside scenes free; healing an injury or illness can take months; upkeep and income at rollover |
@@ -155,12 +155,39 @@ Goal: a 15–20 minute life that feels alive.
 
 **Build order:**
 1. Automatic rollover, "Let the year pass" with the quiet-rest rule, and the warning. Done (D77): playtested and approved by Dave, 2026-12-17.
-2. Actions tab rework (Work, Train, Rest), with month costs designed with Dave.
+2. Actions tab rework (Work, Train, Rest), with month costs designed with Dave. Design agreed, 2026-12-18 (plan below).
 3. Activities that cross into the next year (carry-over).
 
 **Rule from now on:** every later milestone plan states the month cost of each new activity.
 
 **Known weakness:** while the Actions tab is a placeholder and the card and scene are free, many years will end with "Let the year pass", close to Age Up renamed. The change pays off with step 2. A month cost for the card or scene is the expected next lever, left for later (Dave).
+
+### Actions tab rework: plan (Dave, 2026-12-18)
+
+Agreed with Dave in the design thread. Each activity offers a few **ways** to do it, built by the engine from age, paths and gold; each way has its own month cost. Names, ages and numbers below are placeholders: Dave sets them in the build step's plan. Checked against the roadmap: careers with ranks, promotions and a standing job that reserves months every year stay in 5a (they need the M4 economy), named mentors in 2.5f, skills in M3, healers and illness in M4, and stress, morale and rest quality in M7.
+
+**Work**
+1. **Odd jobs**: 1 month, from age 8. Small pay, no risk. Fills leftover months.
+2. **Hard labour**: 3 months, from age 12. The best pay early on, from Strength and Endurance. The only way to work that adds labour strain (today any work adds it).
+3. **Your trade**: 3 months, at rank 1 in a path (pick which path if several). Pay from that path's key attributes, and the path grows a little. Each of the 13 paths needs a short work name ("Copy texts", "Guard caravans"); creative, so Dave writes or approves them.
+
+Pay stops using the average of all ten attributes; each way uses its own. Restless counts years in the same way of working, so switching resets it; Imaginative keeps its −1 pay. Repeats in a year still give 0.6 of the last. Gold buys little until the M4 economy, so pay numbers are placeholders M4 tunes.
+
+**Train**
+1. **Practise**: 1 month, from age 3. One attribute, small gain. Fills leftover months.
+2. **Drill hard**: 3 months, from age 8. Today's training, unchanged (D49).
+3. **Study your path**: 3 months, at rank 1 in a path. Trains the path's two key attributes (a smaller gain on each) and grows the path more than working the trade does.
+4. **Pay a teacher**: 3 months, from age 6, costs gold (one placeholder price; M4 tunes it). A bonus on the roll and no injury. A named mentor replaces it in 2.5f. Kept by Dave as the first use for gold.
+
+A natural 1 only hurts on a physical attribute (the `physicalAttributes` list the tooltips use); on a mental one it only wastes the months. The Train line in every attribute tooltip (D78, `attributeGuide`) is updated in the same PR.
+
+**Rest**
+1. **Rest**: 1 month. Heals health, as today.
+2. **A quiet season**: 3 months. Heals more and clears some recoverable strain, the only active way to recover from hard years.
+
+Watchful keeps its −2 when resting away from home. Feasting, drinking or a paid holiday wait for stress and morale (M7): without it they would be a dearer Rest.
+
+**Before the build:** Dave approves the numbers (pay, gains, the teacher's price and bonus, the quiet season's heal and strain) and the 13 trade names. The carry-over step (3) designs the pending-commitment shape that careers (5a), prison and the academy reuse.
 
 ### 2b step 2: the year card (D31, D32)
 
@@ -356,7 +383,7 @@ Split from Milestone 5 (D68, Dave 2026-12-17) so World pressure doesn't hold fiv
 | Deliverable | Status | Tests | Notes |
 | --- | --- | --- | --- |
 | Crime and law: stealing and other crimes, being seen, getting caught, fines, prison, bounties, outlaw status; laws that differ by realm | ⬜ | | D68, **high priority**; placeholder, not designed. Needs economy (M4) and NPC memory and witnesses (2.5d) |
-| Career and property: jobs with ranks and promotions; owning a house, shop or land, with upkeep and income | ⬜ | | D68, placeholder, not designed. Needs economy, paths and NPCs. Separate from the academy and military ideas in Milestone 7 |
+| Career and property: jobs with ranks and promotions; owning a house, shop or land, with upkeep and income | ⬜ | | D68, placeholder, not designed. Includes the standing job that reserves months every year (moved here from the Actions tab rework, Dave 2026-12-18); it plugs in as a new way to Work. Needs economy, paths and NPCs. Separate from the academy and military ideas in Milestone 7 |
 | Reputation: fame and infamy that NPCs, prices, laws and year-card options react to | ⬜ | | D68, placeholder, not designed. Builds on renown per realm and repute (M2) and NPC memory (2.5d); today few things read them. Milestone 7's world reaction to public feats is its big-feat part |
 
 ## Milestone 5b — World pressure
