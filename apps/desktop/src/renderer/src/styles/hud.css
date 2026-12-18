@@ -503,7 +503,6 @@
 
 /* Panels over the scene share the dialogue box's gold trim. */
 .stage > .tab-panel,
-.stage-choices .odds-card,
 .stage-choices > .custom-card,
 .chronicle-panel,
 .yc.last-moment {
@@ -542,13 +541,6 @@
     rgba(14, 10, 18, 0.95);
   color: var(--hud-cream);
 }
-.stage-choices .odds-card .odds-mods li b {
-  margin-left: auto;
-}
-.stage-choices .odds-card .chance,
-.stage-choices > .custom-card .chance {
-  font-size: clamp(11px, 1.3vh, 15px);
-}
 .stage-choices > .custom-card {
   padding: 1.2vh 1vw;
 }
@@ -563,20 +555,6 @@
 }
 
 /* Second audit pass. */
-.stage-choices > .custom-card .odds-card.bare {
-  box-sizing: border-box;
-  width: 100%;
-  margin: 0;
-  padding: 1vh 0;
-  border: none;
-  border-top: 1px solid rgba(138, 106, 58, 0.6);
-  background: none;
-  box-shadow: none;
-}
-.stage-choices > .custom-card .odds-bar,
-.stage-choices .odds-card .odds-bar {
-  overflow: hidden;
-}
 .stage > .tab-panel .choice.blocked {
   opacity: 0.7;
 }

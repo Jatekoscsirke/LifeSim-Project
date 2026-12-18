@@ -7,7 +7,9 @@ import type { EventLogEntry, GameState } from '@hollow/shared';
 import type {
   AppStatus,
   CostSummary,
+  CustomDoneView,
   CustomPreviewView,
+  RollResultView,
   SceneOddsView,
   SceneView,
   YearCardView,
@@ -15,6 +17,7 @@ import type {
   YearStoryView,
 } from '../../../shared/api';
 import { api } from '../ui';
+import type { DieState } from './RollWindow';
 
 export function usePlay(saveId: string, status: AppStatus | null, onError: (m: string) => void) {
   const [state, setState] = useState<GameState | null>(null);
@@ -32,6 +35,8 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
   const [hintOdds, setHintOdds] = useState<Record<string, SceneOddsView>>({});
   /** A typed action outside a scene, read but not done yet, and the id doing it will use (D75). */
   const [custom, setCustom] = useState<{ id: string; view: CustomPreviewView } | null>(null);
+  /** The roll window's die (D86): null before the roll, then the engine's result once in. */
+  const [die, setDie] = useState<DieState>(null);
   /** The year the screen last showed, to notice when a new one begins. */
   const yearRef = useRef<number | null>(null);
   /** The warning before an action that spends the year's last months, and what to do on yes. */
@@ -126,15 +131,33 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
     guardYear(o?.months ?? 0, () => void perform(action));
   };
 
-  /** Rolls a reply: the engine rolls with the reading already made, and the story moves on. */
-  const roll = (id: string, words: string) =>
-    busyWhile(async () => {
+  /**
+   * Rolls a reply: the engine rolls with the reading already made, and the story moves on.
+   * From the roll window (D86) the die tumbles meanwhile and lands on the result; the
+   * window stays until Continue. Without it ("roll at once", certain acts) it just goes on.
+   */
+  const roll = async (id: string, words: string, windowed = false) => {
+    if (windowed) setDie({ result: null });
+    let rolled: RollResultView | null = null;
+    await busyWhile(async () => {
       const v = await api.sceneReply(saveId, id, words);
       setReply('');
-      setOdds(null);
+      rolled = [...(v?.entries ?? [])].reverse().find((e) => e.kind === 'reply')?.die ?? null;
       if (v?.note) onError(`The narrator is unavailable (${v.note}); playing on plain text.`);
       await refresh();
     });
+    const got = rolled as RollResultView | null;
+    if (windowed && got) return setDie({ result: got });
+    setDie(null);
+    setOdds(null);
+  };
+
+  /** Closes the roll window once its result was seen (D86). */
+  const closeRoll = () => {
+    setDie(null);
+    setOdds(null);
+    setCustom(null);
+  };
 
   /**
    * One reply in the year's scene. The AI reads it against the whole character and
@@ -157,11 +180,25 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
     setOdds({ id, view: v });
   };
 
-  /** Does a typed action outside a scene, as it was read (D75). */
-  const runCustom = (id: string, words: string) =>
+  /**
+   * Does a typed action outside a scene, as it was read (D75). An own deed rolled from
+   * the roll window (D86) keeps the window open on its result until Continue.
+   */
+  const runCustom = (id: string, words: string, windowed = false) =>
     busyWhile(async () => {
-      const r = await api.customAction(saveId, id, words);
-      setCustom(null);
+      if (windowed) setDie({ result: null });
+      let r: CustomDoneView;
+      try {
+        r = await api.customAction(saveId, id, words);
+      } catch (err) {
+        setDie(null);
+        throw err;
+      }
+      if (windowed && r.rolled) setDie({ result: r.rolled });
+      else {
+        setDie(null);
+        setCustom(null);
+      }
       if (r.refused) {
         setReply(words);
         return onError(r.refused);
@@ -176,8 +213,8 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
     });
 
   /** A typed action, with the year-end warning when it spends the last months. */
-  const doCustom = (id: string, words: string, months: number) =>
-    guardYear(months, () => void runCustom(id, words));
+  const doCustom = (id: string, words: string, months: number, windowed = false) =>
+    guardYear(months, () => void runCustom(id, words, windowed));
 
   /**
    * Typed words outside a scene (D75): read into one action and shown on a card
@@ -284,6 +321,8 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
     yearWarn,
     setYearWarn,
     roll,
+    die,
+    closeRoll,
     say,
     rethink,
     custom,

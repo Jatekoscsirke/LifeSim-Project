@@ -1,16 +1,19 @@
 /**
  * The card for a typed action outside a scene (D75): what the words were read as
  * and what it costs, before anything is spent. An own deed also shows its odds and
- * the most it can give or take. Do it (or Roll), or Change to edit the words.
+ * the most it can give or take. Do it, or Change to edit the words. An own deed that
+ * needs a roll is shown in the roll window (D86) instead, with the same lines on top.
  */
 import type { CustomPreviewView } from '../../../shared/api';
-import { OddsCard } from './odds';
+import { RollWindow, type DieState } from './RollWindow';
 
 export function CustomCard(props: {
   view: CustomPreviewView;
   busy: boolean;
+  die: DieState;
   onDo: () => void;
   onChange: () => void;
+  onClose: () => void;
 }) {
   const v = props.view;
   const months = v.months === 1 ? '1 month' : `${v.months} months`;
@@ -24,6 +27,35 @@ export function CustomCard(props: {
         .join(' · ')
     : '';
   const canDo = v.kind !== 'refused' && !v.blocked;
+  if (v.odds && canDo && !v.odds.certain)
+    return (
+      <RollWindow
+        view={v.odds}
+        die={props.die}
+        onRoll={props.onDo}
+        onRethink={props.onChange}
+        onClose={props.onClose}
+        rethinkLabel="Change"
+        testid="custom-card"
+        kind={v.kind}
+        head={
+          <p className="roll-deed">
+            Read as: <span data-testid="custom-label">{v.label}</span>
+            {v.months > 0 && <> · {months}</>}
+            {caps && (
+              <span className="custom-caps" data-testid="custom-caps">
+                {caps}
+              </span>
+            )}
+            {v.source === 'plain' && (
+              <span className="quiet">
+                The reader is unavailable; your words were read by keywords.
+              </span>
+            )}
+          </p>
+        }
+      />
+    );
   return (
     <div className="custom-card" data-testid="custom-card" data-kind={v.kind}>
       <div className="odds-head">
@@ -56,32 +88,21 @@ export function CustomCard(props: {
           No roll needed: it simply happens.
         </p>
       )}
-      {v.odds && canDo && !v.odds.certain ? (
-        <OddsCard
-          view={v.odds}
-          busy={props.busy}
-          onRoll={props.onDo}
-          onRethink={props.onChange}
-          rethinkLabel="Change"
-          bare
-        />
-      ) : (
-        <div className="odds-actions">
-          {canDo && (
-            <button data-testid="custom-do" disabled={props.busy} onClick={props.onDo}>
-              Do it
-            </button>
-          )}
-          <button
-            className="ghost"
-            data-testid="custom-change"
-            disabled={props.busy}
-            onClick={props.onChange}
-          >
-            Change
+      <div className="odds-actions">
+        {canDo && (
+          <button data-testid="custom-do" disabled={props.busy} onClick={props.onDo}>
+            Do it
           </button>
-        </div>
-      )}
+        )}
+        <button
+          className="ghost"
+          data-testid="custom-change"
+          disabled={props.busy}
+          onClick={props.onChange}
+        >
+          Change
+        </button>
+      </div>
     </div>
   );
 }

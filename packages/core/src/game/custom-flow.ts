@@ -32,7 +32,7 @@ import {
   type MomentLine,
 } from './custom';
 import { seedLine } from './scene';
-import { oddsView } from './scene-flow';
+import { oddsView, rollResult } from './scene-flow';
 import { once } from './once';
 import type { ActionResponse } from './service';
 
@@ -332,7 +332,8 @@ export class CustomFlow {
     if (state.character.scene) throw new Error("This year's scene is open: answer it there.");
     const { read } = await this.read(saveId, actionId, state, words);
     const p = this.plan(saveId, state, read, words, actionId);
-    if (p.kind === 'refused') return { refused: p.reason, opensScene: false, note: null };
+    if (p.kind === 'refused')
+      return { refused: p.reason, opensScene: false, note: null, rolled: null };
     const odds = this.deedOdds(state, p.action, words);
     const done = this.deps.perform(saveId, p.action, (outcome) => [
       // The player's own words are saved with the action, never one without the other.
@@ -355,9 +356,10 @@ export class CustomFlow {
     ]);
     if (done.outcome.result === 'rejected') throw new Error(done.outcome.reason ?? 'Rejected');
     // A card path picked in words opens its scene, which tells its own story.
-    if (p.action.kind === 'year_pick') return { refused: null, opensScene: true, note: null };
+    if (p.action.kind === 'year_pick')
+      return { refused: null, opensScene: true, note: null, rolled: null };
     const note = await this.narrate(saveId, done.state, actionId, words, p.label, done.outcome);
-    return { refused: null, opensScene: false, note };
+    return { refused: null, opensScene: false, note, rolled: rollResult(done.outcome) };
   }
 
   /** The roll line under the player's words, for an own deed: outcome, check and modifiers. */
@@ -426,7 +428,7 @@ export class CustomFlow {
     const told = log.some((e) => e.data.job === 'custom_story' && e.data.forAction === actionId);
     const stored = store.getAction(actionId)!;
     if (!line || told || stored.outcome.kind === 'year_pick')
-      return { refused: null, opensScene: false, note: null };
+      return { refused: null, opensScene: false, note: null, rolled: null };
     const note = await this.narrate(
       saveId,
       store.loadState(saveId),
@@ -435,6 +437,6 @@ export class CustomFlow {
       String(line.data.read ?? ''),
       stored.outcome,
     );
-    return { refused: null, opensScene: false, note };
+    return { refused: null, opensScene: false, note, rolled: rollResult(stored.outcome) };
   }
 }

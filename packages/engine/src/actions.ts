@@ -417,6 +417,7 @@ export function resolveAction(
   let summary = '';
   /** A scene reply's beat result, kept on the outcome so nothing has to parse the summary. */
   let beatStep: number | undefined;
+  let beatRoll: { roll: number; bonus: number; target: number } | undefined;
   /** Set when the cause of a death is known where it happens (old age). */
   let deathCause: DeathCause | null = null;
 
@@ -512,6 +513,7 @@ export function resolveAction(
       });
       n.scene!.results.push(r);
       beatStep = r.step;
+      if (r.roll !== null) beatRoll = { roll: r.roll, bonus: r.bonus, target: r.target };
       // Seed traits (D73): growth on a risky rolled beat, and months a downside costs.
       const beat = scene.plan[scene.results.length]!;
       growSeeds(next, content, beat, r.roll !== null, r.mods, intent.situations ?? [], changes);
@@ -617,6 +619,7 @@ export function resolveAction(
       }
       result = r.step >= 3 ? 'success' : r.step === 2 ? 'partial' : 'failure';
       beatStep = r.step;
+      if (r.roll !== null) beatRoll = { roll: r.roll, bonus: r.bonus, target: r.target };
       const word = OUTCOME_STEPS[r.step]!;
       const what = action.continues
         ? 'In the same moment'
@@ -938,6 +941,7 @@ export function resolveAction(
       changes,
       plainSummary: summary,
       ...(beatStep === undefined ? {} : { beatStep }),
+      ...(beatRoll === undefined ? {} : { beatRoll }),
       ...(newYear === undefined ? {} : { newYear }),
     },
   };

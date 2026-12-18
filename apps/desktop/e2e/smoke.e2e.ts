@@ -255,7 +255,7 @@ try {
         await win.fill('[data-testid=scene-input]', 'I watch carefully, then act.');
         await win.click('[data-testid=scene-send]');
         await win.waitForSelector('[data-testid=odds-card]');
-        const chances = await win.$$eval('[data-testid=odds-chances] .chance', (els) =>
+        const chances = await win.$$eval('[data-testid=odds-chances] .roll-pct', (els) =>
           els.map((e) => Number(/(\d+)%/.exec(e.textContent ?? '')?.[1] ?? 0)),
         );
         check(
@@ -264,13 +264,28 @@ try {
             (await win.$$('[data-testid=odds-mods] li')).length >= 1,
           'the odds card lists the modifiers and the five chances (100% in all)',
         );
+        await win.waitForTimeout(400);
         if (shots) await win.screenshot({ path: join(shots, 'm2-odds-card.png') });
         await win.click('[data-testid=odds-roll]');
+        // The roll window (D86): the die tumbles, lands on the engine's face, its row lights up.
+        await win.waitForSelector('[data-testid=roll-result]');
+        const face = Number(await win.textContent('[data-testid=roll-face]'));
+        const lit = await win.$$('[data-testid=odds-chances] .roll-row.hit');
+        const sum = (await win.textContent('[data-testid=roll-result] .roll-sum')) ?? '';
+        check(
+          face >= 1 && face <= 20 && lit.length === 1 && sum.startsWith(`${face} `),
+          'the roll window lands on the rolled face and lights up its outcome',
+        );
+        await win.waitForTimeout(400);
+        if (shots) await win.screenshot({ path: join(shots, 'm2-roll-result.png') });
+        await win.click('[data-testid=roll-continue]');
+        await win.waitForSelector('[data-testid=roll-window]', { state: 'detached' });
       } else {
         await win.fill('[data-testid=scene-input]', 'I watch carefully, then act.');
         await win.click('[data-testid=scene-send]');
         await win.waitForSelector('[data-testid=odds-card]');
         await win.click('[data-testid=odds-roll]');
+        await win.click('[data-testid=roll-continue]');
       }
       first = false;
       await win.waitForFunction(
@@ -540,6 +555,7 @@ try {
       (await win.isVisible('[data-testid=custom-caps]')),
     'an own deed shows its odds and the most it can give or take',
   );
+  await win.waitForTimeout(400);
   if (shots) await win.screenshot({ path: join(shots, 'm2-own-deed.png') });
   await win.click('[data-testid=odds-rethink]');
   await win.waitForSelector('[data-testid=custom-card]', { state: 'detached' });
@@ -550,6 +566,7 @@ try {
   await win.click('[data-testid=scene-send]');
   await win.waitForSelector('[data-testid=custom-card][data-kind=deed]');
   await win.click('[data-testid=odds-roll]');
+  await win.click('[data-testid=roll-continue]');
   await win.waitForSelector('[data-testid=custom-read] >> text=Own deed, a season', {
     state: 'attached',
   });
