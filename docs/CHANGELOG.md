@@ -29,7 +29,7 @@ Section types used in each release:
 - **An icon rail** on the right: Character, Inventory, Actions, Relationships (later), Travel, Life Log, Settings, Main menu. Character, Inventory and the Life Log open as windows over the scene.
 - **The hourglass**: a round Let the year pass button, bottom right.
 - **Speaker portraits** in scenes: one of Dave's villager portraits in an arched gold frame on the dialogue box.
-- **Pennant choices**: gold-outlined choice buttons with a pointed end, icons by attribute or path.
+- **Pennant choices**: gold-outlined choice buttons with a pointed end, icons by attribute or path. They fade from solid on the left to see-through on the right so the place art shows through (Dave's playtest ask); the attribute and odds tags keep a dark backing to stay readable.
 
 ### Changed
 - The top bar, left menu, side panel and bottom tabs are gone; their contents moved to the rail and its windows. "Check save integrity" is in the Life Log window.
