@@ -106,7 +106,7 @@ describe('AI text fits the dialogue box (D83)', () => {
     t.game.performPlayerAction(id, { id: uid(), kind: 'debug_set', set: { age: 16 } });
     caps = { normal: 70, big: 140 };
     await t.game.customAction(id, uid(), 'I walk to the well and draw water');
-    const story = t.mock.requests.filter((r) => r.schemaName === 'custom_story').at(-1)!;
+    const story = t.mock.requests.filter((r) => r.schemaName === 'custom_deed_story').at(-1)!;
     expect(story.prompt).toMatch(/at most 70 words/);
   });
 });

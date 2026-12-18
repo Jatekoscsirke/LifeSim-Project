@@ -523,7 +523,9 @@ export function DebugPanel(props: {
         <section>
           <h4>Memories</h4>
           {info.memories.length === 0 ? (
-            <small className="quiet">No finished scenes yet.</small>
+            <small className="quiet">
+              No memories yet: finished scenes and typed deeds leave one.
+            </small>
           ) : (
             <ul className="dbg-log" data-testid="dbg-memories">
               {info.memories.map((m, i) => (

@@ -19,6 +19,17 @@ export const CLOSING_RULES = [
   '- people: 0-3 people who appeared by name, each with a role of a few words (like "the miller\'s son, a rival").',
 ].join('\n');
 
+/**
+ * What a typed own deed's narration returns besides its story (D87): the memory of the
+ * whole moment so far, so each follow-up rewrites it instead of adding another.
+ */
+export const DEED_CLOSING_RULES = [
+  'Also return "closing", what later years should remember of this whole moment (from the first line of the story so far to what you just told), all in third person, past tense, using the character\'s name:',
+  '- summary: 1-2 sentences on what the character did and how it went, following the outcome facts.',
+  '- facts: 0-3 short lines (under 20 words each) worth remembering years later: who was met, what was promised, found, learned, won, lost or left unfinished. Only what this moment showed. Never numbers, health or gold.',
+  '- people: 0-3 people who appeared by name, each with a role of a few words (like "the smith who lent her knives").',
+].join('\n');
+
 /** The fallback call (job scene_closer_fallback): the closing alone, from the scene's text. */
 export function buildClosingPrompt(
   name: string,

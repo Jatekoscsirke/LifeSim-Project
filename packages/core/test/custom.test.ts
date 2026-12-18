@@ -239,7 +239,7 @@ describe('typed actions in the game (D75)', () => {
     expect(p).toMatchObject({ kind: 'deed', label: 'In the same moment', months: 0 });
     await t.game.customAction(t.id, id, 'no im all alone now you can come over');
     expect(t.state().meta.monthsLeft).toBe(start - 1);
-    const story = t.mock.requests.filter((r) => r.schemaName === 'custom_story').at(-1)!;
+    const story = t.mock.requests.filter((r) => r.schemaName === 'custom_deed_story').at(-1)!;
     expect(story.prompt).toMatch(/Story so far in this moment[\s\S]*walk up to a girl/);
     const read = t.mock.requests.filter((r) => r.schemaName === 'custom_read').at(-1)!;
     expect(read.prompt).toMatch(/Moment so far/);

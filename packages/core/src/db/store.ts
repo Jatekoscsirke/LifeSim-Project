@@ -21,6 +21,7 @@ import {
   type KnowledgeFact,
   type SaveMeta,
   type SceneMemory,
+  type SceneMemoryInput,
 } from '@hollow/shared';
 import { LATEST_DB_VERSION, MIGRATIONS } from './migrations';
 import { SAVE_UPGRADES, upgradeState, type RawState, type SaveUpgrade } from './save-upgrades';
@@ -415,7 +416,7 @@ export class SaveStore {
   // --- Scene memories (D85) ---------------------------------------------------
 
   /** Saves what a finished scene left behind. A second write for the same action is ignored. */
-  addMemory(saveId: string, memory: SceneMemory): boolean {
+  addMemory(saveId: string, memory: SceneMemoryInput): boolean {
     const m = SceneMemorySchema.parse(memory);
     const seq = (
       this.db
@@ -435,9 +436,28 @@ export class SaveStore {
         m.optionId,
         m.importance,
         m.source,
-        JSON.stringify({ summary: m.summary, facts: m.facts, people: m.people, known: m.known }),
+        memoryJson(m),
       );
     return r.changes > 0;
+  }
+
+  /**
+   * Saves a typed deed's moment (D87): the first deed writes it, each follow-up rewrites
+   * the same row (keyed by the deed that opened the moment), keeping its place and year.
+   */
+  putMemory(saveId: string, memory: SceneMemoryInput): void {
+    const m = SceneMemorySchema.parse(memory);
+    if (!this.addMemory(saveId, m))
+      this.db
+        .prepare(
+          'UPDATE scene_memories SET importance = ?, source = ?, memory = ? WHERE save_id = ? AND action_id = ?',
+        )
+        .run(m.importance, m.source, memoryJson(m), saveId, m.actionId);
+  }
+
+  /** The memory saved under an action, if any. */
+  memory(saveId: string, actionId: string): SceneMemory | null {
+    return this.memories(saveId).find((m) => m.actionId === actionId) ?? null;
   }
 
   hasMemory(saveId: string, actionId: string): boolean {
@@ -595,4 +615,16 @@ export class SaveStore {
       .get(saveId) as { usd: number; calls: number; i: number; o: number };
     return { usd: r.usd, calls: r.calls, inputTokens: r.i, outputTokens: r.o };
   }
+}
+
+/** The JSON part of a memory row: its text, knowledge layer and kind. */
+function memoryJson(m: SceneMemory): string {
+  return JSON.stringify({
+    summary: m.summary,
+    facts: m.facts,
+    people: m.people,
+    known: m.known,
+    kind: m.kind,
+    through: m.through,
+  });
 }
