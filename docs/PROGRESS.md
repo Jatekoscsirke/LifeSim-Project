@@ -445,13 +445,13 @@ Split from Milestone 5 (D68, Dave 2026-12-17) so World pressure doesn't hold fiv
 | 3D models (Three.js viewer, static fallback) | ⛔ | | Waiting on Dave: which boss or character gets the first animation, and which animations (idle, attack, death). Proposed: the simplest humanoid model first |
 | Licence check for Meshy and art tools | ⬜ | | |
 | Final title, world map and regions (O1) | ⛔ | | Waiting on Dave, before release |
-| Game-style play screen (pulled forward from this milestone) | ⛔ | | Dave, 2026-12-18: the play screen feels like a plain UI with too much text, not a game; he picked the concept in `main-menu/gameplay-concept/game-style-concept.png` and asked to make it work. Slot: built after the Actions tab rework is merged (Dave). Plan and steps below; waiting on Dave's yes to step 1 |
+| Game-style play screen (pulled forward from this milestone) | ⛔ | | Dave, 2026-12-18: the play screen feels like a plain UI with too much text, not a game; he picked the concept in `main-menu/gameplay-concept/game-style-concept.png` and asked to make it work. Slot: built after the Actions tab rework is merged (Dave). Plan and steps below, approved by Dave on 2026-12-18 (step 1 as written). Starts when the Actions tab rework is merged |
 
 ### Game-style play screen (Dave, 2026-12-18)
 
 The concept: the place's art fills the screen with its name banner; a dialogue box shows only the current moment, with the speaker's portrait; older story moves behind a Chronicle icon; big choice buttons show only the attribute and the risk; few numbers on screen (a health bar, coin, 12 month diamonds); the character's portrait top left; an icon rail on the right for the panels; an hourglass for "Let the year pass". The names and lines in the picture (the smith, Bellwake) are placeholders, not content.
 
-**Slot:** after the Actions tab rework is merged (Dave). One step at a time, each with its own plan, pull request, Windows build and playtest. The engine does not change: this is presentation only.
+**Slot:** after the Actions tab rework is merged (Dave). **Plan approved by Dave, 2026-12-18**, step 1 as written. One step at a time, each with its own plan, pull request, Windows build and playtest. The engine does not change: this is presentation only.
 
 | Step | What it includes | Needs from Dave |
 | --- | --- | --- |
