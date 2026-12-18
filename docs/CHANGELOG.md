@@ -19,10 +19,14 @@ Section types used in each release:
 
 ---
 
-## [Unreleased] — Milestone 2: roadmap (attribute tooltips)
+## [Unreleased] — Milestone 2: attribute tooltips (D78)
 
-### Changed
-- Docs only: Milestone 2 now plans attribute tooltips (Dave's request): hovering an attribute shows what uses it, built from engine data. Placed after "Years pass naturally" and before the Actions tab rework. Ten base attributes only. Plan and description lines approved by Dave; not built yet.
+### Added
+- **Hover an attribute to see what it is good for**, in Core Stats and on character creation (keyboard focus works too). The tooltip shows Dave's one-line description, the value with its roll bonus and where the bonus next grows, the paths it is key to, the scenes that can roll it, the year options that raise it (in play, only those open at your age, with the first few named), and the rules that read it: Vitality slows ageing, wounds and low health weaken physical attributes, and the rules every attribute shares (Train, Work pay, the year card's top three, own deeds).
+- Every line comes from the engine's data (`attributeGuide`), so the tooltips stay correct when paths, options, scenes or rules change. The only hand-written text is the `about` line per attribute in `rules.yaml` (approved by Dave; "melee damage" left out of Strength until combat exists).
+
+### Tests
+- `attributes.test`: one entry per attribute with its description, paths, scenes, options and rule notes matching the content; the guide follows changed rules; the roll bonus steps match the roll formula. e2e: hovering Strength at creation and Vitality in play shows the tooltip, and it closes when the mouse leaves.
 
 ## [Unreleased] — Milestone 2: years pass naturally (D77)
 

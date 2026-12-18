@@ -224,3 +224,27 @@ export interface ReplayCheck {
   /** When the checkpoint the replay started from was taken; null for the life's start. */
   since: string | null;
 }
+
+/** Attribute tooltips (Dave, 2026-12-17): built by the engine from the rules and content that use each attribute. */
+export interface AttributeGuide {
+  key: string;
+  name: string;
+  /** Dave's one-line description (rules.yaml). */
+  about: string;
+  /** Paths it is a key attribute of: a good fit makes their year-card options come up more. */
+  paths: string[];
+  /** Scenes with a step that can roll it. */
+  scenes: string[];
+  /** Year-card options that raise it, youngest first, with the ages they are open (max null: no limit). */
+  options: { name: string; min: number; max: number | null }[];
+  /** Rules that read this attribute and no other. */
+  notes: string[];
+}
+
+export interface AttributeGuideBook {
+  attributes: AttributeGuide[];
+  /** Rules that read every attribute alike. */
+  everyAttribute: string[];
+  /** bonusSteps[i] is the smallest value whose roll bonus is i + 1. */
+  bonusSteps: number[];
+}

@@ -292,3 +292,71 @@ select:focus {
   width: 170px;
   flex: none;
 }
+
+/* Attribute tooltips (Dave, 2026-12-17): what uses each attribute, from the engine. */
+.attr-tip-anchor {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  cursor: help;
+  outline: none;
+}
+.attr-tip-anchor:hover,
+.attr-tip-anchor:focus-visible {
+  color: var(--gold);
+}
+.attr-tip {
+  position: fixed;
+  z-index: 1000;
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--gold-dim);
+  border-radius: 4px;
+  background: var(--panel-2);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 14px;
+  line-height: 1.35;
+  pointer-events: none;
+}
+.attr-tip .tip-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.attr-tip .tip-head b {
+  font-family: var(--display);
+  font-size: 18px;
+  color: var(--gold);
+}
+.attr-tip .tip-head span,
+.attr-tip .tip-every {
+  color: var(--quiet);
+  font-size: 13px;
+}
+.attr-tip p {
+  margin: 4px 0;
+}
+.attr-tip .tip-about {
+  font-style: italic;
+}
+.attr-tip .tip-uses {
+  margin: 6px 0;
+}
+.attr-tip .tip-uses dt {
+  color: var(--gold);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.attr-tip .tip-uses dd {
+  margin: 0 0 4px;
+}
+.attr-tip .tip-every {
+  margin: 6px 0 0;
+  padding: 6px 0 0 16px;
+  border-top: 1px solid var(--gold-faint);
+}

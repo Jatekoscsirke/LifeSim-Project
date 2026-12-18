@@ -163,7 +163,17 @@ export const DEFAULT_AGEING: AgeingRules = {
 };
 
 export const RulesetSchema = z.object({
-  stats: z.array(z.object({ key: KeySchema, name: z.string(), start: z.number().int() })).min(1),
+  stats: z
+    .array(
+      z.object({
+        key: KeySchema,
+        name: z.string(),
+        start: z.number().int(),
+        /** One line on what it is, shown in its tooltip (Dave, 2026-12-17). */
+        about: z.string().max(120).optional(),
+      }),
+    )
+    .min(1),
   affinities: z.array(z.object({ key: KeySchema, name: z.string() })),
   startingMoney: z.number().int().min(0),
   startingHealth: z.number().int().min(1).max(100),

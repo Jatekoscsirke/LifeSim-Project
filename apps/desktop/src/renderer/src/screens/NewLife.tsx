@@ -1,4 +1,5 @@
 /** Character creation: name, starting realm, attributes (points or roll, D19, D24) and seed traits (D73). */
+import { AttributeTip } from '../AttributeTip';
 import { useState } from 'react';
 import type {
   CreationInfo,
@@ -183,8 +184,14 @@ export function NewLife(props: {
           <div className="stats">
             {info.stats.map((s) => (
               <div key={s.key} className="stat">
-                <Icon name={s.key} size={16} />
-                <span>{s.name}</span>
+                <AttributeTip
+                  guide={info.attributeGuide}
+                  statKey={s.key}
+                  value={values[s.key] ?? 0}
+                >
+                  <Icon name={s.key} size={16} />
+                  <span>{s.name}</span>
+                </AttributeTip>
                 <button aria-label={`Lower ${s.name}`} onClick={() => step(s.key, -1)}>
                   −
                 </button>
