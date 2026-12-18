@@ -19,6 +19,15 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: scene size and wildcard on the year choices (D85)
+
+### Fixed
+- The year choice buttons show how long each scene is again, in a small line under the name: "Quick, plays itself", "One moment", "A few moments" or "A whole story" (Dave's playtest).
+- The wildcard is marked again: its line starts with "A different road" in violet and its icon is violet. Follow-up leads say "Follow-up" again.
+
+### Tests
+- e2e: every year option shows its scene size, and only the wildcard says "A different road".
+
 ## [Unreleased] — Milestone 2: activities that cross into the next year (D84)
 
 ### Added
