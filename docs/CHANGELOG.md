@@ -22,7 +22,7 @@ Section types used in each release:
 ## [Unreleased] — Milestone 2: plan (Actions tab rework)
 
 ### Changed
-- Docs only: design for the Actions tab rework agreed with Dave (PROGRESS, "Actions tab rework: plan"). Work, Train and Rest each offer a few ways with their own month cost: odd jobs, hard labour and your trade; practise, drill hard, study your path and pay a teacher; rest and a quiet season. A standing job moves to careers in Milestone 5a. Numbers and trade names wait on Dave. Not built yet.
+- Docs only: design for the Actions tab rework agreed with Dave (PROGRESS, "Actions tab rework: plan"). Work, Train and Rest each offer a few ways with their own month cost: odd jobs, hard labour and your trade; practise, drill hard, study your path and pay a teacher; rest and a quiet season. A standing job moves to careers in Milestone 5a. Starting numbers set (Dave left them to Claude); trade names wait on Dave. Not built yet.
 
 ## [Unreleased] — Milestone 2: attribute tooltips (D78)
 

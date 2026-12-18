@@ -92,7 +92,7 @@ Goal: a 15–20 minute life that feels alive.
 | Debug panel: traits section | 🟩 | seeds.test | D73: set seeds and growth points | Added with the seed traits; the debug panel (D63) has none because no traits exist yet |
 | Age up and yearly AI call (summary + sub-options, structured JSON) | ✅ | life.test | Yearly story done. No AI-written sub-options (D74): the year card and scenes are the yearly choices |
 | Fixed categories with generated sub-options and option tags | ✅ | m2.test | Engine categories: rest, train, work, travel, with age gates and tags. Generated sub-options dropped (D74): the year card (D31) fills that role |
-| Rework the Actions tab: Work, Train and Rest | ⬜ | | Step 2 of the time model below. Design agreed with Dave, 2026-12-18: see "Actions tab rework: plan" below. Ways to do each activity, each with its own month cost; no careers (5a) and no AI-written options (D74). Waits on Dave for the 13 trade names and the numbers before the build |
+| Rework the Actions tab: Work, Train and Rest | ⬜ | | Step 2 of the time model below. Design agreed with Dave, 2026-12-18: see "Actions tab rework: plan" below. Ways to do each activity, each with its own month cost; no careers (5a) and no AI-written options (D74). Waits on Dave for the 13 trade names before the build; starting numbers set by Claude at Dave's request |
 | Follow-up chains (1–3 steps) | 🟩 | scenes.test | Leads: 1–3 step follow-ups found in scenes, shown on the next card (D48, D59) |
 | Custom free-text actions (intent parsing, same rules as buttons) | ✅ | custom.test, e2e | D75: outside a scene the box matches a button (same action, same rules), or makes an own deed (one roll only when it needs one, like D&D; ordinary acts just happen; follow-ups in one moment are free and remembered; caps by size in `rules.yaml`), or refuses; a card shows it before anything is spent. Deed numbers and the age gate (3) are placeholders. Playtested and approved by Dave, 2026-12-17 |
 | Action pipeline: intent, validate, resolve and save, narrate | ✅ | custom.test, scenes.test | D75: typed actions go read, check on a copy, resolve and save with the words in one transaction, narrate (plain line if the AI fails). Scene replies already did (D34, D44). Approved by Dave, 2026-12-17 |
@@ -187,7 +187,23 @@ A natural 1 only hurts on a physical attribute (the `physicalAttributes` list th
 
 Watchful keeps its −2 when resting away from home. Feasting, drinking or a paid holiday wait for stress and morale (M7): without it they would be a dearer Rest.
 
-**Before the build:** Dave approves the numbers (pay, gains, the teacher's price and bonus, the quiet season's heal and strain) and the 13 trade names. The carry-over step (3) designs the pending-commitment shape that careers (5a), prison and the academy reuse.
+**Starting numbers** (Dave left them to Claude, 2026-12-18; a full rebalance comes once most systems are in). For scale: today's Work pays about 6 gold for 3 months, a year-card option of normal impact grows its path by 0.5, and Drill hard works on a d20 of 5+.
+
+| Way | Months | Result |
+| --- | --- | --- |
+| Odd jobs | 1 | 1d4 gold |
+| Hard labour | 3 | 2d6 + (Strength + Endurance) / 4 gold, about 9.5 at average attributes; labour strain 0.08 for the year (the existing value) |
+| Your trade | 3 | 1d6 + (the two key attributes) / 4 + 2 per path rank gold: about 8 at rank 1, about 16 at rank 5, so it passes hard labour around rank 2; the path grows 0.25; no strain |
+| Practise | 1 | d20: 11+ gives +1 (scaled with the attribute, D23); a natural 1 hurts on a physical attribute |
+| Drill hard | 3 | Unchanged (D49) |
+| Study your path | 3 | One d20 for each key attribute: 8+ gives +1, 18+ gives +2 (scaled); the path grows 0.5, twice the trade |
+| Pay a teacher | 3 | 10 gold (about one 3-month stint of work); +5 on the d20; no injury |
+| Rest | 1 | 1d6+2 health, as today |
+| A quiet season | 3 | 3d6+6 health (about 16.5, more than three rests with repeats) and 25% of current strain cleared |
+
+Repeats in a year give 0.6 of the last for every way (unchanged). Ages as listed above.
+
+**Before the build:** Dave approves the 13 trade names. The carry-over step (3) designs the pending-commitment shape that careers (5a), prison and the academy reuse.
 
 ### 2b step 2: the year card (D31, D32)
 
