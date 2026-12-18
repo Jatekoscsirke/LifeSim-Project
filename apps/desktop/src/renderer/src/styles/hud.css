@@ -55,6 +55,30 @@
   align-items: center;
   gap: 1.4vw;
 }
+/* Feathered dark backing behind the top corners so their text reads over any art (Dave, 2026-12-18). */
+.hud-player::before,
+.hud-place::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -4vh -6vw -4vh -4vw;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse closest-side,
+    rgba(6, 4, 9, 0.78) 35%,
+    rgba(6, 4, 9, 0.45) 65%,
+    transparent
+  );
+}
+.hud-place::before {
+  inset: -4vh -4vw -4vh -8vw;
+}
+.hud-player,
+.hud-place {
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.95),
+    0 0 1.2vh rgba(0, 0, 0, 0.8);
+}
 .hud-portrait {
   width: 12vh;
   height: 12vh;
@@ -173,7 +197,9 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 0.25vh 0.6vh rgba(0, 0, 0, 0.9));
+  /* Gradient text: a text-shadow would paint through it, so the shadow is a filter. */
+  text-shadow: none;
+  filter: drop-shadow(0 0.25vh 0.6vh rgba(0, 0, 0, 0.9)) drop-shadow(0 0 1.5vh rgba(0, 0, 0, 0.7));
 }
 .hud-place p {
   margin: 1vh 0 0.9vh;

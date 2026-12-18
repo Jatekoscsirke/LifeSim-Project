@@ -416,7 +416,11 @@
   padding: 0.5vh;
   border-radius: 15vh 15vh 0 0;
   background: linear-gradient(180deg, #e8be6e, #a8782f);
-  box-shadow: 0 1vh 3vh rgba(0, 0, 0, 0.7);
+  /* A deep shadow lifts the portrait off the art behind it (Dave, 2026-12-18). */
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.6),
+    0 0 3vh 0.6vh rgba(0, 0, 0, 0.8),
+    1vh 2vh 6vh 1vh rgba(0, 0, 0, 0.85);
   animation: hud-speaker-in 400ms ease-out;
 }
 .speaker-portrait img {
