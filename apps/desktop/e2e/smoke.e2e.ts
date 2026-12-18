@@ -187,7 +187,7 @@ try {
   await win.click('.g-bottom button:has-text("Actions")');
   await win.waitForSelector('[data-testid="panel-actions"]');
   check(true, 'the Actions tab opens the action panel');
-  check(await win.isVisible('text=Working is possible from age 10'), 'a baby cannot work');
+  check(await win.isVisible('text=Odd jobs is possible from age 8'), 'a baby cannot work');
   check(
     /\(.+\)/.test((await win.textContent('[data-testid=bloodline]')) ?? ''),
     'the character is born with a bloodline',
@@ -410,9 +410,19 @@ try {
   );
   if (shots) await win.screenshot({ path: join(shots, 'attr-tip-play.png') });
   await win.mouse.move(0, 0);
-  await win.click('[data-testid="option-train"]');
-  await win.waitForSelector('[data-testid=months] >> text=9');
-  check(true, `training is open at age ${now} and uses 3 months`);
+  check(
+    /Rest[\s\S]*Work[\s\S]*Train/.test(
+      (await win.textContent('[data-testid=panel-actions]')) ?? '',
+    ),
+    'the Actions tab groups its ways under Rest, Work and Train',
+  );
+  check(
+    await win.isDisabled('[data-testid="option-train-drill"]'),
+    `drilling hard is still closed at age ${now}`,
+  );
+  await win.click('[data-testid="option-train-practise"]');
+  await win.waitForSelector('[data-testid=months] >> text=11');
+  check(true, `practice is open at age ${now} and uses 1 month`);
 
   for (let age = now + 1; age <= 8; age++) await nextYear(age);
   if (shots) await win.screenshot({ path: join(shots, 'm2-actions-open.png') });

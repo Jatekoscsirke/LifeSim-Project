@@ -92,7 +92,7 @@ Goal: a 15–20 minute life that feels alive.
 | Debug panel: traits section | 🟩 | seeds.test | D73: set seeds and growth points | Added with the seed traits; the debug panel (D63) has none because no traits exist yet |
 | Age up and yearly AI call (summary + sub-options, structured JSON) | ✅ | life.test | Yearly story done. No AI-written sub-options (D74): the year card and scenes are the yearly choices |
 | Fixed categories with generated sub-options and option tags | ✅ | m2.test | Engine categories: rest, train, work, travel, with age gates and tags. Generated sub-options dropped (D74): the year card (D31) fills that role |
-| Rework the Actions tab: Work, Train and Rest | ⬜ | | Step 2 of the time model below. Design agreed with Dave, 2026-12-18: see "Actions tab rework: plan" below. Ways to do each activity, each with its own month cost; no careers (5a) and no AI-written options (D74). Starting numbers set by Claude at Dave's request; trade names approved. Ready to build |
+| Rework the Actions tab: Work, Train and Rest | 🟨 | ways.test, attributes.test, e2e | D80. Step 2 of the time model below; plan in "Actions tab rework: plan". Built: ways to rest, work and train with their own months, numbers by Claude at Dave's request, trade names by Dave. Waiting on Dave's playtest |
 | Follow-up chains (1–3 steps) | 🟩 | scenes.test | Leads: 1–3 step follow-ups found in scenes, shown on the next card (D48, D59) |
 | Custom free-text actions (intent parsing, same rules as buttons) | ✅ | custom.test, e2e | D75: outside a scene the box matches a button (same action, same rules), or makes an own deed (one roll only when it needs one, like D&D; ordinary acts just happen; follow-ups in one moment are free and remembered; caps by size in `rules.yaml`), or refuses; a card shows it before anything is spent. Deed numbers and the age gate (3) are placeholders. Playtested and approved by Dave, 2026-12-17 |
 | Action pipeline: intent, validate, resolve and save, narrate | ✅ | custom.test, scenes.test | D75: typed actions go read, check on a copy, resolve and save with the words in one transaction, narrate (plain line if the AI fails). Scene replies already did (D34, D44). Approved by Dave, 2026-12-17 |
@@ -156,7 +156,7 @@ Goal: a 15–20 minute life that feels alive.
 
 **Build order:**
 1. Automatic rollover, "Let the year pass" with the quiet-rest rule, and the warning. Done (D77): playtested and approved by Dave, 2026-12-17.
-2. Actions tab rework (Work, Train, Rest), with month costs designed with Dave. Design agreed, 2026-12-18 (plan below).
+2. Actions tab rework (Work, Train, Rest), with month costs designed with Dave. Built (D80), waiting on Dave's playtest.
 3. Activities that cross into the next year (carry-over).
 
 **Rule from now on:** every later milestone plan states the month cost of each new activity.
@@ -206,7 +206,7 @@ Repeats in a year give 0.6 of the last for every way (unchanged). Ages as listed
 
 **Trade names** (approved by Dave, 2026-12-18): Faith "Serve at the shrine", Warrior "Stand guard", Mercenary "Guard caravans", Scholar "Copy texts", Arcane "Grind reagents for coin", Craft "Take craft commissions", Trade "Run a market stall", Wilds "Hunt and trap for market", Healer "Tend the sick", Shadow "Run quiet errands" (harmless on purpose: crime is 5a), Court "Clerk for a noble house", Wanderer "Guide travellers", Hearth "Keep house for others".
 
-Design complete; ready to build after the current queue. The carry-over step (3) designs the pending-commitment shape that careers (5a), prison and the academy reuse.
+Built in D80. Ages Claude added (not in the plan): your trade from 12, study your path from 6. The carry-over step (3) designs the pending-commitment shape that careers (5a), prison and the academy reuse.
 
 ### 2b step 2: the year card (D31, D32)
 

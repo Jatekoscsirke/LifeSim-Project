@@ -181,13 +181,17 @@ describe('year options', () => {
     const { s } = life('s1', 0);
     const opts = listOptions(s, TEN);
     expect(opts.find((o) => o.key === 'rest')?.blocked).toBeNull();
-    expect(opts.find((o) => o.key === 'work')?.blocked).toMatch(/age 10/);
+    expect(opts.find((o) => o.key === 'work:labour')?.blocked).toMatch(/age 10/);
+    expect(opts.find((o) => o.key === 'work:odd_jobs')?.blocked).toMatch(/age 10/);
     expect(opts.filter((o) => o.group === 'travel')).toHaveLength(12);
-    expect(opts.filter((o) => o.group === 'train')).toHaveLength(10);
+    // Practise, drill hard and a teacher for each of the ten attributes (no paths without content).
+    expect(opts.filter((o) => o.group === 'train')).toHaveLength(30);
   });
   it('blocks options that need more months than are left', () => {
     const { s } = life('s1', 30);
     s.meta.monthsLeft = 2;
-    expect(listOptions(s, TEN).find((o) => o.key === 'work')?.blocked).toMatch(/Needs 3 months/);
+    const opts = listOptions(s, TEN);
+    expect(opts.find((o) => o.key === 'work:labour')?.blocked).toMatch(/Needs 3 months/);
+    expect(opts.find((o) => o.key === 'work:odd_jobs')?.blocked).toBeNull();
   });
 });

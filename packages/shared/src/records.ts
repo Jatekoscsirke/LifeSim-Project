@@ -151,8 +151,13 @@ export const CharacterSchema = BeingCoreSchema.extend({
   seedGrowth: z.record(z.string(), SeedGrowthSchema).default({}),
   /** The omen spoken at birth when the life was described (D73), or null. */
   omen: z.string().max(400).nullable().default(null),
-  /** Years in a row with work, for seeds that tire of routine. */
+  /** Years in a row in the same work, for seeds that tire of routine. */
   workYears: z.number().int().min(0).default(0),
+  /**
+   * The work those years were in ("odd_jobs", "labour" or "trade:<path>"), so switching
+   * work resets the count (Actions tab rework). Null before any work.
+   */
+  workWay: z.string().nullable().default(null),
 });
 export type Character = z.infer<typeof CharacterSchema>;
 

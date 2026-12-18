@@ -66,7 +66,7 @@ export const AgeingRulesSchema = z.object({
   comfort: z.number(),
   povertyRanks: z.array(z.string()),
   poverty: z.number().min(0),
-  /** Strain in a year the character worked. */
+  /** Strain in a year with hard labour (Actions tab rework: other work adds none). */
   labour: z.number().min(0),
   /** Permanent wear in a year with an arena scene. */
   arenaWear: z.number().min(0),
@@ -162,6 +162,47 @@ export const DEFAULT_AGEING: AgeingRules = {
   deathLine: '{name} dies.',
 };
 
+const Dice = z.string().regex(/^\d+d\d+([+-]\d+)?$/);
+const Bands = z
+  .array(z.object({ from: z.number().int(), gain: z.number().int().min(0) }))
+  .min(1)
+  .refine(
+    (b) => b.every((x, i) => i === 0 || x.from < b[i - 1]!.from),
+    'bands must be listed from the highest roll down',
+  );
+
+/**
+ * The ways to do each Actions tab activity (Actions tab rework, Dave 2026-12-18).
+ * Months and youngest ages live in timeCosts and ageGates under "kind:way" keys.
+ */
+export const WaysSchema = z.object({
+  /** Odd jobs: this roll in gold. */
+  oddJobs: z.object({ pay: Dice }),
+  /** Hard labour: the roll plus these attributes added up and divided. The only labour strain. */
+  labour: z.object({
+    pay: Dice,
+    attributes: z.array(z.string()).min(1),
+    divisor: z.number().min(1),
+  }),
+  /** Your trade: the roll, the path's key attributes added up and divided, plus gold per rank. */
+  trade: z.object({
+    pay: Dice,
+    divisor: z.number().min(1),
+    perRank: z.number().min(0),
+    pathGrowth: z.number().min(0),
+    minRank: z.number().min(0),
+  }),
+  /** Practise: a d20 against these bands (gains scaled as training, D23). */
+  practise: z.object({ bands: Bands }),
+  /** Study your path: one d20 per key attribute against these bands; the path grows. */
+  study: z.object({ bands: Bands, pathGrowth: z.number().min(0), minRank: z.number().min(0) }),
+  /** Pay a teacher: the price in gold and the bonus on the d20; never hurts. */
+  teacher: z.object({ price: z.number().int().min(0), bonus: z.number().int().min(0) }),
+  /** A quiet season: this heal, and this share of current strain cleared. */
+  quietSeason: z.object({ heal: Dice, strainShare: z.number().min(0).max(1) }),
+});
+export type Ways = z.infer<typeof WaysSchema>;
+
 export const RulesetSchema = z.object({
   stats: z
     .array(
@@ -215,15 +256,12 @@ export const RulesetSchema = z.object({
     /** Each repeat of an activity in the same year gives this share of the last: 1, 0.6, 0.36... */
     repeatFactor: z.number().min(0).max(1),
     restRoll: z.string().regex(/^\d+d\d+([+-]\d+)?$/),
-    workRoll: z.string().regex(/^\d+d\d+([+-]\d+)?$/),
     /**
      * Letting the year pass turns unused months into one quiet rest: this roll,
      * plus 1 health for every `quietRestPer` unused months. No repeats stack (Dave, 2026-12-17).
      */
     quietRestRoll: z.string().regex(/^\d+d\d+([+-]\d+)?$/),
     quietRestPer: z.number().int().min(1),
-    /** Work pays the roll plus the average attribute divided by this. */
-    workAverageDivisor: z.number().min(1),
     /** Training on a d20 (D49). */
     training: z.object({
       /** A roll at or below this hurts, for this much health. */
@@ -242,6 +280,8 @@ export const RulesetSchema = z.object({
       /** Gains scale up by 1 for every this many points the attribute already has (D23). */
       scalePer: z.number().int().min(1),
     }),
+    /** Ways to work, train and rest (Actions tab rework, Dave 2026-12-18). */
+    ways: WaysSchema,
   }),
 });
 export type Ruleset = z.infer<typeof RulesetSchema>;

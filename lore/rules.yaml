@@ -34,10 +34,20 @@ affinities:
 startingMoney: 10
 startingHealth: 100 # newborns start at full health (Dave, 2026-12-16)
 traitBudget: { min: -4, max: 6 }
+# Months for each action. Ways to rest, work and train use "kind:way" keys (Actions tab
+# rework, Dave 2026-12-18); the plain kind is the fallback.
 timeCosts:
   rest: 1
+  rest:quiet_season: 3
   train_stat: 3
+  train_stat:practise: 1
+  train_stat:drill: 3
+  train_stat:teacher: 3
+  train_path: 3
   work: 3
+  work:odd_jobs: 1
+  work:labour: 3
+  work:trade: 3
   travel: 1
   travel_realm: 3
 # D24: each attribute 1-10 at birth, exactly 50 points.
@@ -95,7 +105,7 @@ ageing:
   comfort: -0.1 # comfortable lives age 0.1 years slower each year
   povertyRanks: [outcast]
   poverty: 0.1 # strain per year in poverty
-  labour: 0.08 # strain in a year with work
+  labour: 0.08 # strain in a year with hard labour (Actions tab rework: other work adds none)
   arenaWear: 0.4 # body years in a year with an arena scene
   woundYears: 2 # body years for each new lasting wound (times frailty)
   heavyHit: { share: 0.25, hardship: 1 } # losing a quarter of max health at once adds 1 hardship (times frailty)
@@ -148,13 +158,13 @@ ageing:
     debug: Killed by the debug panel
   deathLine: '{name} dies.'
 # Actions tab activities. Numbers are Dave's to tune.
+# Each way is an action kind and way: rest, train_stat (practise, drill, teacher), train_path,
+# work (odd_jobs, labour, trade).
 activities:
   repeatFactor: 0.6 # each repeat in the same year gives 0.6 of the last
   restRoll: 1d6+2 # health back from a rest
   quietRestRoll: 1d6+2 # letting the year pass: unused months become one quiet rest (Dave, 2026-12-17)
   quietRestPer: 3 # plus 1 health for every this many unused months
-  workRoll: 1d6 # pay: this roll plus the average attribute / workAverageDivisor
-  workAverageDivisor: 2
   training: # D49: works about 80% of the time
     hurtAtOrBelow: 1 # a natural 1 hurts
     injury: [2, 6] # health lost when it hurts
@@ -163,10 +173,42 @@ activities:
       - { from: 15, gain: 2 }
       - { from: 5, gain: 1 }
     scalePer: 10 # gains grow by 1x for every 10 points the attribute has (D23)
+  # Ways to work, train and rest (Actions tab rework). Starting numbers set by Claude at
+  # Dave's request (2026-12-18); a full rebalance comes once most systems are in.
+  ways:
+    oddJobs: { pay: 1d4 } # 1 month
+    labour: # 3 months; about 9.5 gold at average attributes; the only work with labour strain
+      pay: 2d6
+      attributes: [strength, endurance]
+      divisor: 4 # (Strength + Endurance) / 4
+    trade: # 3 months; pay from the path's two key attributes, plus gold per path rank
+      pay: 1d6
+      divisor: 4
+      perRank: 2
+      pathGrowth: 0.25
+      minRank: 1
+    practise: # 1 month; a d20
+      bands:
+        - { from: 11, gain: 1 }
+    study: # 3 months; one d20 for each key attribute of the path
+      bands:
+        - { from: 18, gain: 2 }
+        - { from: 8, gain: 1 }
+      pathGrowth: 0.5
+      minRank: 1
+    teacher: { price: 10, bonus: 5 } # 3 months; never hurts
+    quietSeason: { heal: 3d6+6, strainShare: 0.25 } # 3 months
 # D21: youngest age for each action. PLACEHOLDER ages; Dave decides.
 ageGates:
   train_stat: 3
-  work: 10
+  train_stat:practise: 3
+  train_stat:drill: 8
+  train_stat:teacher: 6
+  work: 8
+  work:odd_jobs: 8
+  work:labour: 12
+  work:trade: 12 # your trade (also needs rank 1 in a path)
+  train_path: 6 # study your path (also needs rank 1 in a path)
   travel: 8 # to another village or town in your realm
   travel_realm: 14 # to another realm
   own_deed: 3 # a deed of your own, typed in the box (D75); placeholder

@@ -20,9 +20,18 @@ import { applyDebugSet } from './debug';
 import { applyEffects, passiveModifier } from './effects';
 import { beatEvents, finishScene, fitIntent, resolveBeat, startScene } from './scenes';
 import { fadeLeads, findOption, leadForCard } from './rewards';
-import { buildYearCard, fadePaths, ineligibleReason } from './yearcard';
+import { buildYearCard, fadePaths, growPath, ineligibleReason, pathRank } from './yearcard';
 import { growSeeds, seedMonths, seedRest, seedWorkPay } from './seeds';
 import { deedGains, deedGrowthBeat, deedScene, deedSceneIntent } from './deeds';
+import {
+  bandGain,
+  findPath,
+  physicalAttributes,
+  trainWayOf,
+  wayBlockReason,
+  workWayOf,
+  yearWork,
+} from './ways';
 
 export interface Resolution {
   state: GameState;
@@ -55,17 +64,28 @@ function reject(state: GameState, action: ActionRequest, reason: string): Resolu
 /** Words for the age-gate message. */
 const ACTIVITY_WORDS: Record<string, string> = {
   train_stat: 'Training',
+  'train_stat:practise': 'Practice',
+  'train_stat:drill': 'Drilling hard',
+  'train_stat:teacher': 'Training with a teacher',
+  train_path: 'Studying a path',
   work: 'Working',
+  'work:odd_jobs': 'Odd jobs',
+  'work:labour': 'Hard labour',
+  'work:trade': 'Working a trade',
   travel: 'Travelling to another settlement',
   travel_realm: 'Travelling to another realm',
   own_deed: 'A deed of your own',
 };
 
 /**
- * The rule key for an action: its kind, except travel to another realm,
- * which has its own age gate and time cost.
+ * The rule key for an action: its kind, plus its way for the ways to rest, work and
+ * train ("work:labour"), and travel to another realm, which has its own age gate and
+ * time cost.
  */
-export function ruleKey(state: GameState, action: ActionRequest): string {
+export function ruleKey(state: GameState, action: ActionRequest, rules: Ruleset): string {
+  if (action.kind === 'rest' && action.way === 'quiet_season') return 'rest:quiet_season';
+  if (action.kind === 'train_stat') return `train_stat:${trainWayOf(state, action, rules)}`;
+  if (action.kind === 'work') return `work:${workWayOf(state, action, rules)}`;
   if (action.kind === 'travel') {
     const to = state.places[action.placeId];
     const here = state.character.locationId ? state.places[state.character.locationId] : undefined;
@@ -80,8 +100,8 @@ export function ageGateReason(
   action: ActionRequest,
   rules: Ruleset,
 ): string | null {
-  const key = ruleKey(state, action);
-  const minAge = rules.ageGates[key];
+  const key = ruleKey(state, action, rules);
+  const minAge = rules.ageGates[key] ?? rules.ageGates[action.kind];
   if (minAge === undefined || state.character.age >= minAge) return null;
   return `${ACTIVITY_WORDS[key] ?? 'This'} is possible from age ${minAge} (you are ${state.character.age}).`;
 }
@@ -149,6 +169,7 @@ export function startNewYear(
 const ROLLOVER_KINDS: readonly string[] = [
   'rest',
   'train_stat',
+  'train_path',
   'work',
   'travel',
   'own_deed',
@@ -185,19 +206,24 @@ function endYear(
   }
   // What the year that is ending held, for its wear (D67): read before the new year resets it.
   const lived = {
-    worked: (next.activityCounts['work'] ?? 0) > 0,
+    worked: (next.activityCounts['work:labour'] ?? 0) > 0,
     pickedId: next.character.yearCard?.pickedId ?? null,
   };
+  const work = yearWork(next.activityCounts);
   const summary = closed + startNewYear(next, opts.content, rules, rngId, changes);
-  // Years in a row with work, for seeds that tire of routine (D73).
+  // Years in a row in the same work, for seeds that tire of routine (D73); switching resets it.
   const workBefore = next.character.workYears;
-  next.character.workYears = lived.worked ? workBefore + 1 : 0;
+  const wayBefore = next.character.workWay;
+  next.character.workYears = work === null ? 0 : work === wayBefore ? workBefore + 1 : 1;
+  if (work !== null) next.character.workWay = work;
   if (workBefore !== next.character.workYears)
     changes.push({
       path: 'character.workYears',
       before: workBefore,
       after: next.character.workYears,
     });
+  if (wayBefore !== next.character.workWay)
+    changes.push({ path: 'character.workWay', before: wayBefore, after: next.character.workWay });
   const ageRng = Rng.stream(start.meta.seed, 'ageing', rngId);
   // An old-age death waits for the last moment (D70).
   if (ageOneYear(next, lived, rules, opts.content, ageRng, changes)) takeToDeathbed(next, changes);
@@ -296,9 +322,11 @@ export function resolveAction(
 
   const tooYoung = ageGateReason(state, action, rules);
   if (tooYoung) return reject(state, action, tooYoung);
+  const cannot = wayBlockReason(state, action, rules, opts.content);
+  if (cannot) return reject(state, action, cannot);
 
   const rng = Rng.stream(state.meta.seed, `action:${action.kind}`, action.id);
-  const key = ruleKey(state, action);
+  const key = ruleKey(state, action, rules);
   // An own deed's months come from its size (D75); every other action's from timeCosts.
   const cost =
     action.kind === 'own_deed'
@@ -536,68 +564,171 @@ export function resolveAction(
       break;
     }
     case 'rest': {
-      const repeats = countActivity('rest');
-      const roll = rng.roll(rules.activities.restRoll);
+      const quiet = action.way === 'quiet_season';
+      const repeats = countActivity(quiet ? 'rest:quiet_season' : 'rest');
+      const dim = diminishingFactor(repeats, rules);
+      const qs = rules.activities.ways.quietSeason;
+      const roll = rng.roll(quiet ? qs.heal : rules.activities.restRoll);
       rolls.push({ label: 'recovery', expression: roll.expression, total: roll.total });
       const heal = Math.max(
         0,
-        Math.round(
-          passiveModifier(next, 'healing_rate', roll.total) * diminishingFactor(repeats, rules),
-        ) + seedRest(next, opts.content),
+        Math.round(passiveModifier(next, 'healing_rate', roll.total) * dim) +
+          seedRest(next, opts.content),
       );
       apply([{ type: 'health_change', amount: heal }]);
       spendTime(cost);
+      if (!quiet) {
+        summary =
+          heal > 0 ? `You rest and recover ${heal} health.` : 'You rest, but it does little good.';
+        break;
+      }
+      // A quiet season also lets some of the strain of hard years heal.
+      next = structuredClone(next);
+      const body = next.character.body;
+      const eased = body ? Math.round(body.strain * qs.strainShare * dim * 1000) / 1000 : 0;
+      if (body && eased > 0) {
+        const after = Math.max(0, Math.round((body.strain - eased) * 1000) / 1000);
+        changes.push({ path: 'character.body.strain', before: body.strain, after });
+        body.strain = after;
+      }
       summary =
-        heal > 0 ? `You rest and recover ${heal} health.` : 'You rest, but it does little good.';
+        `You spend a quiet season and recover ${heal} health` +
+        (eased > 0 ? '; the strain of hard years eases.' : '.');
       break;
     }
     case 'train_stat': {
       if (!rules.stats.some((s) => s.key === action.stat)) {
         return reject(state, action, `There is no stat called "${action.stat}".`);
       }
+      const way = trainWayOf(state, action, rules);
+      const name = rules.stats.find((s) => s.key === action.stat)!.name;
       const repeats = countActivity(`train:${action.stat}`);
       const tr = rules.activities.training;
-      const roll = rng.roll('1d20');
+      const ways = rules.activities.ways;
+      if (way === 'teacher') apply([{ type: 'money_change', amount: -ways.teacher.price }]);
+      const bonus = way === 'teacher' ? ways.teacher.bonus : 0;
+      const roll = rng.roll(bonus > 0 ? `1d20+${bonus}` : '1d20');
       rolls.push({ label: `train ${action.stat}`, expression: roll.expression, total: roll.total });
       const learning =
         passiveModifier(next, 'learning_rate', 1) * diminishingFactor(repeats, rules);
-      // D49 (Dave): training works 80% of the time. The bands live in rules.yaml.
-      const gainBase = tr.bands.find((b) => roll.total >= b.from)?.gain ?? 0;
-      // Attributes grow into the thousands (D23): gains scale with the current value.
-      const scale = Math.max(1, Math.floor((next.character.stats[action.stat] ?? 0) / tr.scalePer));
-      // Repeats in a year slow growth but never round a success down to nothing.
-      const gain = gainBase > 0 ? Math.max(1, Math.round(gainBase * scale * learning)) : 0;
-      if (roll.total <= tr.hurtAtOrBelow) {
+      // D49 (Dave): drilling works 80% of the time. The bands live in rules.yaml.
+      const gain = bandGain(
+        roll.total,
+        way === 'practise' ? ways.practise.bands : tr.bands,
+        next.character.stats[action.stat] ?? 0,
+        tr.scalePer,
+        learning,
+      );
+      const verb =
+        way === 'practise'
+          ? `You practise ${name}`
+          : way === 'teacher'
+            ? `You train ${name} with a teacher (${ways.teacher.price} gold)`
+            : `You drill ${name} hard`;
+      // A bad roll hurts only on a physical attribute, and never with a teacher.
+      const natural = roll.total - bonus;
+      if (way !== 'teacher' && natural <= tr.hurtAtOrBelow) {
         result = 'failure';
-        apply([{ type: 'health_change', amount: -rng.int(tr.injury[0], tr.injury[1]) }]);
-        summary = `Training ${action.stat} goes badly and you hurt yourself.`;
+        if (physicalAttributes(opts.content).includes(action.stat)) {
+          apply([{ type: 'health_change', amount: -rng.int(tr.injury[0], tr.injury[1]) }]);
+          summary = `Training ${name} goes badly and you hurt yourself.`;
+        } else {
+          summary = `${verb}, but the months are wasted.`;
+        }
       } else if (gain <= 0) {
         result = 'partial';
-        summary = `You train ${action.stat}, but make no real progress.`;
+        summary = `${verb}, but make no real progress.`;
       } else {
         apply([{ type: 'stat_change', stat: action.stat, amount: gain }]);
-        summary = `You train ${action.stat} and improve by ${gain}.`;
+        summary = `${verb} and improve by ${gain}.`;
       }
       spendTime(cost);
       break;
     }
+    case 'train_path': {
+      const p = findPath(opts.content, action.path)!;
+      const study = rules.activities.ways.study;
+      const tr = rules.activities.training;
+      const parts: string[] = [];
+      for (const stat of p.keyAttributes) {
+        const name = rules.stats.find((s) => s.key === stat)?.name ?? stat;
+        const repeats = countActivity(`train:${stat}`);
+        const roll = rng.roll('1d20');
+        rolls.push({ label: `study ${stat}`, expression: roll.expression, total: roll.total });
+        const learning =
+          passiveModifier(next, 'learning_rate', 1) * diminishingFactor(repeats, rules);
+        const gain = bandGain(
+          roll.total,
+          study.bands,
+          next.character.stats[stat] ?? 0,
+          tr.scalePer,
+          learning,
+        );
+        if (gain > 0) {
+          apply([{ type: 'stat_change', stat, amount: gain }]);
+          parts.push(`${name} +${gain}`);
+        }
+      }
+      const repeats = countActivity(`study:${p.id}`);
+      const growth = Math.round(study.pathGrowth * diminishingFactor(repeats, rules) * 100) / 100;
+      next = structuredClone(next);
+      const g = growPath(next.character.paths, p.id, growth, next.character.age, opts.content!);
+      changes.push({ path: `character.paths.${p.id}.rank`, before: g.before, after: g.after });
+      spendTime(cost);
+      result = parts.length ? 'success' : 'partial';
+      summary =
+        `You study the ways of ${p.name}` +
+        (parts.length ? ` (${parts.join(', ')}).` : ', but nothing sticks this time.');
+      break;
+    }
     case 'work': {
-      const repeats = countActivity('work');
-      const roll = rng.roll(rules.activities.workRoll);
-      rolls.push({ label: 'work', expression: roll.expression, total: roll.total });
-      const stats = Object.values(next.character.stats);
-      const average = stats.length ? stats.reduce((a, b) => a + b, 0) / stats.length : 0;
-      const pay = Math.max(
-        0,
-        Math.round(
-          (roll.total + Math.floor(average / rules.activities.workAverageDivisor)) *
-            diminishingFactor(repeats, rules),
-        ) + seedWorkPay(next, opts.content),
-      );
+      const way = workWayOf(state, action, rules);
+      const ways = rules.activities.ways;
+      const p = way === 'trade' ? findPath(opts.content, action.path!)! : undefined;
+      const job = p ? `trade:${p.id}` : way;
+      const repeats = countActivity(`work:${way}`);
+      countActivity(`job:${job}`);
+      const dim = diminishingFactor(repeats, rules);
+      const stat = (k: string) => next.character.stats[k] ?? 0;
+      const sum = (ks: string[]) => ks.reduce((t, k) => t + stat(k), 0);
+      let base: number;
+      if (way === 'odd_jobs') {
+        const roll = rng.roll(ways.oddJobs.pay);
+        rolls.push({ label: 'odd jobs', expression: roll.expression, total: roll.total });
+        base = roll.total;
+      } else if (way === 'labour') {
+        const roll = rng.roll(ways.labour.pay);
+        rolls.push({ label: 'hard labour', expression: roll.expression, total: roll.total });
+        base = roll.total + Math.floor(sum(ways.labour.attributes) / ways.labour.divisor);
+      } else {
+        const roll = rng.roll(ways.trade.pay);
+        rolls.push({ label: p!.work ?? 'trade', expression: roll.expression, total: roll.total });
+        base =
+          roll.total +
+          Math.floor(sum(p!.keyAttributes) / ways.trade.divisor) +
+          ways.trade.perRank * pathRank(state, p!.id);
+      }
+      const pay = Math.max(0, Math.round(base * dim) + seedWorkPay(next, opts.content));
       if (pay > 0) apply([{ type: 'money_change', amount: pay }]);
+      const what =
+        way === 'odd_jobs'
+          ? 'You take odd jobs'
+          : way === 'labour'
+            ? 'You do hard labour'
+            : `${p!.work}:`;
+      if (p) {
+        next = structuredClone(next);
+        const growth = Math.round(ways.trade.pathGrowth * dim * 100) / 100;
+        const g = growPath(next.character.paths, p.id, growth, next.character.age, opts.content!);
+        changes.push({ path: `character.paths.${p.id}.rank`, before: g.before, after: g.after });
+      }
       spendTime(cost);
       result = pay > 0 ? 'success' : 'partial';
-      summary = pay > 0 ? `You work and earn ${pay} gold.` : 'You work, but earn nothing.';
+      summary = p
+        ? `${what} you earn ${pay} gold and grow in ${p.name}.`
+        : pay > 0
+          ? `${what} and earn ${pay} gold.`
+          : `${what}, but earn nothing.`;
       break;
     }
     case 'travel': {

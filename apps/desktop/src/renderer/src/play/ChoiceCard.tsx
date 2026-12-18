@@ -1,4 +1,4 @@
-/** One action in the Actions or Travel panel: what it costs in months, its risk, and Do it. */
+/** One action in the Actions or Travel panel: its months, a note (a price), its risk, and Do it. */
 import type { ReactNode } from 'react';
 import type { YearOptionView } from '../../../shared/api';
 import { Icon } from '../icons';
@@ -26,6 +26,7 @@ export function ChoiceCard(props: {
         ) : (
           <small className="quiet">
             <Icon name="hourglass" size={12} /> {o.months} month{o.months === 1 ? '' : 's'}
+            {o.note && <> · {o.note}</>}
           </small>
         )}
       </div>

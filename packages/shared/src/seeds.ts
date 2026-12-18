@@ -24,7 +24,7 @@ export const SeedDefSchema = z.object({
       povertyStrain: z.number().min(0).optional(),
       /** Gold added to each work's pay. */
       workPay: z.number().int().optional(),
-      /** Gold added to each work's pay after this many years in a row of work. */
+      /** Gold added to each work's pay after this many years in a row in the same work. */
       workPayAfter: z
         .object({ years: z.number().int().min(1), amount: z.number().int() })
         .optional(),

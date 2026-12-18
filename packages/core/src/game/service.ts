@@ -297,7 +297,7 @@ export class GameService {
 
   /** The choices for this year, with the reason any of them is unavailable. */
   options(saveId: string): YearOption[] {
-    return listOptions(this.store.loadState(saveId), this.lore.rules);
+    return listOptions(this.store.loadState(saveId), this.lore.rules, this.lore.yearContent);
   }
 
   /**

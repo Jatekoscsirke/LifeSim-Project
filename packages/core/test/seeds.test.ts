@@ -310,14 +310,14 @@ describe('seed traits: growth (D73)', () => {
 
 describe('seed traits: outside scenes (D73)', () => {
   const base = life({ mode: 'pick', ids: ['curious', 'stubborn'] }).state;
-  it('Imaginative earns 1 gold less for work; Restless after 3 years in a row of work', () => {
+  it('Imaginative earns 1 gold less for work; Restless after 3 years in a row of the same work', () => {
     expect(seedWorkPay(withSeeds(base, ['imaginative', 'curious']), content)).toBe(-1);
     const restless = withSeeds(base, ['restless', 'curious']);
     expect(seedWorkPay(restless, content)).toBe(0);
     restless.character.workYears = 3;
     expect(seedWorkPay(restless, content)).toBe(-1);
   });
-  it('counts years in a row with work at each Age Up', () => {
+  it('counts years in a row with the same work at each new year', () => {
     let s = structuredClone(base);
     const opts = { allowDebug: false, content };
     s = resolveAction(s, { id: uid(), kind: 'age_up' }, lore.rules, opts).state;

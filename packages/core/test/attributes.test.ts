@@ -58,8 +58,14 @@ describe('attribute guide', () => {
     const after = attributeGuide(rules, changed);
     expect(after.attributes.find((a) => a.key === 'charisma')!.paths).toContain(name);
     const r2 = structuredClone(rules);
-    r2.timeCosts.train_stat = 5;
-    expect(attributeGuide(r2, content).everyAttribute[0]).toContain('5 months');
+    r2.timeCosts['train_stat:drill'] = 5;
+    r2.activities.ways.teacher.price = 25;
+    const line = attributeGuide(r2, content).everyAttribute[0]!;
+    expect(line).toContain('drill hard (5 months)');
+    expect(line).toContain('25 gold');
+    r2.activities.ways.labour.attributes = ['charisma'];
+    const charisma = attributeGuide(r2, content).attributes.find((a) => a.key === 'charisma')!;
+    expect(charisma.notes).toContain('Hard labour: adds to its pay.');
   });
 
   it('roll bonus steps match the roll formula', () => {

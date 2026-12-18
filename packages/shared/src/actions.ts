@@ -51,11 +51,33 @@ export const DEBUG_KINDS: readonly string[] = [
   'debug_force_option',
 ];
 
+/** Ways to do each Actions tab activity (Dave, 2026-12-18). */
+export const RestWaySchema = z.enum(['rest', 'quiet_season']);
+export const WorkWaySchema = z.enum(['odd_jobs', 'labour', 'trade']);
+export const TrainWaySchema = z.enum(['practise', 'drill', 'teacher']);
+export type RestWay = z.infer<typeof RestWaySchema>;
+export type WorkWay = z.infer<typeof WorkWaySchema>;
+export type TrainWay = z.infer<typeof TrainWaySchema>;
+
 export const ActionRequestSchema = z.discriminatedUnion('kind', [
   z.object({ id: ActionIdSchema, kind: z.literal('age_up') }),
-  z.object({ id: ActionIdSchema, kind: z.literal('rest') }),
-  z.object({ id: ActionIdSchema, kind: z.literal('train_stat'), stat: z.string().min(1) }),
-  z.object({ id: ActionIdSchema, kind: z.literal('work') }),
+  /** Ways to rest, work and train (Actions tab rework). Without a way, the default one. */
+  z.object({ id: ActionIdSchema, kind: z.literal('rest'), way: RestWaySchema.optional() }),
+  z.object({
+    id: ActionIdSchema,
+    kind: z.literal('train_stat'),
+    stat: z.string().min(1),
+    way: TrainWaySchema.optional(),
+  }),
+  /** Study your path: trains the path's key attributes and grows it. */
+  z.object({ id: ActionIdSchema, kind: z.literal('train_path'), path: z.string().min(1) }),
+  z.object({
+    id: ActionIdSchema,
+    kind: z.literal('work'),
+    way: WorkWaySchema.optional(),
+    /** The path whose trade it is (way "trade" only). */
+    path: z.string().min(1).optional(),
+  }),
   z.object({ id: ActionIdSchema, kind: z.literal('travel'), placeId: IdSchema }),
   /** The free yearly pick from the year card (D31). Uses no months. */
   z.object({ id: ActionIdSchema, kind: z.literal('year_pick'), optionId: z.string().min(1) }),

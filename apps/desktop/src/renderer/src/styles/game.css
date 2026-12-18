@@ -204,6 +204,17 @@
 .choice.wide {
   grid-column: 1 / -1;
 }
+.choices > .divider {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  margin-top: 2px;
+}
+.choice-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 .choice > .icon {
   grid-row: 1 / 3;
 }
