@@ -23,6 +23,7 @@ Section types used in each release:
 
 ### Docs
 - PROGRESS, Milestone 9: a row and a five-step plan for the game-style play screen Dave picked (dialogue box and choice buttons first), built after the Actions tab rework, with its costs.
+- The play screen's art, chosen by Dave: the Crimson Elf portrait for the player, his villager portraits for speakers, his settlement pictures for backgrounds.
 
 ## [Unreleased] — Milestone 2: main menu (D79)
 
