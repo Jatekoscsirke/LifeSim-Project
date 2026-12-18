@@ -259,6 +259,14 @@ export function SceneChoices(props: {
 }
 
 /** The details of a year option, for its hover. */
+/** How much the year will hold (D46), as the short line under an option's name. */
+const SIZE_LINE: Record<string, string> = {
+  instant: 'Quick, plays itself',
+  quiet: 'One moment',
+  normal: 'A few moments',
+  big: 'A whole story',
+};
+
 function yearOptionTitle(o: YearCardView['options'][number]): string {
   return [
     o.paths.join(', '),
@@ -328,6 +336,11 @@ export function YearChoices(props: {
           label={
             <>
               {o.name}
+              <small className="yc-sub" data-testid="yc-sub">
+                {o.wildcard && <span className="yc-sub-wild">A different road · </span>}
+                {o.lead && <span className="yc-sub-follow">Follow-up · </span>}
+                {SIZE_LINE[o.size] ?? ''}
+              </small>
               {props.reveal && (
                 <small className="yc-debug" data-testid="yc-debug">
                   {' '}
