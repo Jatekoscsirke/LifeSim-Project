@@ -16,6 +16,8 @@ import './styles/game.css';
 import './styles/year-card.css';
 import './styles/debug.css';
 import './styles/scene.css';
+import './styles/stage.css';
+import './styles/hud.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

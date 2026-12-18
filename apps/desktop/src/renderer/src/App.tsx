@@ -58,7 +58,8 @@ export function App() {
 
   return (
     <div className="app">
-      {status && !status.lore.canon && (
+      {/* The play screen is full-screen art (D81); the notice stays on the menus. */}
+      {status && !status.lore.canon && screen !== 'play' && (
         <div className="notice">
           <strong>Placeholder content.</strong> Settlement tables, age limits, capitals and NPCs are
           stand-ins until you write them.

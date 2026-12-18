@@ -19,6 +19,45 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Game-style play screen, steps 2 to 4: the full concept (D82)
+
+### Added
+- **Full-screen place art**: Dave's pixel-art Bellwake behind everything (his pick). More pictures can be added by place kind later. It is dimmed and a little desaturated, with a dark pool behind the choices, so it sits behind the story instead of competing with it (Dave's playtest ask).
+- **The player's portrait** (the Crimson Elf, every life) in a gold ring top left, with name, age, year, background, a health bar and coin.
+- **The place banner** top right: the place name in gold, realm and season, and the year's months as 12 diamonds.
+- **Gains of the moment** as chips at the top ("+2 Perception").
+- **An icon rail** on the right: Character, Inventory, Actions, Relationships (later), Travel, Life Log, Settings, Main menu. Character, Inventory and the Life Log open as windows over the scene.
+- **The hourglass**: a round Let the year pass button, bottom right.
+- **Speaker portraits** in scenes: one of Dave's villager portraits in an arched gold frame on the dialogue box, with a deep shadow that lifts it off the art.
+- **Backing behind the top corners**: a feathered dark glow behind the player's name and the place banner so they stay readable over any art (Dave's playtest ask).
+- **Pennant choices**: gold-outlined banner buttons with a pointed end and a swallowtail notch, icons in small gold diamond seals by attribute or path, and the attribute and odds tags in an engraved double frame. The rail diamonds have an inner engraved line and the hourglass a dotted inner ring (Dave's playtest ask: less generic, not overboard). They fade from solid on the left to see-through on the right so the place art shows through (Dave's playtest ask); the attribute and odds tags keep a dark backing to stay readable.
+
+### Changed
+- The top bar, left menu, side panel and bottom tabs are gone; their contents moved to the rail and its windows. "Check save integrity" is in the Life Log window.
+- The placeholder-content notice shows on the menus, not over the play screen.
+- The debug panel (F9) opens on the left so the rail and the choices stay usable.
+
+### Removed
+- The old year card pop-up styles (the year card has been buttons since step 1).
+
+### Tests
+- `hud.test` (place and portrait picking, seasons, gains). The end-to-end test uses the rail and the windows, checks the place art, the player portrait and a scene's speaker portrait. `E2E_SIZE=1920x1080` takes the screenshots at the concept's size.
+
+## [Unreleased] — Game-style play screen, step 1: dialogue box and choice buttons (D81)
+
+### Added
+- **A dialogue box** in place of the story feed: only the current moment, your own words and their result above it, spoken lines in gold, the year's facts under a star, and the place (or the scene and its beat) on a gold name tag. Long text is split into pages you click through (or Space or Enter); nothing is cut.
+- **Big choice buttons** above the box: a scene's replies show the attribute and SAFE or the chance of success; this year's paths show the attribute they raise and SAFE or RISKY. Everything else is on hover.
+- **The Chronicle** button on the box opens the whole story so far; × or Escape closes it.
+
+### Changed
+- The year card is no longer a pop-up: its six paths are big buttons above the dialogue box, with Decide later.
+- The "write your own" line moved inside the dialogue box ("Or do something of your own…").
+- While a scene or this year's path waits for a choice, the Actions and Travel panels step aside.
+
+### Tests
+- `moment.test` (the current moment, pages, spoken lines); the end-to-end test reads the dialogue box, checks the reply buttons' tags and opens the Chronicle.
+
 ## [Unreleased] — Milestone 2: Actions tab rework (D80)
 
 ### Added
