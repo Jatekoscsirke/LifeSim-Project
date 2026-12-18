@@ -1,0 +1,316 @@
+/* The game-style play screen, step 1: the dialogue box and the big choice buttons
+   (Dave's concept, main-menu/gameplay-concept/game-style-concept.png). */
+
+.stage {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 14px;
+  /* Until place art arrives (step 3), a dark vignette stands in for the scene. */
+  background:
+    radial-gradient(120% 80% at 60% 20%, rgba(143, 28, 38, 0.1), transparent 60%),
+    radial-gradient(90% 60% at 50% 110%, rgba(0, 0, 0, 0.6), transparent 70%);
+}
+.g-main > .stage {
+  flex: 1 1 0;
+}
+.stage > .tab-panel {
+  min-height: 0;
+  overflow-y: auto;
+  flex: 0 1 auto;
+}
+
+/* --- choices --- */
+.stage-choices {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  flex: 0 1 auto;
+  padding: 2px 2px 2px 0;
+}
+.stage-choices > .scene-bar,
+.stage-choices > .year-choices {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: min(560px, 82%);
+  border: none;
+  background: none;
+  padding: 0;
+}
+.stage-choices > .custom-card,
+.stage-choices .odds-card {
+  width: min(560px, 82%);
+}
+.big-choice {
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 50px;
+  padding: 6px 16px 6px 14px;
+  border: 1px solid var(--gold-dim);
+  background: linear-gradient(90deg, rgba(24, 17, 26, 0.94), rgba(14, 11, 16, 0.9));
+  color: var(--text);
+  text-align: left;
+  font-family: var(--display);
+  font-size: 21px;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  transition:
+    border-color 120ms,
+    background 120ms,
+    transform 120ms;
+}
+.big-choice .icon {
+  color: var(--gold);
+}
+.big-choice:hover:not(:disabled),
+.big-choice:focus-visible {
+  border-color: #e8be6e;
+  background: linear-gradient(90deg, rgba(120, 86, 40, 0.42), rgba(30, 20, 22, 0.92) 70%);
+  transform: translateX(-3px);
+  outline: none;
+}
+.big-choice:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.big-choice-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ctag {
+  padding: 2px 7px;
+  border: 1px solid var(--gold-faint);
+  background: rgba(0, 0, 0, 0.35);
+  color: #e6d6b6;
+  font-family: var(--display);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+.ctag.risk {
+  color: #ff6b6b;
+  border-color: rgba(192, 36, 47, 0.7);
+}
+.ctag.safe {
+  color: #e6d6b6;
+}
+.big-choice.wild {
+  border-style: dashed;
+}
+.yc-debug {
+  font-family: var(--body);
+  font-size: 12px;
+  color: var(--quiet);
+}
+.year-choices-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--display);
+  font-size: 15px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  text-shadow: 0 1px 4px #000;
+}
+.year-choices-head .link,
+.walk-away {
+  font-family: var(--body);
+  font-size: 15px;
+  letter-spacing: 0;
+  text-transform: none;
+  font-style: italic;
+}
+.walk-away {
+  align-self: flex-end;
+}
+.year-choices .yc-warning {
+  margin: 0;
+  max-width: none;
+}
+
+/* --- the dialogue box --- */
+.dialogue {
+  position: relative;
+  flex-shrink: 0;
+  margin-top: 18px;
+  padding: 26px 28px 10px;
+  border: 1px solid rgba(201, 180, 138, 0.6);
+  background: linear-gradient(180deg, rgba(16, 11, 20, 0.95), rgba(9, 7, 11, 0.97));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+}
+/* The gold diamonds on the top corners. */
+.dialogue::before,
+.dialogue::after {
+  content: '';
+  position: absolute;
+  top: -6px;
+  width: 10px;
+  height: 10px;
+  background: #e8be6e;
+  transform: rotate(45deg);
+}
+.dialogue::before {
+  left: -6px;
+}
+.dialogue::after {
+  right: -6px;
+}
+.dialogue-tag {
+  position: absolute;
+  top: -15px;
+  left: 30px;
+  padding: 3px 22px;
+  background: linear-gradient(180deg, #f0d48f, #c9a560);
+  color: #1d130a;
+  font-family: 'Cinzel', var(--display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  clip-path: polygon(
+    10px 0,
+    calc(100% - 10px) 0,
+    100% 50%,
+    calc(100% - 10px) 100%,
+    10px 100%,
+    0 50%
+  );
+  max-width: 70%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dialogue-chronicle {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: none;
+  color: var(--gold);
+  font-family: var(--display);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  opacity: 0.8;
+}
+.dialogue-chronicle:hover {
+  opacity: 1;
+}
+.dialogue-body {
+  position: relative;
+  min-height: 92px;
+  max-height: 34vh;
+  overflow-y: auto;
+  padding-bottom: 4px;
+}
+.dialogue-body.more {
+  cursor: pointer;
+}
+.dialogue-text {
+  margin: 0;
+  font-family: var(--body);
+  font-size: 21px;
+  line-height: 1.55;
+  color: #f1e8d6;
+  white-space: pre-line;
+}
+.dialogue-text .speech {
+  color: #e8be6e;
+}
+.dialogue-said {
+  margin: 0 0 6px;
+  font-style: italic;
+  color: var(--quiet);
+  font-size: 16px;
+}
+.dialogue-said .outcome {
+  font-style: normal;
+  font-family: var(--display);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.dialogue-said .outcome.triumph,
+.dialogue-said .outcome.success {
+  color: var(--good);
+}
+.dialogue-said .outcome.failure,
+.dialogue-said .outcome.disaster {
+  color: var(--crimson-bright);
+}
+.dialogue-facts {
+  margin: 8px 0 0;
+  color: var(--gold);
+  font-size: 15px;
+}
+.dialogue-note {
+  margin: 6px 0 0;
+  font-style: italic;
+  color: var(--quiet);
+  font-size: 14px;
+}
+.dialogue-next {
+  position: sticky;
+  bottom: 0;
+  float: right;
+  border: none;
+  background: none;
+  color: #e8be6e;
+  font-family: var(--display);
+  font-size: 16px;
+  cursor: pointer;
+  animation: dialogue-pulse 1.4s ease-in-out infinite;
+}
+@keyframes dialogue-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+.write.dialogue-write {
+  margin-top: 10px;
+  border: none;
+  border-top: 1px solid var(--gold-faint);
+  background: none;
+  padding: 8px 0 2px;
+}
+.write.dialogue-write input {
+  font-size: 16px;
+}
+
+/* --- the Chronicle: the whole story so far, over the scene --- */
+.chronicle-panel {
+  position: absolute;
+  inset: 0 0 auto 0;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 14px;
+  border: 1px solid var(--gold-dim);
+  background: linear-gradient(180deg, #151116, #0b090c);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+}
+.chronicle-panel[hidden] {
+  display: none;
+}
+.chronicle-panel > .feed {
+  flex: 1 1 0;
+}

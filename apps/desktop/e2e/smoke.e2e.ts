@@ -174,8 +174,9 @@ try {
   );
   if (shots) await win.screenshot({ path: join(shots, 'm2-new-life-omen.png') });
   await win.click('button:has-text("Be born")');
-  await win.waitForSelector('text=Ilse is born in');
-  await win.waitForSelector('text=[Mock narration]');
+  // The dialogue box shows only the current moment (game-style play screen, step 1).
+  await win.waitForSelector('[data-testid=dialogue] >> text=Ilse is born in');
+  await win.waitForSelector('[data-testid=dialogue] >> text=[Mock narration]');
   check(
     await win.isVisible('[data-testid=location] >> text=Valdren'),
     'born in a village of the chosen realm',
@@ -321,7 +322,7 @@ try {
     await win.click('[data-testid=year-card] .yc-option >> nth=0');
     await win.waitForSelector('[data-testid=year-card]', { state: 'detached' });
     if (!sawInstant) {
-      await win.waitForSelector('text=This year:');
+      await win.waitForSelector('[data-testid=dialogue] >> text=This year:');
       await win.waitForTimeout(300);
       // A 1-in-10 twist can turn it into a scene; otherwise there is nothing to answer.
       if (!(await win.isVisible('[data-testid=scene-bar]'))) {
@@ -348,12 +349,34 @@ try {
   }
   await win.click(`${SCENE} >> nth=0`);
   await win.waitForSelector('[data-testid=year-card]', { state: 'detached' });
-  check(await win.isVisible('text=This year:'), 'the pick is written into the story');
+  check(
+    await win.isVisible('[data-testid=dialogue] >> text=This year:'),
+    'the pick is written into the story',
+  );
   await win.waitForSelector('[data-testid=scene-bar]');
   check(
     (await win.$$('[data-testid=scene-suggestion]')).length >= 2,
     'the pick opens its scene, with suggested replies',
   );
+  await win.waitForSelector('[data-testid=scene-suggestion] .ctag');
+  check(
+    /^(SAFE|\d+%)$/.test(
+      (await win.textContent('[data-testid=scene-suggestion] .ctag >> nth=1'))?.trim() ?? '',
+    ),
+    'each reply button shows its attribute and SAFE or the chance of success',
+  );
+  if (shots) await win.screenshot({ path: join(shots, 'play-scene-choices.png') });
+  check(
+    !(await win.isVisible('[data-testid=dialogue] >> text=Ilse is born in')),
+    'the dialogue box shows only the current moment',
+  );
+  await win.click('[data-testid=open-chronicle]');
+  check(
+    await win.isVisible('[data-testid=chronicle] >> text=Ilse is born in'),
+    'the Chronicle opens with the whole story so far',
+  );
+  await win.click('[data-testid=chronicle] button[aria-label="Close"]');
+  check(!(await win.isVisible('[data-testid=chronicle]')), 'the Chronicle closes again');
   check(
     await win.isEnabled('[data-testid=scene-input]'),
     'the player can answer in their own words',
@@ -451,7 +474,9 @@ try {
   );
   await win.click('[data-testid=custom-do]');
   await win.waitForSelector('[data-testid=custom-card]', { state: 'detached' });
-  await win.waitForSelector('[data-testid=custom-read] >> text=Read as: Rest');
+  await win.waitForSelector('[data-testid=custom-read] >> text=Read as: Rest', {
+    state: 'attached',
+  });
   check(true, 'the typed action is done and shown in the story with what it was read as');
   await win.fill('[data-testid=scene-input]', 'I spend the season gathering herbs to sell');
   await win.click('[data-testid=scene-send]');
@@ -471,7 +496,9 @@ try {
   await win.click('[data-testid=scene-send]');
   await win.waitForSelector('[data-testid=custom-card][data-kind=deed]');
   await win.click('[data-testid=odds-roll]');
-  await win.waitForSelector('[data-testid=custom-read] >> text=Own deed, a season');
+  await win.waitForSelector('[data-testid=custom-read] >> text=Own deed, a season', {
+    state: 'attached',
+  });
   check(true, 'an own deed is rolled and told in the story');
   await win.fill('[data-testid=scene-input]', 'I take out my phone and film it');
   await win.click('[data-testid=scene-send]');
@@ -485,7 +512,7 @@ try {
   // Roll only for what needs it (Dave): an ordinary act just happens, with no card.
   await win.fill('[data-testid=scene-input]', 'I walk up to a girl in the village and talk to her');
   await win.click('[data-testid=scene-send]');
-  await win.waitForSelector('[data-testid=custom-read] >> nth=2');
+  await win.waitForSelector('[data-testid=custom-read] >> nth=2', { state: 'attached' });
   check(
     !(await win.isVisible('[data-testid=custom-card]')) &&
       /no roll needed/.test((await win.textContent('[data-testid=scene-reply] >> nth=-1')) ?? ''),
@@ -495,7 +522,9 @@ try {
   const monthsBefore = await win.textContent('[data-testid=months]');
   await win.fill('[data-testid=scene-input]', 'no im all alone now you can come over');
   await win.click('[data-testid=scene-send]');
-  await win.waitForSelector('[data-testid=custom-read] >> text=In the same moment');
+  await win.waitForSelector('[data-testid=custom-read] >> text=In the same moment', {
+    state: 'attached',
+  });
   check(
     (await win.textContent('[data-testid=months]')) === monthsBefore,
     'an answer in the same moment costs no months',
@@ -622,10 +651,11 @@ try {
   check(true, 'a frail body shows as Dying');
   await win.waitForTimeout(300);
   if (shots) await win.screenshot({ path: join(shots, 'debug-panel.png') });
-  await win.click('[data-testid=yc-later]');
+  // The debug panel sits over the year's choices on the right: close it first.
   await win.keyboard.press('F9');
   await win.waitForSelector('[data-testid=debug-panel]', { state: 'detached' });
   check(true, 'F9 closes the debug panel');
+  await win.click('[data-testid=yc-later]');
 
   await win.click('[data-testid=age-up]');
   await win.waitForSelector('[data-testid=age-warning]');

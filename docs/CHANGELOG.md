@@ -19,6 +19,21 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Game-style play screen, step 1: dialogue box and choice buttons (D81)
+
+### Added
+- **A dialogue box** in place of the story feed: only the current moment, your own words and their result above it, spoken lines in gold, the year's facts under a star, and the place (or the scene and its beat) on a gold name tag. Long text is split into pages you click through (or Space or Enter); nothing is cut.
+- **Big choice buttons** above the box: a scene's replies show the attribute and SAFE or the chance of success; this year's paths show the attribute they raise and SAFE or RISKY. Everything else is on hover.
+- **The Chronicle** button on the box opens the whole story so far; × or Escape closes it.
+
+### Changed
+- The year card is no longer a pop-up: its six paths are big buttons above the dialogue box, with Decide later.
+- The "write your own" line moved inside the dialogue box ("Or do something of your own…").
+- While a scene or this year's path waits for a choice, the Actions and Travel panels step aside.
+
+### Tests
+- `moment.test` (the current moment, pages, spoken lines); the end-to-end test reads the dialogue box, checks the reply buttons' tags and opens the Chronicle.
+
 ## [Unreleased] — Milestone 2: Actions tab rework (D80)
 
 ### Added

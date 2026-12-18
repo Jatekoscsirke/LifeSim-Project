@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import type { EventLogEntry } from '@hollow/shared';
 import type { YearStoryView } from '../../../shared/api';
 import { Icon } from '../icons';
+import { feedItems } from './moment';
 import { signed } from './odds';
 
 export function Feed(props: { log: EventLogEntry[]; story: YearStoryView | null }) {
@@ -57,80 +58,6 @@ export function Feed(props: { log: EventLogEntry[]; story: YearStoryView | null 
       <div ref={feedEnd} />
     </div>
   );
-}
-
-type FeedItem =
-  | { kind: 'entry'; e: EventLogEntry; count?: number }
-  | { kind: 'reply'; e: EventLogEntry }
-  | { kind: 'facts'; e: EventLogEntry; text: string };
-
-/**
- * The story feed: scene narration as story, the player's replies as their own
- * lines with the result, and the year's facts under a star. Beat-by-beat engine
- * lines are hidden, since the narration already tells them.
- */
-function feedItems(log: EventLogEntry[]): FeedItem[] {
-  const out: FeedItem[] = [];
-  // The scene's closing facts are logged before the closing narration; show them after it.
-  let held: FeedItem | null = null;
-  // A typed action's own engine line (D75), shown after its story rather than before the words.
-  let after: { forAction: unknown; item: FeedItem } | null = null;
-  const flush = () => {
-    if (after) out.push(after.item);
-    after = null;
-  };
-  for (const e of log) {
-    if (
-      after &&
-      !(e.kind === 'scene' && e.data.job === 'custom_story' && e.data.forAction === after.forAction)
-    )
-      flush();
-    if (e.kind === 'scene' && e.data.job === 'custom') {
-      const last = out.at(-1);
-      if (last && last.kind !== 'reply' && last.e.actionId === e.data.forAction) {
-        out.pop();
-        // Nothing to report beyond the words (no roll, nothing gained): no result line.
-        if (!/no roll needed: it happens as they wrote it\.$/.test(last.e.summary))
-          after = {
-            forAction: e.data.forAction,
-            item: { kind: 'facts', e: last.e, text: last.e.summary },
-          };
-      }
-      out.push({ kind: 'reply', e });
-    } else if (e.kind === 'scene' && e.data.job === 'custom_story') {
-      out.push({ kind: 'entry', e });
-      flush();
-    } else if (e.kind === 'scene' && e.data.job === 'scene_reply') out.push({ kind: 'reply', e });
-    else if (e.kind === 'action' && e.data.kind === 'year_pick')
-      out.push({ kind: 'facts', e, text: e.summary });
-    else if (
-      e.kind === 'action' &&
-      (e.data.kind === 'scene_reply' || e.data.kind === 'scene_leave')
-    ) {
-      const i = e.summary.indexOf('This year:');
-      if (i >= 0) held = { kind: 'facts', e, text: e.summary.slice(i) };
-    } else {
-      // The same action line again and again ("You train agility...") shows once, with a count.
-      const last = out.at(-1);
-      if (
-        e.kind === 'action' &&
-        last?.kind === 'entry' &&
-        last.e.kind === 'action' &&
-        last.e.summary === e.summary
-      ) {
-        last.count = (last.count ?? 1) + 1;
-        continue;
-      }
-      out.push({ kind: 'entry', e });
-      if (held && e.kind === 'scene' && e.data.beat === 'end') {
-        out.push(held);
-        held = null;
-      }
-    }
-  }
-  flush();
-  if (held) out.push(held);
-  return out;
 }
 
 function Entry({ e, count }: { e: EventLogEntry; count?: number }) {

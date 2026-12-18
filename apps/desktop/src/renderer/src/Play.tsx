@@ -21,7 +21,6 @@ import { SideNav, type View } from './play/SideNav';
 import { TopBar } from './play/TopBar';
 import { usePlay } from './play/usePlay';
 import { Logo } from './ui';
-import { YearCard } from './YearCard';
 
 export function Play(props: {
   saveId: string;
@@ -102,6 +101,7 @@ export function Play(props: {
             tab={tab}
             setTab={setTab}
             realmName={realmName}
+            reveal={debugOn && reveal}
             keys={{ trainKey, setTrainKey, travelKey, setTravelKey }}
           />
         )}
@@ -173,15 +173,6 @@ export function Play(props: {
             setDeathHidden(true);
             setView('log');
           }}
-        />
-      )}
-      {g.cardOpen && card?.hasCard && !card.pickedId && (
-        <YearCard
-          card={card}
-          busy={busy}
-          reveal={debugOn && reveal}
-          onPick={(optionId) => void perform({ kind: 'year_pick', optionId })}
-          onLater={() => g.setCardOpen(false)}
         />
       )}
       {debugOn && debugOpen && (
