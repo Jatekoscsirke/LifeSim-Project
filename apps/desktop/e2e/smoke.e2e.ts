@@ -352,6 +352,21 @@ try {
     (await win.$$('[data-testid=year-card] .yc-option.wild')).length <= 1,
     'at most one wildcard on the card',
   );
+  // Every option shows its scene size under its name; the wildcard says so (Dave's playtest).
+  const subs = await win.$$eval('[data-testid=year-card] .yc-option', (els) =>
+    els.map((e) => ({
+      wild: e.classList.contains('wild'),
+      sub: e.querySelector('[data-testid=yc-sub]')?.textContent ?? '',
+    })),
+  );
+  check(
+    subs.every((x) => /(Quick, plays itself|One moment|A few moments|A whole story)$/.test(x.sub)),
+    'every year option shows its scene size under its name',
+  );
+  check(
+    subs.every((x) => x.wild === x.sub.startsWith('A different road')),
+    'only the wildcard is marked as a different road',
+  );
   await win.waitForTimeout(400);
   if (shots) await win.screenshot({ path: join(shots, 'm2-year-card.png') });
   await win.click('[data-testid=yc-later]');

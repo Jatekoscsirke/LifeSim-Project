@@ -481,3 +481,27 @@
 .dialogue.with-portrait .dialogue-tag {
   z-index: 1;
 }
+
+/* Year choices: the scene size under the name, and the wildcard and follow-up marks. */
+.yc-sub {
+  display: block;
+  margin-top: 0.2vh;
+  font-family: var(--body);
+  font-size: clamp(12px, 1.6vh, 17px);
+  font-style: italic;
+  letter-spacing: 0.02em;
+  color: rgba(230, 210, 170, 0.72);
+}
+.yc-sub-wild {
+  color: #c9a0e8;
+}
+.yc-sub-follow {
+  color: #e6c27a;
+}
+.yc-option.wild .choice-seal::before {
+  border-color: rgba(176, 130, 220, 0.85);
+  background: radial-gradient(circle, rgba(70, 36, 96, 0.95), rgba(16, 11, 20, 0.95) 75%);
+}
+.yc-option.wild .choice-seal .icon {
+  color: #d4b0f0;
+}
