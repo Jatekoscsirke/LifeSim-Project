@@ -184,6 +184,8 @@ export interface HollowApi {
   setAiMode(mode: AiMode): Promise<AppStatus>;
   setRollAtOnce(on: boolean): Promise<AppStatus>;
   setMusic(music: { volume: number; muted: boolean }): Promise<AppStatus>;
+  /** Closes the game (the main menu's Quit, D79). */
+  quit(): Promise<void>;
   setModel(
     job: string,
     choice: { provider: KeyProvider; model: string } | null,
@@ -222,6 +224,7 @@ export const CHANNELS = [
   'setRollAtOnce',
   'setMusic',
   'setModel',
+  'quit',
 ] as const satisfies readonly (keyof HollowApi)[];
 
 /** Fails to compile when a bridge function is missing from CHANNELS (the window could not call it). */

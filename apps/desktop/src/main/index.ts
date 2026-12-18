@@ -324,6 +324,9 @@ function registerIpc(rt: Runtime): void {
       rt.game = buildGame(rt.store, rt.lore, rt.settings);
       return status(rt);
     },
+    quit: () => {
+      app.quit();
+    },
     setAiMode: (mode: unknown) => {
       const m = z.enum(AI_PROVIDERS).parse(mode);
       if (m !== 'mock' && !rt.settings.hasKey(m)) throw new Error(`Add a ${m} API key first.`);

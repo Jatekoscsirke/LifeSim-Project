@@ -23,6 +23,7 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
+    "@fontsource/cinzel": "5.3.1",
     "@fontsource/cormorant-garamond": "5.3.1",
     "@fontsource/eb-garamond": "5.3.1",
     "@hollow/core": "workspace:*",
