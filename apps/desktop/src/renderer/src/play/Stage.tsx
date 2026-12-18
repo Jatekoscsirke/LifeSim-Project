@@ -9,6 +9,7 @@ import type { CreationInfo, SceneOddsView, YearCardView, YearStoryView } from '.
 import { Icon } from '../icons';
 import { RewardIcons, SIZE_TEXT } from '../YearCard';
 import { currentMoment, feedItems, pageText, speechParts, type FeedItem } from './moment';
+import { gainsOf } from './hudText';
 import { oddsLine } from './odds';
 
 /** What the dialogue box shows: the moment, split into pages, and which page is open. */
@@ -84,6 +85,8 @@ export function DialogueBox(props: {
   name: string;
   m: MomentView;
   story: YearStoryView | null;
+  /** The speaker's portrait, standing on the box's top left in a scene. */
+  portrait?: string | null;
   onChronicle: () => void;
   children: ReactNode;
 }) {
@@ -102,7 +105,16 @@ export function DialogueBox(props: {
     return () => window.removeEventListener('keydown', onKey);
   }, [m]);
   return (
-    <section className="dialogue" data-testid="dialogue" aria-live="polite">
+    <section
+      className={`dialogue ${props.portrait ? 'with-portrait' : ''}`}
+      data-testid="dialogue"
+      aria-live="polite"
+    >
+      {props.portrait && (
+        <div className="speaker-portrait">
+          <img src={props.portrait} alt="" data-testid="speaker-portrait" />
+        </div>
+      )}
       <span className="dialogue-tag" data-testid="dialogue-name">
         {props.name}
       </span>
@@ -129,6 +141,7 @@ export function DialogueBox(props: {
           <Spoken text={m.pages[m.page] ?? ''} />
         </p>
         {m.done &&
+          gainsOf(m.facts).length === 0 &&
           m.facts.map((f) => (
             <p key={f} className="dialogue-facts" data-testid="dialogue-facts">
               <Icon name="star" size={13} /> {f}
@@ -258,6 +271,26 @@ function yearOptionTitle(o: YearCardView['options'][number]): string {
     .join('\n');
 }
 
+/** An icon for a year option, from its main path. */
+const PATH_ICONS: Record<string, string> = {
+  warrior: 'swords',
+  mercenary: 'swords',
+  scholar: 'book',
+  arcane: 'book',
+  craft: 'hammer',
+  hearth: 'heart',
+  healer: 'heart',
+  wilds: 'compass',
+  wanderer: 'map',
+  shadow: 'perception',
+  court: 'charisma',
+  faith: 'cross',
+  trade: 'coins',
+};
+export function pathIcon(paths: string[]): string {
+  return PATH_ICONS[(paths[0] ?? '').toLowerCase()] ?? 'star';
+}
+
 /** This year's paths (D31) as big buttons: the main gain and SAFE or RISKY. */
 export function YearChoices(props: {
   card: YearCardView;
@@ -284,7 +317,7 @@ export function YearChoices(props: {
         <Choice
           key={o.id}
           className={`yc-option ${o.wildcard ? 'wild' : ''} ${o.lead ? 'lead' : ''}`}
-          icon={o.lead ? 'scroll' : o.wildcard ? 'compass' : 'star'}
+          icon={o.lead ? 'scroll' : pathIcon(o.paths)}
           testid={`yc-${o.id}`}
           extra={{ 'data-size': o.size }}
           title={yearOptionTitle(o)}

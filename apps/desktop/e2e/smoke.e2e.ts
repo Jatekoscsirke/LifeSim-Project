@@ -32,6 +32,12 @@ const app = await electron.launch({
 });
 try {
   const win = await app.firstWindow();
+  // Optional window size for screenshots, e.g. E2E_SIZE=1920x1080 to compare with a concept.
+  const size = process.env.E2E_SIZE?.split('x').map(Number);
+  if (size?.length === 2)
+    await app.evaluate(({ BrowserWindow }, [w, h]) => {
+      BrowserWindow.getAllWindows()[0]?.setContentSize(w!, h!);
+    }, size);
   win.on('pageerror', (e) => console.error(`page error: ${e.message}`));
   win.on('console', (m) => {
     if (m.type() === 'error') console.error(`console: ${m.text()}`);
@@ -185,10 +191,18 @@ try {
     !(await win.isVisible('[data-testid="option-rest"]')),
     'the story panel starts clean, with no action cards',
   );
-  await win.click('.g-bottom button:has-text("Actions")');
+  // The game-style play screen (D81): place art, the player's portrait, the icon rail.
+  check(
+    (await win.getAttribute('[data-testid=place-art]', 'style'))?.includes('url(') ?? false,
+    "the place's picture fills the screen",
+  );
+  check(await win.isVisible('[data-testid=player-portrait]'), 'the player portrait shows top left');
+  await win.click('[data-testid=rail-actions]');
   await win.waitForSelector('[data-testid="panel-actions"]');
   check(true, 'the Actions tab opens the action panel');
   check(await win.isVisible('text=Odd jobs is possible from age 8'), 'a baby cannot work');
+  await win.click('[data-testid=rail-character]');
+  await win.waitForSelector('[data-testid=window-character]');
   check(
     /\(.+\)/.test((await win.textContent('[data-testid=bloodline]')) ?? ''),
     'the character is born with a bloodline',
@@ -197,6 +211,9 @@ try {
     ((await win.textContent('[data-testid=seeds]')) ?? '').includes('Restless'),
     'the character panel shows the seeds from the omen',
   );
+  await win.click('[data-testid=window-character] button[aria-label="Close"]');
+  // Opening a window closes the Actions panel (one overlay at a time): open it again.
+  await win.click('[data-testid=rail-actions]');
 
   await win.click('[data-testid="option-rest"]');
   await win.waitForSelector('[data-testid=months] >> text=11');
@@ -208,7 +225,7 @@ try {
     const warn =
       (await win.isVisible('[data-testid=open-year-card]')) ||
       (await win.isVisible('[data-testid=scene-bar]'));
-    await win.click('button.g-ageup');
+    await win.click('[data-testid=age-up]');
     if (warn) {
       await win.waitForSelector('[data-testid=age-warning]');
       await win.click('[data-testid=age-warning-confirm]');
@@ -365,6 +382,8 @@ try {
     ),
     'each reply button shows its attribute and SAFE or the chance of success',
   );
+  check(await win.isVisible('[data-testid=speaker-portrait]'), 'a scene shows a villager portrait');
+  await win.waitForTimeout(600);
   if (shots) await win.screenshot({ path: join(shots, 'play-scene-choices.png') });
   check(
     !(await win.isVisible('[data-testid=dialogue] >> text=Ilse is born in')),
@@ -381,7 +400,7 @@ try {
     await win.isEnabled('[data-testid=scene-input]'),
     'the player can answer in their own words',
   );
-  await win.click('button.g-ageup');
+  await win.click('[data-testid=age-up]');
   await win.waitForSelector('[data-testid=age-warning]');
   check(
     /scene this year isn't finished/.test(
@@ -392,7 +411,7 @@ try {
   await win.click('[data-testid=age-warning-back]');
   await playScene();
   check(!(await win.isVisible('[data-testid=scene-bar]')), 'the scene ends after its last beat');
-  await win.click('.g-bottom button:has-text("Inventory")');
+  await win.click('[data-testid=rail-inventory]');
   await win.waitForSelector('[data-testid=belongings]');
   check(
     /Carried[\s\S]*Leads[\s\S]*Places found[\s\S]*Knowledge/.test(
@@ -400,8 +419,9 @@ try {
     ),
     'the Inventory tab shows what you carry, your leads, places found and knowledge',
   );
+  await win.waitForTimeout(300);
   if (shots) await win.screenshot({ path: join(shots, 'm2-inventory.png') });
-  await win.click('.g-bottom button:has-text("Inventory")');
+  await win.click('[data-testid=rail-inventory]');
   check(
     /disaster|failure|mixed|success|triumph/.test(
       (await win.textContent('[data-testid=scene-reply] >> nth=0')) ?? '',
@@ -422,6 +442,7 @@ try {
     'the pick and its scene use none of the 12 months',
   );
   check(!(await win.isVisible('[data-testid=open-year-card]')), 'only one pick per year');
+  await win.click('[data-testid=rail-character]');
   check(
     /rank [0-9]/.test((await win.textContent('[data-testid=paths]')) ?? ''),
     'the chosen path shows its rank on the character panel',
@@ -431,8 +452,11 @@ try {
     /Ageing:/.test((await win.textContent('.attr-tip')) ?? ''),
     'hovering Vitality in Core Stats shows that it slows ageing',
   );
+  await win.waitForTimeout(300);
   if (shots) await win.screenshot({ path: join(shots, 'attr-tip-play.png') });
   await win.mouse.move(0, 0);
+  await win.click('[data-testid=rail-character]');
+  await win.click('[data-testid=rail-actions]');
   check(
     /Rest[\s\S]*Work[\s\S]*Train/.test(
       (await win.textContent('[data-testid=panel-actions]')) ?? '',
@@ -455,7 +479,7 @@ try {
     'closing the panel leaves only the story',
   );
   const before = await win.textContent('[data-testid=location]');
-  await win.click('.g-bottom button:has-text("Travel")');
+  await win.click('[data-testid=rail-travel]');
   await win.click('[data-testid="option-travel"]');
   await win.waitForFunction(
     (b) => document.querySelector('[data-testid=location]')?.textContent !== b,
@@ -597,11 +621,11 @@ try {
   }
   check(scenes >= 2, `scenes can be played or walked away from, year after year (${scenes})`);
   // Skipping the choice: letting the year pass warns, and going back reopens the card.
-  await win.click('button.g-ageup');
+  await win.click('[data-testid=age-up]');
   await win.waitForSelector('[data-testid=age] >> text=16');
   await win.waitForSelector('[data-testid=year-card]');
   await win.click('[data-testid=yc-later]');
-  await win.click('button.g-ageup');
+  await win.click('[data-testid=age-up]');
   await win.waitForSelector('[data-testid=age-warning]');
   check(
     /haven't chosen/.test((await win.textContent('[data-testid=age-warning]')) ?? ''),
@@ -643,12 +667,15 @@ try {
   );
   await win.selectOption('[data-testid=dbg-log-min]', '1');
   // Death (D67): a frail body dies of age when the next year passes, and the life ends for good.
+  await win.click('[data-testid=rail-character]');
   await win.waitForSelector('[data-testid=body-condition]');
   check(true, 'the character panel shows the body condition');
   await win.fill('[data-testid=dbg-bodyAge]', '150');
   await win.click('[data-testid=dbg-set-body]');
   await win.waitForSelector('[data-testid=body-condition] >> text=Dying');
   check(true, 'a frail body shows as Dying');
+  await win.keyboard.press('Escape');
+  check(!(await win.isVisible('[data-testid=window-character]')), 'Escape closes the window');
   await win.waitForTimeout(300);
   if (shots) await win.screenshot({ path: join(shots, 'debug-panel.png') });
   // The debug panel sits over the year's choices on the right: close it first.
@@ -679,10 +706,13 @@ try {
   if (shots) await win.screenshot({ path: join(shots, 'death.png') });
   await win.click('[data-testid=death-log]');
   await win.waitForSelector('[data-testid=death-screen]', { state: 'detached' });
+  await win.waitForSelector('[data-testid=window-log]');
+  await win.click('[data-testid=rail-character]');
   await win.waitForSelector('[data-testid=death-record] >> text=Died of old age');
   await win.waitForSelector('[data-testid=age-up] >> text=EPITAPH');
   check(true, 'the life log can be read after death, and the epitaph reopened');
 
+  await win.click('[data-testid=rail-log]');
   await win.click('text=Check save integrity');
   await win.waitForSelector('text=Replay OK');
   check(true, 'the save replays exactly from its actions');

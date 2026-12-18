@@ -80,17 +80,17 @@ The packages form layers, and lint enforces them: `shared` (schemas, seeded dice
 
 Modules from the handover:
 
-| Module          | Responsibility                                                                                                                                                                        |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lore store      | Owner-written canon, read-only at runtime                                                                                                                                             |
-| Save store      | Character, NPCs, places, items, skills, open threads, event log; migrations, versioned schemas, save-format upgrades, rules fingerprints and checkpoints (D72)                        |
-| Year engine     | Ages the character, runs the scheduler, rolls dice                                                                                                                                    |
-| Action resolver | Validates and resolves actions deterministically with a seeded RNG                                                                                                                    |
-| Context builder | Picks what the AI sees on each call, within the token budget                                                                                                                          |
-| AI adapter      | Provider and model per job, JSON schemas, retries, mock provider, cost tracking                                                                                                       |
-| Validator       | Checks every AI response before anything is saved                                                                                                                                     |
-| Skill system    | Building blocks, skill records, usage log, evolution                                                                                                                                  |
-| UI              | Game-style play screen: a dialogue box with the current moment, big choice buttons, the Chronicle for the whole story (D81); character sheet, people, inventory, skill book, life log |
+| Module          | Responsibility                                                                                                                                                                                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Lore store      | Owner-written canon, read-only at runtime                                                                                                                                                                                                                    |
+| Save store      | Character, NPCs, places, items, skills, open threads, event log; migrations, versioned schemas, save-format upgrades, rules fingerprints and checkpoints (D72)                                                                                               |
+| Year engine     | Ages the character, runs the scheduler, rolls dice                                                                                                                                                                                                           |
+| Action resolver | Validates and resolves actions deterministically with a seeded RNG                                                                                                                                                                                           |
+| Context builder | Picks what the AI sees on each call, within the token budget                                                                                                                                                                                                 |
+| AI adapter      | Provider and model per job, JSON schemas, retries, mock provider, cost tracking                                                                                                                                                                              |
+| Validator       | Checks every AI response before anything is saved                                                                                                                                                                                                            |
+| Skill system    | Building blocks, skill records, usage log, evolution                                                                                                                                                                                                         |
+| UI              | Game-style play screen over full-screen place art: portrait and vitals, place banner and month diamonds, icon rail, dialogue box with speaker portraits, pennant choices, the Chronicle (D81, D82); character sheet, people, inventory, skill book, life log |
 
 ### Action pipeline
 

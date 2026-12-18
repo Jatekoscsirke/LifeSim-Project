@@ -7,8 +7,9 @@
 import { useEffect, useState } from 'react';
 import type { CreationInfo, YearOptionView } from '../../../shared/api';
 import { Icon } from '../icons';
-import { Ribbon } from '../ui';
-import type { Tab } from './BottomBar';
+import { pickPortrait } from './art';
+import { VILLAGER_ART } from './artFiles';
+import { GainChips, type Tab } from './Hud';
 import { ChoiceCard } from './ChoiceCard';
 import { CustomCard } from './CustomCard';
 import { Feed } from './Feed';
@@ -26,6 +27,7 @@ const TRAIN_WAYS = [
 export function Chronicle(props: {
   g: PlayData & { state: NonNullable<PlayData['state']> };
   info: CreationInfo;
+  saveId: string;
   tab: Tab | null;
   setTab: (t: Tab | null) => void;
   realmName: (id: string | null | undefined) => string;
@@ -78,6 +80,10 @@ export function Chronicle(props: {
     return () => window.removeEventListener('keydown', onKey);
   }, [chronicleOpen]);
   const m = useMoment(log);
+  // A scene's speaker: one of Dave's villager portraits, the same one all through the scene.
+  const speaker = scene?.open
+    ? pickPortrait(VILLAGER_ART, `${props.saveId}:${scene.year}:${scene.optionId}`)
+    : null;
   const yearChoices = Boolean(cardOpen && card?.hasCard && !card.pickedId && !scene?.open);
   /** While the scene or this year's path waits for a choice, the Actions and Travel panels step aside. */
   const choosing = m.done && (Boolean(scene?.open) || yearChoices);
@@ -100,20 +106,7 @@ export function Chronicle(props: {
   const canWrite = c.alive && !state.meta.endedAt && (Boolean(scene?.open) || !c.deathbed);
   return (
     <>
-      <div className="ribbon-row">
-        <Ribbon>
-          Year {state.meta.currentYear} — {here?.name ?? 'Unknown'}
-        </Ribbon>
-        {card?.hasCard && !card.pickedId && !cardOpen && (
-          <button
-            className="year-choice"
-            data-testid="open-year-card"
-            onClick={() => setCardOpen(true)}
-          >
-            <Icon name="star" size={16} /> Choose this year&apos;s path
-          </button>
-        )}
-      </div>
+      <GainChips facts={m.done ? m.facts : []} />
       <div className="stage">
         <div className="chronicle-panel" hidden={!chronicleOpen} data-testid="chronicle">
           <div className="chronicle-head">
@@ -275,6 +268,17 @@ export function Chronicle(props: {
           </div>
         )}
         <div className="stage-choices">
+          {card?.hasCard && !card.pickedId && !cardOpen && !scene?.open && (
+            <button
+              className="big-choice year-choice"
+              data-testid="open-year-card"
+              onClick={() => setCardOpen(true)}
+            >
+              <Icon name="star" size={22} />
+              <span className="big-choice-label">Choose this year&apos;s path</span>
+              <span />
+            </button>
+          )}
           {scene?.open && m.done && (
             <div className="scene-bar" data-testid="scene-bar">
               {odds ? (
@@ -322,6 +326,7 @@ export function Chronicle(props: {
           }
           m={m}
           story={story}
+          portrait={speaker}
           onChronicle={() => setChronicleOpen((o) => !o)}
         >
           <form

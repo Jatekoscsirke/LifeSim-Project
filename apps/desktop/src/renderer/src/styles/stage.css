@@ -9,18 +9,18 @@
   flex-direction: column;
   justify-content: flex-end;
   gap: 14px;
-  /* Until place art arrives (step 3), a dark vignette stands in for the scene. */
-  background:
-    radial-gradient(120% 80% at 60% 20%, rgba(143, 28, 38, 0.1), transparent 60%),
-    radial-gradient(90% 60% at 50% 110%, rgba(0, 0, 0, 0.6), transparent 70%);
 }
-.g-main > .stage {
+.hud-stage > .stage {
   flex: 1 1 0;
 }
 .stage > .tab-panel {
   min-height: 0;
+  max-height: 48vh;
   overflow-y: auto;
   flex: 0 1 auto;
+  align-self: flex-end;
+  width: min(760px, 52vw);
+  background: rgba(14, 10, 16, 0.94);
 }
 
 /* --- choices --- */
@@ -32,6 +32,7 @@
   min-height: 0;
   overflow-y: auto;
   flex: 0 1 auto;
+  min-height: 7.5vh;
   padding: 2px 2px 2px 0;
 }
 .stage-choices > .scene-bar,
@@ -40,48 +41,75 @@
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
-  width: min(560px, 82%);
+  width: 36vw;
+  min-width: 440px;
   border: none;
   background: none;
   padding: 0;
 }
 .stage-choices > .custom-card,
 .stage-choices .odds-card {
-  width: min(560px, 82%);
+  width: 36vw;
+  min-width: 440px;
+  background: rgba(14, 10, 16, 0.94);
+}
+.stage-choices > .year-choice {
+  width: 36vw;
+  min-width: 440px;
 }
 .big-choice {
+  --pennant: polygon(0 0, calc(100% - 1.1vw) 0, 100% 50%, calc(100% - 1.1vw) 100%, 0 100%);
+  position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: 30px 1fr auto;
+  grid-template-columns: 1.6vw 1fr auto;
   align-items: center;
-  gap: 14px;
-  min-height: 50px;
-  padding: 6px 16px 6px 14px;
-  border: 1px solid var(--gold-dim);
-  background: linear-gradient(90deg, rgba(24, 17, 26, 0.94), rgba(14, 11, 16, 0.9));
-  color: var(--text);
+  gap: 1vw;
+  min-height: 6.2vh;
+  padding: 0.6vh 2.2vw 0.6vh 1.1vw;
+  border: none;
+  /* The gold outline: this background shows 1px around the dark ::before. */
+  background: rgba(201, 165, 96, 0.55);
+  clip-path: var(--pennant);
+  color: var(--hud-cream, var(--text));
   text-align: left;
   font-family: var(--display);
-  font-size: 21px;
+  font-size: clamp(17px, 2.55vh, 28px);
   font-weight: 500;
   letter-spacing: normal;
   text-transform: none;
   line-height: 1.2;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-  transition:
-    border-color 120ms,
-    background 120ms,
-    transform 120ms;
+  filter: drop-shadow(0 0.6vh 1.2vh rgba(0, 0, 0, 0.55));
+}
+.big-choice::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  clip-path: var(--pennant);
+  background: linear-gradient(90deg, rgba(30, 21, 36, 0.96), rgba(18, 13, 22, 0.94));
+  transition: background 120ms;
 }
 .big-choice .icon {
-  color: var(--gold);
+  width: 1.5vw;
+  height: 1.5vw;
+  color: #d9b26a;
 }
 .big-choice:hover:not(:disabled),
 .big-choice:focus-visible {
-  border-color: #e8be6e;
-  background: linear-gradient(90deg, rgba(120, 86, 40, 0.42), rgba(30, 20, 22, 0.92) 70%);
-  transform: translateX(-3px);
+  background: #e8be6e;
+  box-shadow: none;
+  border: none;
+  /* No movement on hover, only colour (Dave's rule from the year card playtest). */
   outline: none;
+}
+.big-choice:hover:not(:disabled)::before,
+.big-choice:focus-visible::before {
+  background: linear-gradient(90deg, rgba(125, 88, 40, 0.92), rgba(40, 26, 30, 0.95) 75%);
+}
+.big-choice:hover:not(:disabled) .big-choice-label {
+  color: #f0c879;
 }
 .big-choice:disabled {
   opacity: 0.55;
@@ -93,25 +121,23 @@
   gap: 6px;
 }
 .ctag {
-  padding: 2px 7px;
-  border: 1px solid var(--gold-faint);
-  background: rgba(0, 0, 0, 0.35);
-  color: #e6d6b6;
+  padding: 0.3vh 0.5vw;
+  border: 1px solid #b8904a;
+  background: transparent;
+  color: #e6c27a;
   font-family: var(--display);
-  font-size: 12px;
+  font-size: clamp(11px, 1.45vh, 15px);
   font-weight: 700;
   letter-spacing: 0.1em;
 }
 .ctag.risk {
-  color: #ff6b6b;
-  border-color: rgba(192, 36, 47, 0.7);
+  color: #e0505a;
+  border-color: #b8904a;
 }
 .ctag.safe {
-  color: #e6d6b6;
+  color: #e6c27a;
 }
-.big-choice.wild {
-  border-style: dashed;
-}
+
 .yc-debug {
   font-family: var(--body);
   font-size: 12px;
@@ -121,6 +147,9 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  padding: 0.6vh 1vw;
+  border: 1px solid rgba(201, 165, 96, 0.35);
+  background: rgba(12, 8, 14, 0.88);
   font-family: var(--display);
   font-size: 15px;
   letter-spacing: 0.14em;
@@ -138,20 +167,34 @@
 }
 .walk-away {
   align-self: flex-end;
+  margin-right: 1.2vw;
+  color: #e6c27a;
+  text-decoration: none;
+  font-size: clamp(14px, 1.6vh, 18px);
+}
+.walk-away:hover:not(:disabled) {
+  color: #f6d48e;
+  box-shadow: none;
 }
 .year-choices .yc-warning {
   margin: 0;
   max-width: none;
+  padding: 0.6vh 1vw;
+  background: rgba(12, 8, 14, 0.88);
+  font-size: clamp(13px, 1.6vh, 18px);
 }
 
 /* --- the dialogue box --- */
 .dialogue {
   position: relative;
   flex-shrink: 0;
-  margin-top: 18px;
-  padding: 26px 28px 10px;
-  border: 1px solid rgba(201, 180, 138, 0.6);
-  background: linear-gradient(180deg, rgba(16, 11, 20, 0.95), rgba(9, 7, 11, 0.97));
+  align-self: flex-start;
+  width: 70.8vw;
+  min-height: 21vh;
+  margin-top: 3vh;
+  padding: 4.4vh 2.4vw 1vh;
+  border: 1px solid rgba(201, 165, 96, 0.7);
+  background: linear-gradient(180deg, rgba(20, 13, 26, 0.94), rgba(11, 8, 15, 0.96));
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
 }
 /* The gold diamonds on the top corners. */
@@ -159,9 +202,9 @@
 .dialogue::after {
   content: '';
   position: absolute;
-  top: -6px;
-  width: 10px;
-  height: 10px;
+  top: -0.75vh;
+  width: 1.3vh;
+  height: 1.3vh;
   background: #e8be6e;
   transform: rotate(45deg);
 }
@@ -173,13 +216,13 @@
 }
 .dialogue-tag {
   position: absolute;
-  top: -15px;
-  left: 30px;
-  padding: 3px 22px;
+  top: -1.9vh;
+  left: 2.3vw;
+  padding: 0.55vh 1.6vw;
   background: linear-gradient(180deg, #f0d48f, #c9a560);
   color: #1d130a;
   font-family: 'Cinzel', var(--display);
-  font-size: 15px;
+  font-size: clamp(14px, 2.1vh, 24px);
   font-weight: 600;
   letter-spacing: 0.06em;
   clip-path: polygon(
@@ -216,8 +259,8 @@
 }
 .dialogue-body {
   position: relative;
-  min-height: 92px;
-  max-height: 34vh;
+  min-height: 9vh;
+  max-height: 24vh;
   overflow-y: auto;
   padding-bottom: 4px;
 }
@@ -227,7 +270,7 @@
 .dialogue-text {
   margin: 0;
   font-family: var(--body);
-  font-size: 21px;
+  font-size: clamp(18px, 2.55vh, 30px);
   line-height: 1.55;
   color: #f1e8d6;
   white-space: pre-line;
@@ -257,9 +300,10 @@
   color: var(--crimson-bright);
 }
 .dialogue-facts {
-  margin: 8px 0 0;
+  margin: 1vh 0 0;
   color: var(--gold);
-  font-size: 15px;
+  font-size: clamp(13px, 1.6vh, 18px);
+  opacity: 0.75;
 }
 .dialogue-note {
   margin: 6px 0 0;
@@ -291,6 +335,11 @@
   background: none;
   padding: 8px 0 2px;
 }
+.write.dialogue-write,
+.write.dialogue-write.live {
+  background: none;
+  box-shadow: none;
+}
 .write.dialogue-write input {
   font-size: 16px;
 }
@@ -313,4 +362,37 @@
 }
 .chronicle-panel > .feed {
   flex: 1 1 0;
+}
+
+/* The speaker's portrait in its arched gold frame, standing on the box. */
+.speaker-portrait {
+  z-index: 0;
+  position: absolute;
+  left: 2.3vw;
+  bottom: calc(100% - 1px);
+  width: 30vh;
+  height: 38vh;
+  padding: 0.5vh;
+  border-radius: 15vh 15vh 0 0;
+  background: linear-gradient(180deg, #e8be6e, #a8782f);
+  box-shadow: 0 1vh 3vh rgba(0, 0, 0, 0.7);
+  animation: hud-speaker-in 400ms ease-out;
+}
+.speaker-portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  border-radius: 14.5vh 14.5vh 0 0;
+  background: #120c16;
+}
+@keyframes hud-speaker-in {
+  from {
+    opacity: 0;
+    transform: translateY(1vh);
+  }
+}
+.dialogue.with-portrait .dialogue-tag {
+  z-index: 1;
 }

@@ -1,26 +1,30 @@
 /**
- * The play screen, laid out like Dave's mockup: logo and menu on the left, the
- * top bar, the chronicle with choice cards in the centre, the character panel on
- * the right, and the bottom bar with the small "Let the year pass" button. The year also
- * ends on its own when its last month is spent (Dave, 2026-12-17). The pieces live in play/.
+ * The play screen, laid out like Dave's game-style concept (D81): the place's art fills
+ * the screen; the player's portrait, health and coin top left; the place name, season
+ * and month diamonds top right; the dialogue box and big choices at the bottom; the icon
+ * rail on the right opens the character, inventory, actions, travel and the life log
+ * over the scene; the hourglass lets the year pass. The year also ends on its own when
+ * its last month is spent (D77). The pieces live in play/.
  */
 import { useEffect, useState } from 'react';
 import type { AppStatus, CreationInfo } from '../../shared/api';
-import { Icon } from './icons';
 import { AgeWarning } from './play/AgeWarning';
+import { pickPlaceArt } from './play/art';
+import { PLACE_ART } from './play/artFiles';
 import { Belongings } from './play/Belongings';
-import { BottomBar, type Tab } from './play/BottomBar';
 import { CharacterPanel } from './play/CharacterPanel';
 import { CharacterView } from './play/CharacterView';
 import { Chronicle } from './play/Chronicle';
 import { DeathScreen } from './play/DeathScreen';
 import { DebugPanel } from './play/DebugPanel';
+import { Hourglass, HudWindow, IconRail, PlaceBanner, PlayerBadge, type Tab } from './play/Hud';
 import { LastMoment } from './play/LastMoment';
 import { LifeLog } from './play/LifeLog';
-import { SideNav, type View } from './play/SideNav';
-import { TopBar } from './play/TopBar';
+import { SaveCheck } from './play/SaveCheck';
 import { usePlay } from './play/usePlay';
-import { Logo } from './ui';
+
+/** The windows the icon rail opens over the scene. */
+type View = 'play' | 'character' | 'inventory' | 'log';
 
 export function Play(props: {
   saveId: string;
@@ -32,7 +36,7 @@ export function Play(props: {
 }) {
   const { saveId, info } = props;
   const g = usePlay(saveId, props.status, props.onError);
-  const [view, setView] = useState<View>('chronicle');
+  const [view, setView] = useState<View>('play');
   const [tab, setTab] = useState<Tab | null>(null);
   const [ageWarn, setAgeWarn] = useState<string | null>(null);
   /** The attribute and destination picked in the Actions and Travel panels; kept across views. */
@@ -79,54 +83,126 @@ export function Play(props: {
   };
   const left = state.meta.monthsLeft;
 
+  const here = c.locationId ? state.places[c.locationId] : undefined;
+  const background = info.backgrounds.find((b) => b.id === c.backgroundId)?.name ?? '';
+  const art = pickPlaceArt(PLACE_ART, here);
+  const toggleView = (v: View) => {
+    setTab(null);
+    setView(view === v ? 'play' : v);
+  };
+  const toggleTab = (t: Tab) => {
+    setView('play');
+    setTab(tab === t ? null : t);
+  };
+
   return (
-    <div className="game">
-      <div className="g-logo">
-        <Logo />
-      </div>
-
-      <TopBar
-        state={state}
-        realmName={realmName}
-        monthsPerYear={info.monthsPerYear}
-        onSettings={props.onSettings}
+    <div className="game hud">
+      <div
+        className="hud-scene"
+        data-testid="place-art"
+        style={art ? { backgroundImage: `url(${art})` } : undefined}
       />
-      <SideNav saveId={saveId} view={view} setView={setView} onMenu={props.onMenu} />
+      <div className="hud-shade" />
 
-      <main className="g-main frame">
-        {view === 'chronicle' && (
-          <Chronicle
-            g={{ ...g, state }}
-            info={info}
-            tab={tab}
-            setTab={setTab}
-            realmName={realmName}
-            reveal={debugOn && reveal}
-            keys={{ trainKey, setTrainKey, travelKey, setTravelKey }}
-          />
-        )}
-        {view === 'character' && <CharacterView state={state} info={info} realmName={realmName} />}
-        {view === 'inventory' && card && <Belongings profile={card.profile} />}
-        {view === 'log' && <LifeLog log={g.log} />}
+      <PlayerBadge state={state} background={background} />
+      <PlaceBanner
+        place={here?.name ?? 'Unknown'}
+        realm={realmName(here?.regionId)}
+        monthsLeft={left}
+        monthsPerYear={info.monthsPerYear}
+      />
+      <IconRail
+        items={[
+          {
+            id: 'character',
+            icon: 'person',
+            label: 'Character',
+            active: view === 'character',
+            onClick: () => toggleView('character'),
+          },
+          {
+            id: 'inventory',
+            icon: 'bag',
+            label: 'Inventory',
+            active: view === 'inventory',
+            onClick: () => toggleView('inventory'),
+          },
+          {
+            id: 'actions',
+            icon: 'swords',
+            label: 'Actions',
+            active: tab === 'actions',
+            onClick: () => toggleTab('actions'),
+          },
+          { id: 'relationships', icon: 'people', label: 'Relationships', later: 'Milestone 2.5' },
+          {
+            id: 'travel',
+            icon: 'map',
+            label: 'Travel',
+            active: tab === 'travel',
+            onClick: () => toggleTab('travel'),
+          },
+          {
+            id: 'log',
+            icon: 'scroll',
+            label: 'Life Log',
+            active: view === 'log',
+            onClick: () => toggleView('log'),
+          },
+          { id: 'settings', icon: 'gear', label: 'Settings', onClick: props.onSettings },
+          { id: 'menu', icon: 'banner', label: 'Main menu', onClick: props.onMenu },
+        ]}
+      />
+
+      <main className="hud-stage">
+        <Chronicle
+          g={{ ...g, state }}
+          info={info}
+          saveId={saveId}
+          tab={tab}
+          setTab={setTab}
+          realmName={realmName}
+          reveal={debugOn && reveal}
+          keys={{ trainKey, setTrainKey, travelKey, setTravelKey }}
+        />
       </main>
 
-      <CharacterPanel state={state} info={info} card={card} cost={g.cost} status={props.status} />
-      <BottomBar view={view} setView={setView} tab={tab} setTab={setTab} />
+      {view === 'character' && (
+        <HudWindow title={c.name} wide testid="window-character" onClose={() => setView('play')}>
+          <div className="hud-character">
+            <CharacterPanel
+              state={state}
+              info={info}
+              card={card}
+              cost={g.cost}
+              status={props.status}
+            />
+            <CharacterView state={state} info={info} realmName={realmName} />
+          </div>
+        </HudWindow>
+      )}
+      {view === 'inventory' && card && (
+        <HudWindow title="Inventory" testid="window-inventory" onClose={() => setView('play')}>
+          <Belongings profile={card.profile} />
+        </HudWindow>
+      )}
+      {view === 'log' && (
+        <HudWindow title="Life Log" testid="window-log" onClose={() => setView('play')}>
+          <LifeLog log={g.log} />
+          <SaveCheck saveId={saveId} />
+        </HudWindow>
+      )}
 
-      <button
-        className="g-ageup"
+      <Hourglass
+        label={c.alive ? 'LET THE YEAR PASS' : deathHidden ? 'EPITAPH' : 'LIFE ENDED'}
         disabled={busy || (!c.alive && !deathHidden)}
-        data-testid="age-up"
         title={
           c.alive && left > 0
             ? `The ${left} unused month${left === 1 ? '' : 's'} pass as a quiet rest.`
             : undefined
         }
         onClick={c.alive ? passYear : () => setDeathHidden(false)}
-      >
-        <Icon name="hourglass" size={22} />
-        <span>{c.alive ? 'LET THE YEAR PASS' : deathHidden ? 'EPITAPH' : 'LIFE ENDED'}</span>
-      </button>
+      />
 
       {ageWarn && (
         <AgeWarning

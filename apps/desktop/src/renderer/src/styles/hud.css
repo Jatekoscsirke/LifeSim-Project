@@ -1,0 +1,541 @@
+/* The game-style play screen (D81), after Dave's concept
+   (main-menu/gameplay-concept/game-style-concept.png): full-screen place art with the
+   HUD laid over it. Sizes follow the screen height (vh) so it scales like a game. */
+
+.game.hud {
+  position: relative;
+  display: block;
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #07050a;
+  --hud-gold: #e8be6e;
+  --hud-gold-2: #c9a560;
+  --hud-cream: #f1e8d6;
+}
+
+/* --- the place art --- */
+.hud-scene {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center 40%;
+  background-color: #120d14;
+  animation: hud-scene-in 900ms ease-out;
+}
+@keyframes hud-scene-in {
+  from {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+}
+/* Darker at the top for the HUD and at the bottom for the dialogue box. */
+.hud-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(6, 4, 9, 0.72) 0%, rgba(6, 4, 9, 0.15) 22%, transparent 40%),
+    linear-gradient(0deg, rgba(6, 4, 9, 0.85) 0%, rgba(6, 4, 9, 0.35) 32%, transparent 55%),
+    radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(4, 2, 6, 0.55) 100%);
+}
+
+/* --- top left: the player --- */
+.hud-player {
+  position: absolute;
+  top: 2.6vh;
+  left: 1.9vw;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 1.4vw;
+}
+.hud-portrait {
+  width: 12vh;
+  height: 12vh;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 0.45vh solid var(--hud-gold-2);
+  box-shadow:
+    0 0 0 0.25vh #2a1d10,
+    0 0 0 0.5vh rgba(232, 190, 110, 0.55),
+    0 0.6vh 2vh rgba(0, 0, 0, 0.75);
+  background: #1a1020;
+}
+.hud-player-text h1 {
+  margin: 0;
+  font-family: 'Cinzel', var(--display);
+  font-weight: 600;
+  font-size: 3.7vh;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--hud-gold);
+  text-shadow: 0 0.2vh 0.8vh rgba(0, 0, 0, 0.9);
+}
+.hud-player-text p {
+  margin: 0.8vh 0 0.9vh;
+  font-family: var(--body);
+  font-size: 1.85vh;
+  color: #e6dccb;
+  text-shadow: 0 0.15vh 0.5vh rgba(0, 0, 0, 0.95);
+}
+.hud-vitals {
+  display: flex;
+  align-items: center;
+  gap: 1.2vw;
+}
+.hud-health {
+  width: 11.5vw;
+  height: 1.1vh;
+  border: 1px solid #b8904a;
+  background: #2a1418;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.6vh) 100%, 0 100%);
+  box-shadow: 0 0 0.6vh rgba(0, 0, 0, 0.8);
+}
+.hud-health > div {
+  height: 100%;
+  background: linear-gradient(180deg, #d22c37, #8f1c26);
+  transition: width 400ms ease;
+}
+.hud-coin {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45vw;
+  font-family: var(--display);
+  font-size: 2.1vh;
+  font-weight: 600;
+  color: #efe3cf;
+  text-shadow: 0 0.15vh 0.5vh #000;
+}
+.hud-coin i {
+  width: 1.6vh;
+  height: 1.6vh;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffe7a6, #d4a24a 55%, #8a6220);
+  box-shadow: 0 0 0.4vh rgba(232, 190, 110, 0.6);
+}
+.hud-player .debug-mark {
+  color: var(--crimson-bright);
+}
+
+/* --- top centre: gains of the moment --- */
+.hud-gains {
+  position: fixed;
+  top: 3.7vh;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  display: flex;
+  gap: 1.4vw;
+  pointer-events: auto;
+}
+.hud-gain {
+  padding: 0.7vh 1vw;
+  border: 1px solid rgba(201, 165, 96, 0.55);
+  background: rgba(12, 8, 14, 0.82);
+  font-family: var(--display);
+  font-size: 2.2vh;
+  font-weight: 500;
+  color: var(--hud-gold);
+  box-shadow: 0 0.4vh 1.2vh rgba(0, 0, 0, 0.6);
+  animation: hud-gain-in 500ms ease-out;
+}
+@keyframes hud-gain-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.8vh);
+  }
+}
+
+/* --- top right: the place --- */
+.hud-place {
+  position: absolute;
+  top: 2.8vh;
+  right: 2.2vw;
+  z-index: 3;
+  text-align: right;
+}
+.hud-place h2 {
+  margin: 0 0 0 auto;
+  max-width: 44vw;
+  font-family: 'Cinzel', var(--display);
+  font-weight: 600;
+  font-size: 4.6vh;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #fbe3a6 10%, #d6a552 60%, #a8782f);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0.25vh 0.6vh rgba(0, 0, 0, 0.9));
+}
+.hud-place p {
+  margin: 1vh 0 0.9vh;
+  font-family: var(--display);
+  font-size: 1.75vh;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: #efe4cf;
+  text-shadow: 0 0.15vh 0.5vh #000;
+}
+.hud-months {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.45vw;
+}
+.hud-months span {
+  margin-right: 0.6vw;
+  font-family: var(--body);
+  font-size: 1.6vh;
+  color: #e6dccb;
+  text-shadow: 0 0.15vh 0.5vh #000;
+}
+.hud-months span b {
+  font-weight: 400;
+  color: var(--hud-gold);
+}
+.hud-months i {
+  width: 1.1vh;
+  height: 1.1vh;
+  transform: rotate(45deg);
+  border: 1px solid rgba(232, 190, 110, 0.8);
+  background: transparent;
+}
+.hud-months i.on {
+  background: var(--hud-gold);
+  box-shadow: 0 0 0.6vh rgba(232, 190, 110, 0.6);
+}
+
+/* --- right: the icon rail --- */
+.hud-rail {
+  position: absolute;
+  right: 1.1vw;
+  top: 26vh;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2vh;
+}
+.hud-rail-btn {
+  position: relative;
+  width: 5.2vh;
+  height: 5.2vh;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+.hud-rail-diamond {
+  position: absolute;
+  inset: 0.5vh;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(201, 165, 96, 0.6);
+  background: rgba(14, 10, 18, 0.85);
+  transform: rotate(45deg);
+  color: #e6d6b6;
+  box-shadow: 0 0.4vh 1.2vh rgba(0, 0, 0, 0.6);
+  transition:
+    border-color 120ms,
+    background 120ms;
+}
+.hud-rail-diamond .icon {
+  transform: rotate(-45deg);
+}
+.hud-rail-btn:hover:not(:disabled) .hud-rail-diamond,
+.hud-rail-btn:focus-visible .hud-rail-diamond,
+.hud-rail-btn.active .hud-rail-diamond {
+  border-color: var(--hud-gold);
+  background: rgba(70, 48, 22, 0.9);
+  color: var(--hud-gold);
+}
+.hud-rail-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.hud-rail-label {
+  position: absolute;
+  right: calc(100% + 0.6vw);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0.35vh 0.7vw;
+  border: 1px solid rgba(201, 165, 96, 0.5);
+  background: rgba(12, 8, 14, 0.92);
+  font-family: 'Cinzel', var(--display);
+  font-size: 1.35vh;
+  letter-spacing: 0.06em;
+  color: var(--hud-gold);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms;
+}
+.hud-rail-btn:hover .hud-rail-label,
+.hud-rail-btn:focus-visible .hud-rail-label,
+.hud-rail-btn.active .hud-rail-label {
+  opacity: 1;
+}
+
+/* --- bottom right: the hourglass --- */
+.hud-hourglass {
+  position: absolute;
+  right: 4.3vw;
+  bottom: 6.2vh;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.6vh;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  clip-path: none;
+}
+.hud-hourglass-ring {
+  display: grid;
+  place-items: center;
+  width: 10.4vh;
+  height: 10.4vh;
+  border-radius: 50%;
+  border: 0.3vh solid #b88f4a;
+  background: radial-gradient(circle, rgba(46, 28, 14, 0.95), rgba(14, 9, 8, 0.95) 70%);
+  color: var(--hud-gold);
+  box-shadow:
+    0 0 0 0.35vh rgba(14, 9, 8, 0.9),
+    0 0 0 0.55vh rgba(184, 143, 74, 0.55),
+    0 0 3vh rgba(232, 190, 110, 0.25);
+  transition:
+    box-shadow 200ms,
+    transform 200ms;
+}
+.hud-hourglass-ring .icon {
+  width: 5vh;
+  height: 5vh;
+}
+.hud-hourglass-label {
+  font-family: 'Cinzel', var(--display);
+  font-size: 1.85vh;
+  letter-spacing: 0.18em;
+  color: var(--hud-gold);
+  text-shadow: 0 0.15vh 0.6vh #000;
+  white-space: nowrap;
+}
+.hud-hourglass:hover:not(:disabled) .hud-hourglass-ring {
+  box-shadow:
+    0 0 0 0.35vh rgba(14, 9, 8, 0.9),
+    0 0 0 0.55vh rgba(232, 190, 110, 0.9),
+    0 0 4vh rgba(232, 190, 110, 0.45);
+}
+.hud-hourglass:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* --- the stage: dialogue box and choices --- */
+.hud-stage {
+  position: absolute;
+  left: 4.7vw;
+  right: 9.5vw;
+  top: 17vh;
+  bottom: 4.6vh;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* --- windows the rail opens --- */
+.hud-window {
+  position: absolute;
+  z-index: 20;
+  top: 15vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(720px, 60vw);
+  max-height: 74vh;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 18px 16px;
+  box-shadow: 0 2vh 6vh rgba(0, 0, 0, 0.8);
+  animation: hud-window-in 180ms ease-out;
+}
+.hud-window.wide {
+  width: min(1080px, 78vw);
+}
+@keyframes hud-window-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 1vh);
+  }
+}
+.hud-window-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-family: 'Cinzel', var(--display);
+  font-size: 18px;
+  letter-spacing: 0.08em;
+  color: var(--hud-gold);
+}
+.hud-window-head button {
+  border: none;
+  background: none;
+  color: var(--gold);
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+.hud-window-body {
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hud-character {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.hud-character > .g-side {
+  border: none;
+  box-shadow: none;
+  background: none;
+  padding: 0;
+}
+.hud-character > .g-side::before,
+.hud-character > .g-side::after {
+  display: none;
+}
+.save-check {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+/* Plain HUD buttons: no global button box, glow or red active fill. */
+.hud-hourglass,
+.hud-hourglass:hover:not(:disabled),
+.hud-rail-btn,
+.hud-rail-btn:hover:not(:disabled),
+.hud-rail-btn.active {
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+.hud-character > .g-side {
+  grid-area: auto;
+}
+.hud-window {
+  background: linear-gradient(180deg, rgba(22, 16, 26, 0.98), rgba(12, 9, 14, 0.99));
+}
+
+.hud-place h2.long {
+  font-size: 3vh;
+  white-space: nowrap;
+}
+.hud-player-text p,
+.hud-months span {
+  font-variant-numeric: oldstyle-nums;
+}
+
+/* Panels over the scene share the dialogue box's gold trim. */
+.stage > .tab-panel,
+.stage-choices .odds-card,
+.stage-choices > .custom-card,
+.chronicle-panel,
+.yc.last-moment {
+  border: 1px solid #8a6a3a;
+  background: linear-gradient(180deg, rgba(20, 13, 26, 0.97), rgba(11, 8, 15, 0.98));
+  box-shadow: 0 1vh 3vh rgba(0, 0, 0, 0.6);
+}
+.stage > .tab-panel {
+  font-size: clamp(14px, 1.6vh, 18px);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 2vh), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 2vh), transparent);
+  padding-bottom: 2vh;
+}
+.stage > .tab-panel .tab-panel-head,
+.chronicle-head {
+  font-size: clamp(13px, 1.4vh, 16px);
+  color: #c9a45c;
+}
+.stage > .tab-panel .choice.blocked {
+  opacity: 0.8;
+  color: #9a8f86;
+}
+.stage > .tab-panel .tag {
+  border: 1px solid #b8904a;
+  background: transparent;
+  color: #e6c27a;
+}
+.game.hud select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 26px;
+  border: 1px solid #8a6a3a;
+  background:
+    linear-gradient(45deg, transparent 50%, #c9a45c 50%) right 13px center / 6px 6px no-repeat,
+    linear-gradient(-45deg, transparent 50%, #c9a45c 50%) right 8px center / 6px 6px no-repeat,
+    rgba(14, 10, 18, 0.95);
+  color: var(--hud-cream);
+}
+.stage-choices .odds-card .odds-mods li b {
+  margin-left: auto;
+}
+.stage-choices .odds-card .chance,
+.stage-choices > .custom-card .chance {
+  font-size: clamp(11px, 1.3vh, 15px);
+}
+.stage-choices > .custom-card {
+  padding: 1.2vh 1vw;
+}
+.stage-choices .odds-actions button,
+.stage-choices > .custom-card .odds-actions button {
+  border-color: #b8904a;
+  color: #e6c27a;
+  background: rgba(20, 14, 24, 0.9);
+}
+.game.hud .dbg {
+  background: linear-gradient(180deg, rgba(20, 14, 24, 0.98), rgba(10, 8, 12, 0.99));
+}
+
+/* Second audit pass. */
+.stage-choices > .custom-card .odds-card.bare {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 1vh 0;
+  border: none;
+  border-top: 1px solid rgba(138, 106, 58, 0.6);
+  background: none;
+  box-shadow: none;
+}
+.stage-choices > .custom-card .odds-bar,
+.stage-choices .odds-card .odds-bar {
+  overflow: hidden;
+}
+.stage > .tab-panel .choice.blocked {
+  opacity: 0.7;
+}
+.stage > .tab-panel .choice.blocked .quiet {
+  color: #b9a98a;
+}
+.walk-away {
+  padding: 0.3vh 0.7vw;
+  background: rgba(20, 12, 24, 0.8);
+}
+.game.hud .hud-window .quiet,
+.stage-choices .quiet {
+  color: #a89a84;
+}
+.hud-months i {
+  border-color: rgba(232, 190, 110, 0.9);
+}

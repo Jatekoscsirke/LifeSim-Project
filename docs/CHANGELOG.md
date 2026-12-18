@@ -19,6 +19,29 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Game-style play screen, steps 2 to 4: the full concept (D82)
+
+### Added
+- **Full-screen place art**: Dave's settlement paintings behind everything, one per place kind, always the same for the same place.
+- **The player's portrait** (the Crimson Elf, every life) in a gold ring top left, with name, age, year, background, a health bar and coin.
+- **The place banner** top right: the place name in gold, realm and season, and the year's months as 12 diamonds.
+- **Gains of the moment** as chips at the top ("+2 Perception").
+- **An icon rail** on the right: Character, Inventory, Actions, Relationships (later), Travel, Life Log, Settings, Main menu. Character, Inventory and the Life Log open as windows over the scene.
+- **The hourglass**: a round Let the year pass button, bottom right.
+- **Speaker portraits** in scenes: one of Dave's villager portraits in an arched gold frame on the dialogue box.
+- **Pennant choices**: gold-outlined choice buttons with a pointed end, icons by attribute or path.
+
+### Changed
+- The top bar, left menu, side panel and bottom tabs are gone; their contents moved to the rail and its windows. "Check save integrity" is in the Life Log window.
+- The placeholder-content notice shows on the menus, not over the play screen.
+- The debug panel (F9) opens on the left so the rail and the choices stay usable.
+
+### Removed
+- The old year card pop-up styles (the year card has been buttons since step 1).
+
+### Tests
+- `hud.test` (place and portrait picking, seasons, gains). The end-to-end test uses the rail and the windows, checks the place art, the player portrait and a scene's speaker portrait. `E2E_SIZE=1920x1080` takes the screenshots at the concept's size.
+
 ## [Unreleased] — Game-style play screen, step 1: dialogue box and choice buttons (D81)
 
 ### Added

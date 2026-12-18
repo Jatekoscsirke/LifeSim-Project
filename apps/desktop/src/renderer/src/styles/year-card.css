@@ -89,40 +89,6 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 12px;
 }
-.yc-option {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  min-height: 150px;
-  padding: 14px 14px 12px;
-  text-align: left;
-  border: 1px solid var(--gold-dim);
-  background: linear-gradient(180deg, #1b161d, #110e12);
-  color: var(--text);
-  font-family: var(--body);
-  cursor: pointer;
-  transition:
-    border-color 120ms ease,
-    box-shadow 120ms ease;
-}
-.yc-option:hover:not(:disabled),
-.yc-option:focus-visible {
-  /* No movement and no thicker border on hover: only the colour and a soft glow
-     change, so nothing shifts (playtest, Dave). */
-  border-color: var(--gold);
-  box-shadow: 0 0 14px rgba(201, 180, 138, 0.18);
-  outline: none;
-}
-.yc-option:disabled {
-  opacity: 0.6;
-  cursor: wait;
-}
-.yc-option.wild {
-  border-style: dashed;
-  background: linear-gradient(180deg, #1d1420, #120d14);
-}
 .yc-wild {
   position: absolute;
   top: -9px;
