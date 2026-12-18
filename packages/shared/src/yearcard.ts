@@ -21,6 +21,8 @@ export const PathDefSchema = z.object({
   about: z.string().max(300),
   /** Attribute keys from rules.yaml; they decide how well the path suits a character. */
   keyAttributes: z.array(z.string().min(1)).min(1).max(3),
+  /** The path's trade on the Actions tab ("Copy texts"). Without it the path has no trade. */
+  work: z.string().min(1).max(40).optional(),
 });
 export type PathDef = z.infer<typeof PathDefSchema>;
 

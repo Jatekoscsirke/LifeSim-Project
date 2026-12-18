@@ -7,4 +7,4 @@
  * Lives played under older rules are not broken by a raise: the game takes a
  * checkpoint when it opens them, and the integrity check replays from there.
  */
-export const ENGINE_RULES_VERSION = 1;
+export const ENGINE_RULES_VERSION = 2;

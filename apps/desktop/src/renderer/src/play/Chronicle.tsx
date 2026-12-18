@@ -2,6 +2,7 @@
  * The chronicle: the story feed, the Actions and Travel panels, the scene bar with
  * suggested replies and the odds card, and the free-text reply box.
  */
+import { useState } from 'react';
 import type { CreationInfo, YearOptionView } from '../../../shared/api';
 import { Icon } from '../icons';
 import { Ribbon } from '../ui';
@@ -11,6 +12,13 @@ import { CustomCard } from './CustomCard';
 import { Feed } from './Feed';
 import { OddsCard, oddsLine } from './odds';
 import type { PlayData } from './usePlay';
+
+/** The ways to train one attribute, in the order they are shown. */
+const TRAIN_WAYS = [
+  { way: 'practise', label: 'Practise' },
+  { way: 'drill', label: 'Drill hard' },
+  { way: 'teacher', label: 'Pay a teacher' },
+];
 
 export function Chronicle(props: {
   g: PlayData & { state: NonNullable<PlayData['state']> };
@@ -26,7 +34,7 @@ export function Chronicle(props: {
     setTravelKey: (k: string) => void;
   };
 }) {
-  const { tab, setTab, realmName } = props;
+  const { tab, setTab, realmName, info } = props;
   const {
     state,
     log,
@@ -52,11 +60,22 @@ export function Chronicle(props: {
     changeCustom,
   } = props.g;
   const { trainKey, setTrainKey, travelKey, setTravelKey } = props.keys;
+  const [tradeKey, setTradeKey] = useState('');
+  const [studyKey, setStudyKey] = useState('');
   const c = state.character;
   const here = c.locationId ? state.places[c.locationId] : undefined;
   const pick = (list: YearOptionView[], key: string) =>
     list.find((o) => o.key === key) ?? list.find((o) => !o.blocked) ?? list[0];
-  const train = pick(groups.train, trainKey);
+  // Practise, drill hard and a teacher share one chosen attribute.
+  const trainStat = info.stats.some((st) => st.key === trainKey)
+    ? trainKey
+    : (info.stats[0]?.key ?? '');
+  const trainOption = (way: string) =>
+    groups.train.find((o) => o.key === `train_stat:${way}:${trainStat}`);
+  const trades = groups.work.filter((o) => o.way === 'trade');
+  const trade = pick(trades, tradeKey);
+  const studies = groups.train.filter((o) => o.way === 'path');
+  const study = pick(studies, studyKey);
   const travel = pick(groups.travel, travelKey);
   // The box works all year (D75): in a scene it answers the scene, otherwise it is an action.
   const canWrite = c.alive && !state.meta.endedAt && (Boolean(scene?.open) || !c.deathbed);
@@ -89,36 +108,109 @@ export function Chronicle(props: {
           <div className="choices">
             {tab === 'actions' && (
               <>
-                {[...groups.rest, ...groups.work].map((o) => (
+                <div className="divider">Rest</div>
+                {groups.rest.map((o) => (
                   <ChoiceCard
                     key={o.key}
                     o={o}
-                    icon={o.group === 'rest' ? 'rest' : 'hammer'}
+                    icon="rest"
                     testid={`option-${o.key}`}
                     busy={busy}
                     onPick={act}
                   />
                 ))}
-                {train && (
+                <div className="divider">Work</div>
+                {groups.work
+                  .filter((o) => o.way !== 'trade')
+                  .map((o) => (
+                    <ChoiceCard
+                      key={o.key}
+                      o={o}
+                      icon="hammer"
+                      testid={`option-${o.key}`}
+                      busy={busy}
+                      onPick={act}
+                    />
+                  ))}
+                {trade && (
                   <ChoiceCard
-                    o={train}
-                    icon={train.key.split(':')[1] ?? 'strength'}
-                    testid="option-train"
+                    o={trade}
+                    icon="coins"
+                    testid="option-trade"
                     busy={busy}
                     onPick={act}
                     label={
-                      <select
-                        aria-label="Attribute to train"
-                        value={train.key}
-                        onClick={(e) => e.stopPropagation()}
-                        onChange={(e) => setTrainKey(e.target.value)}
-                      >
-                        {groups.train.map((o) => (
-                          <option key={o.key} value={o.key}>
-                            {o.label}
-                          </option>
-                        ))}
-                      </select>
+                      trades.length > 1 ? (
+                        <select
+                          aria-label="Trade to work"
+                          value={trade.key}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={(e) => setTradeKey(e.target.value)}
+                        >
+                          {trades.map((o) => (
+                            <option key={o.key} value={o.key}>
+                              {o.label}
+                            </option>
+                          ))}
+                        </select>
+                      ) : undefined
+                    }
+                  />
+                )}
+                <div className="divider">Train</div>
+                {TRAIN_WAYS.map(({ way, label }) => {
+                  const o = trainOption(way);
+                  if (!o) return null;
+                  return (
+                    <ChoiceCard
+                      key={way}
+                      o={o}
+                      icon={trainStat}
+                      testid={`option-train-${way}`}
+                      busy={busy}
+                      onPick={act}
+                      label={
+                        <span className="choice-pick">
+                          {label}
+                          <select
+                            aria-label={`Attribute to ${label.toLowerCase()}`}
+                            value={trainStat}
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={(e) => setTrainKey(e.target.value)}
+                          >
+                            {info.stats.map((st) => (
+                              <option key={st.key} value={st.key}>
+                                {st.name}
+                              </option>
+                            ))}
+                          </select>
+                        </span>
+                      }
+                    />
+                  );
+                })}
+                {study && (
+                  <ChoiceCard
+                    o={study}
+                    icon="book"
+                    testid="option-study"
+                    busy={busy}
+                    onPick={act}
+                    label={
+                      studies.length > 1 ? (
+                        <select
+                          aria-label="Path to study"
+                          value={study.key}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={(e) => setStudyKey(e.target.value)}
+                        >
+                          {studies.map((o) => (
+                            <option key={o.key} value={o.key}>
+                              {o.label}
+                            </option>
+                          ))}
+                        </select>
+                      ) : undefined
                     }
                   />
                 )}

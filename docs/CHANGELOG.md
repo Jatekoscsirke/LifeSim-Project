@@ -19,6 +19,28 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: Actions tab rework (D80)
+
+### Added
+- **Ways to rest, work and train.** The Actions tab is grouped under Rest, Work and Train, and each offers a few ways with their own months: rest or **a quiet season** (3 months, heals more and eases a quarter of your strain); **odd jobs** (1 month, from 8), **hard labour** (3 months, from 12, pays from Strength and Endurance) or **your trade** (3 months, rank 1 in a path, pays from the path's key attributes and rank and grows the path); **practise** (1 month), **drill hard** (as before), **pay a teacher** (10 gold, +5 on the roll, never hurts) or **study your path** (trains its two key attributes and grows it twice as fast as the trade).
+- Each path has a trade name (Dave's): Serve at the shrine, Stand guard, Guard caravans, Copy texts, Grind reagents for coin, Take craft commissions, Run a market stall, Hunt and trap for market, Tend the sick, Run quiet errands, Clerk for a noble house, Guide travellers, Keep house for others.
+- A choice card can show a short note, such as a teacher's price or "Wears the body".
+
+### Changed
+- Work pay no longer uses the average of all ten attributes: each way uses its own.
+- Only hard labour adds labour strain; odd jobs and trades don't.
+- A natural 1 when training hurts only on a physical attribute (Strength, Dexterity, Agility, Endurance); on the others it wastes the months.
+- Restless counts years in a row in the **same** work, so changing work resets it (its seed text says so).
+- A plain typed "work" or "train" is hard labour or drilling once old enough, odd jobs or practice before.
+- Attribute tooltips: the Train and Work lines describe the new ways, and Strength and Endurance say they add to hard labour's pay.
+- Plan: the standing job that reserves months each year moves to careers (Milestone 5a).
+
+### Save format
+- New `character.workWay` (defaults to none), so old lives load unchanged. Engine rules version 2: lives played under the old rules get a checkpoint when opened.
+
+### Tests
+- `ways.test`: months, ages and blocks on the list; trade pay and path growth; only hard labour wears the body; years in the same work; a bad roll hurts only physical attributes; the teacher's price, bonus and safety; practice and studying a path; the quiet season's strain. e2e: the Actions tab's Rest, Work and Train groups, drilling closed for a small child, and practice using 1 month.
+
 ## [Unreleased] — Roadmap: game-style play screen
 
 ### Docs

@@ -124,9 +124,13 @@ export type StatChoice = { mode: 'points'; values: Record<string, number> } | { 
 export interface YearOptionView {
   key: string;
   group: 'rest' | 'train' | 'work' | 'travel';
+  /** The way inside its group ("labour", "teacher", "path"); travel has none. */
+  way: string | null;
   label: string;
   months: number;
   risk: 'safe' | 'risky';
+  /** A short extra line, such as a price. */
+  note: string | null;
   action: Record<string, unknown> & { kind: string };
   blocked: string | null;
 }

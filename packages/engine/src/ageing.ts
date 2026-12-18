@@ -106,6 +106,7 @@ export function heavyHit(
 
 /** What happened in the year that just ended, for its wear. */
 export interface YearLived {
+  /** Did hard labour this year (the only work that adds labour strain). */
   worked: boolean;
   pickedId: string | null;
 }

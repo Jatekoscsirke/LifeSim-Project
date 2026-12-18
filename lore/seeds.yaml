@@ -139,7 +139,7 @@ seeds:
     name: Restless
     about: Better when exploring new places and trying new things.
     upside: +2 in a new place or doing something new.
-    downside: Work pays 1 gold less after 3 years in a row of work.
+    downside: Work pays 1 gold less after 3 years in a row of the same work.
     up: [new_ground]
     down: []
     fixed: { workPayAfter: { years: 3, amount: -1 } }

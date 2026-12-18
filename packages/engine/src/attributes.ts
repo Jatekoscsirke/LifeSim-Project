@@ -37,6 +37,8 @@ export function attributeGuide(rules: Ruleset, content: YearContent): AttributeG
           `(at most ${num(vit.maxBonus)}); each point below speeds it (at most ${num(vit.maxPenalty)}).`,
       );
     }
+    if (rules.activities.ways.labour.attributes.includes(s.key))
+      notes.push('Hard labour: adds to its pay.');
     if (mods.physicalAttributes.includes(s.key)) {
       notes.push(
         `Physical: each lasting wound gives ${mods.woundPhysical} to its rolls, and health below ` +
@@ -54,10 +56,15 @@ export function attributeGuide(rules: Ruleset, content: YearContent): AttributeG
     };
   });
 
+  const ways = rules.activities.ways;
+  const cost = (key: string) => months(rules.timeCosts[key] ?? rules.timeCosts.train_stat ?? 0);
+  const hurt = training.hurtAtOrBelow <= 1 ? 'a 1' : `a roll of ${training.hurtAtOrBelow} or less`;
   const everyAttribute = [
-    `Train: ${months(rules.timeCosts.train_stat ?? 0)} and a d20 raise it; ${training.hurtAtOrBelow <= 1 ? 'a 1' : `a roll of ${training.hurtAtOrBelow} or less`} hurts you.`,
+    `Train: practise (${cost('train_stat:practise')}), drill hard (${cost('train_stat:drill')}) or pay a teacher ` +
+      `(${cost('train_stat:teacher')}, ${ways.teacher.price} gold, +${ways.teacher.bonus} on the d20, never hurts). ` +
+      `On a d20, ${hurt} hurts a physical attribute and only wastes the months on the others.`,
     `Rolls: a higher attribute adds more to every roll that uses it.`,
-    `Work: pay grows with the average of all your attributes.`,
+    `Work and study: your trade pays from its path's key attributes, and studying a path trains them.`,
     `Year card: options that raise your three highest attributes come up more often.`,
     `Your own deeds can roll it when the deed calls for it.`,
   ];

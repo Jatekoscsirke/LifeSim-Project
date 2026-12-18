@@ -2,80 +2,99 @@
 # Approved by Dave on 2026-12-15 as a first version; every number can be tuned
 # here without code changes. Names and values are Dave's to decide (D18).
 
+# `work` is the path's trade on the Actions tab (approved by Dave, 2026-12-18).
 paths:
   - {
       id: faith,
       name: Faith,
       about: "Devotion to the god you serve (your realm's god by default).",
       keyAttributes: [willpower, intuition],
+      work: 'Serve at the shrine',
     }
   - {
       id: warrior,
       name: Warrior,
       about: 'Drills, soldiering, the arena.',
       keyAttributes: [strength, endurance],
+      work: 'Stand guard',
     }
   - {
       id: mercenary,
       name: Mercenary,
       about: 'Fighting for pay, contracts, bounties.',
       keyAttributes: [strength, agility],
+      work: 'Guard caravans',
     }
   - {
       id: scholar,
       name: Scholar,
       about: 'Letters, study, libraries.',
       keyAttributes: [intellect, perception],
+      work: 'Copy texts',
     }
   - {
       id: arcane,
       name: Arcane,
       about: 'Essence and the study of magic.',
       keyAttributes: [intellect, willpower],
+      work: 'Grind reagents for coin',
     }
   - {
       id: craft,
       name: Craft,
       about: 'Smithing, trades, making things.',
       keyAttributes: [dexterity, endurance],
+      work: 'Take craft commissions',
     }
   - {
       id: trade,
       name: Trade,
       about: 'Buying, selling, haggling, money.',
       keyAttributes: [charisma, intellect],
+      work: 'Run a market stall',
     }
   - {
       id: wilds,
       name: Wilds,
       about: 'Hunting, foraging, survival.',
       keyAttributes: [perception, agility],
+      work: 'Hunt and trap for market',
     }
   - {
       id: healer,
       name: Healer,
       about: 'Tending the sick and wounded.',
       keyAttributes: [intellect, intuition],
+      work: 'Tend the sick',
     }
   - {
       id: shadow,
       name: Shadow,
       about: 'Theft, spying, the underworld.',
       keyAttributes: [dexterity, perception],
+      work: 'Run quiet errands',
     }
   - {
       id: court,
       name: Court,
       about: 'Charm, nobles, intrigue.',
       keyAttributes: [charisma, intuition],
+      work: 'Clerk for a noble house',
     }
   - {
       id: wanderer,
       name: Wanderer,
       about: 'Travel and exploration.',
       keyAttributes: [endurance, perception],
+      work: 'Guide travellers',
     }
-  - { id: hearth, name: Hearth, about: 'Family, home, love.', keyAttributes: [charisma, vitality] }
+  - {
+      id: hearth,
+      name: Hearth,
+      about: 'Family, home, love.',
+      keyAttributes: [charisma, vitality],
+      work: 'Keep house for others',
+    }
 
 socialRanks:
   - { id: outcast, name: Outcast }
