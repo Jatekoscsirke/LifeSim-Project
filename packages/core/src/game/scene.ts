@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import {
   OUTCOME_STEPS,
+  SceneClosingSchema,
   STORY_AIMS,
   type RewardFile,
   type GameState,
@@ -19,6 +20,7 @@ import { seedOfKey, seedsOf, traitCandidates, type RollModifier } from '@hollow/
 import type { MockProvider } from '../ai/mock';
 import type { LoreBible } from '../lore/importer';
 import { capWords, NO_WORD_CAPS, wordCapLine, type WordCaps } from './length';
+import { CLOSING_RULES, registerMockMemory } from './memory';
 import { PLAYER_VOICE_RULE } from './voice';
 
 export const SCENE_INTENT_SCHEMA_NAME = 'scene_intent';
@@ -30,6 +32,16 @@ export const SceneNarrationSchema = z.object({
   suggestions: z.array(z.string().min(1).max(80)).max(3),
 });
 export type SceneNarration = z.infer<typeof SceneNarrationSchema>;
+
+/**
+ * The end of a scene (scene closer, D85): the narration plus what later years should
+ * remember. A missing or broken closing becomes null instead of failing the narration;
+ * the fallback call writes it then.
+ */
+export const SceneEndSchema = SceneNarrationSchema.extend({
+  closing: SceneClosingSchema.nullable().catch(null),
+});
+export type SceneEnd = z.infer<typeof SceneEndSchema>;
 
 /** Keyword reading of a reply: the offline fallback and the mock's answer. Deterministic. */
 /** Offline reading of what a reply aims at (D46). The AI does this properly online. */
@@ -273,6 +285,8 @@ export function buildBeatPrompt(
     nature?: string;
     /** Most words per moment, so it fits the dialogue box (D83). Missing = no cap. */
     wordCaps?: WordCaps;
+    /** What the character remembers of earlier scenes (D85), already formatted. */
+    remembered?: string;
   } = {},
 ): string {
   const c = state.character;
@@ -355,6 +369,8 @@ export function buildBeatPrompt(
     extra.knowledge?.length
       ? `The character knows: ${extra.knowledge.map((k) => k.slice(0, 160)).join(' | ')}. Use it only when it fits.`
       : '',
+    extra.remembered ?? '',
+    done ? CLOSING_RULES : '',
     facts ? `Outcome facts: ${facts}` : '',
   ]
     .filter(Boolean)
@@ -363,6 +379,7 @@ export function buildBeatPrompt(
 
 /** Offline mocks: intent from keywords, narration from the facts. */
 export function registerMockScene(mock: MockProvider): void {
+  registerMockMemory(mock);
   mock.register(SCENE_INTENT_SCHEMA_NAME, (_rng, req) => {
     const text = /Player's reply: """([\s\S]*?)"""/.exec(req.prompt)?.[1] ?? '';
     const allowed = /when it fits: ([^.]*)\./.exec(req.prompt)?.[1]?.split(', ') ?? [];

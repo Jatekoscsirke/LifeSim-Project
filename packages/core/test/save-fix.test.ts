@@ -144,7 +144,9 @@ describe('rules fingerprint and checkpoints', () => {
     t.store.close();
     // Turn the file back into a database from before migration 3.
     const raw = new Database(t.dbPath);
-    raw.exec('DROP TABLE checkpoints; ALTER TABLE actions DROP COLUMN rules;');
+    raw.exec(
+      'DROP TABLE scene_memories; DROP TABLE checkpoints; ALTER TABLE actions DROP COLUMN rules;',
+    );
     raw.pragma('user_version = 2');
     raw.close();
     const { store, game } = reopen(t, {});

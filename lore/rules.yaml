@@ -86,6 +86,10 @@ importance:
     - { path: character.renown.*, score: 3, why: Grew in renown, when: up, atLeast: 5 }
     - { path: character.repute.*, score: 3, why: Reputation shifted, atLeast: 10 }
     - { path: character.leads.*, score: 3, why: Took up a lead, when: added }
+# Scene memories (D85): what later scenes remember. Every scene from the last
+# `recentYears` years, plus older scenes scoring at least `keepFrom` (they never fade),
+# at most `keepMax` of those. Placeholders: Dave's to tune.
+memory: { recentYears: 3, keepFrom: 6, keepMax: 5 }
 # Ageing and death (D65, D67). Design: docs/design/lifespan-and-ageing.md.
 # Each Age Up: body age grows by the rate, hardship adds strain (mostly heals), then death is
 # rolled from body age + strain. Weights are prototype values to tune; texts approved by Dave.

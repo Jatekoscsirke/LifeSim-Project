@@ -7,13 +7,16 @@ import {
   pathWeights,
   realmHere,
 } from '@hollow/engine';
-import type { DebugInfoView, EventLogEntry, GameState } from '@hollow/shared';
+import type { DebugInfoView, EventLogEntry, GameState, SceneMemory } from '@hollow/shared';
 import type { LoreBible } from '../lore/importer';
+import { findOption } from '@hollow/engine';
+import { rememberedMemories } from './memory';
 
 export function buildDebugInfo(
   state: GameState,
   lore: LoreBible,
   log: EventLogEntry[],
+  memories: SceneMemory[] = [],
 ): DebugInfoView {
   const c = state.character;
   const file = lore.yearContent.file;
@@ -96,5 +99,19 @@ export function buildDebugInfo(
       why: Array.isArray(e.data.why) ? e.data.why.map(String) : [],
       summary: e.summary,
     })),
+    memories: (() => {
+      const sent = new Set(rememberedMemories(memories, state.meta.currentYear, lore.rules.memory));
+      return [...memories].reverse().map((m) => ({
+        year: m.year,
+        age: m.age,
+        option: findOption(lore.yearContent, m.optionId)?.name ?? m.optionId,
+        importance: m.importance,
+        source: m.source,
+        sent: sent.has(m),
+        summary: m.summary,
+        facts: m.facts,
+        people: m.people.map((p) => `${p.name} (${p.role})`),
+      }));
+    })(),
   };
 }

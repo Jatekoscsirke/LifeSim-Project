@@ -22,3 +22,4 @@ export * from './game/epitaph';
 export * from './game/seeds';
 export * from './game/custom';
 export * from './game/length';
+export * from './game/memory';

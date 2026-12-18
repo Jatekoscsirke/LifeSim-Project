@@ -696,6 +696,21 @@ try {
     'the debug event log filters lines by importance',
   );
   await win.selectOption('[data-testid=dbg-log-min]', '1');
+  // Scene closer (D85): finished scenes are remembered, shown only in the debug panel.
+  await win.waitForSelector('[data-testid=dbg-memories] li');
+  const mem = (await win.textContent('[data-testid=dbg-memory-0]')) ?? '';
+  check(
+    /closer|fallback|plain/.test(mem),
+    'the debug panel lists what finished scenes left behind',
+  );
+  check(
+    !(await win.evaluate(() => {
+      const all = document.body.innerText;
+      const dbg = document.querySelector('[data-testid=debug-panel]')?.textContent ?? '';
+      return all.split('[Mock memory]').length - 1 > dbg.split('[Mock memory]').length - 1;
+    })),
+    'memories stay hidden from the player',
+  );
   // Death (D67): a frail body dies of age when the next year passes, and the life ends for good.
   await win.click('[data-testid=rail-character]');
   await win.waitForSelector('[data-testid=body-condition]');
