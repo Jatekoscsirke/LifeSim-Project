@@ -1,17 +1,33 @@
 # Rules data. Every number here is Dave's to tune (D18). Affinities are still PLACEHOLDERS.
 # The ten attributes are Dave's (D22). At birth they come from the 50-point budget in `creation` (D24);
-# `start` is only the fallback for a ruleset without one.
+# `start` is only the fallback for a ruleset without one. `about` is the tooltip line (approved by
+# Dave, 2026-12-17; "melee damage" left out of Strength until combat exists).
 stats:
-  - { key: strength, name: Strength, start: 5 } # physical power and melee damage
-  - { key: dexterity, name: Dexterity, start: 5 } # precision and fine motor control
-  - { key: agility, name: Agility, start: 5 } # speed, reflexes and balance
-  - { key: endurance, name: Endurance, start: 5 } # stamina and fatigue resistance
-  - { key: vitality, name: Vitality, start: 5 } # health, recovery and physical resilience
-  - { key: intellect, name: Intellect, start: 5 } # learning, reasoning, magical theory, problem-solving
-  - { key: perception, name: Perception, start: 5 } # environmental awareness and detection
-  - { key: willpower, name: Willpower, start: 5 } # concentration, determination, mental resistance
-  - { key: charisma, name: Charisma, start: 5 } # persuasion, leadership, social influence
-  - { key: intuition, name: Intuition, start: 5 } # instinct, reading people, recognizing deception
+  - { key: strength, name: Strength, start: 5, about: 'physical power' }
+  - { key: dexterity, name: Dexterity, start: 5, about: 'precision and fine motor control' }
+  - { key: agility, name: Agility, start: 5, about: 'speed, reflexes and balance' }
+  - { key: endurance, name: Endurance, start: 5, about: 'stamina and fatigue resistance' }
+  - { key: vitality, name: Vitality, start: 5, about: 'health, recovery and physical resilience' }
+  - {
+      key: intellect,
+      name: Intellect,
+      start: 5,
+      about: 'learning, reasoning, magical theory, problem-solving',
+    }
+  - { key: perception, name: Perception, start: 5, about: 'environmental awareness and detection' }
+  - {
+      key: willpower,
+      name: Willpower,
+      start: 5,
+      about: 'concentration, determination, mental resistance',
+    }
+  - { key: charisma, name: Charisma, start: 5, about: 'persuasion, leadership, social influence' }
+  - {
+      key: intuition,
+      name: Intuition,
+      start: 5,
+      about: 'instinct, reading people, recognizing deception',
+    }
 affinities:
   - { key: blood, name: Blood }
   - { key: ash, name: Ash }

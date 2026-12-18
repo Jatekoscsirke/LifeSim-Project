@@ -79,9 +79,14 @@
 }
 .stat {
   display: grid;
-  grid-template-columns: 20px 1fr 34px 34px 34px;
+  grid-template-columns: 1fr 34px 34px 34px;
   align-items: center;
   gap: 6px;
+}
+.stat .attr-tip-anchor {
+  display: flex;
+  gap: 6px;
+  align-items: center;
 }
 .stat b {
   text-align: center;

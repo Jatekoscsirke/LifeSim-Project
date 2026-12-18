@@ -5,6 +5,7 @@
  */
 import type {
   ActionOutcome,
+  AttributeGuideBook,
   CustomDoneView,
   CustomPreviewView,
   DeathView,
@@ -78,6 +79,8 @@ export interface AiFunctionView {
 export interface CreationInfo {
   realms: { id: string; name: string; type: string; god: string; specialization: string }[];
   stats: { key: string; name: string }[];
+  /** What each attribute is good for, for its tooltip (built by the engine). */
+  attributeGuide: AttributeGuideBook;
   creation: { min: number; max: number; points: number };
   /** Months in each year (rules.yaml). */
   monthsPerYear: number;

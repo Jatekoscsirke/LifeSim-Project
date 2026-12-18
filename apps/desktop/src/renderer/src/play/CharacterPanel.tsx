@@ -1,5 +1,6 @@
 /** The character panel on the right: who, core stats, paths, conditions and AI cost. */
 import type { GameState } from '@hollow/shared';
+import { AttributeTip } from '../AttributeTip';
 import type { AppStatus, CostSummary, CreationInfo, YearCardView } from '../../../shared/api';
 import { Icon } from '../icons';
 import { aiLabel, SectionTitle } from '../ui';
@@ -65,7 +66,9 @@ export function CharacterPanel(props: {
         {Object.entries(c.stats).map(([k, v]) => (
           <div key={k}>
             <dt>
-              <Icon name={k} size={16} /> {statName(k)}
+              <AttributeTip guide={info.attributeGuide} statKey={k} value={v} age={c.age}>
+                <Icon name={k} size={16} /> {statName(k)}
+              </AttributeTip>
             </dt>
             <dd>{v.toLocaleString()}</dd>
           </div>
