@@ -1,7 +1,7 @@
 /**
  * The game window, styled after Dave's mockup (decision D28): crimson and gold,
  * ornate frames, a left menu, the story in the centre, the character on the right.
- * Screens: title (saves), new life, and play. Settings open as an overlay.
+ * Screens: the main menu (D79: video, Continue lists the saves), new life, and play. Settings open as an overlay.
  * The menu theme plays outside a life (D76).
  */
 import { useCallback, useEffect, useState } from 'react';
@@ -89,6 +89,19 @@ export function App() {
           onSettings={() => setShowSettings(true)}
           onMenu={toTitle}
         />
+      ) : screen === 'title' ? (
+        <TitleScreen
+          saves={saves}
+          aiLabel={aiLabel(status?.ai.mode ?? 'mock')}
+          onNew={() => setScreen('create')}
+          onOpen={openSave}
+          onDelete={async (id) => {
+            await api.deleteSave(id);
+            await refreshSaves();
+          }}
+          onSettings={() => setShowSettings(true)}
+          onQuit={() => void api.quit()}
+        />
       ) : (
         <div className="frontpage">
           <aside className="front-art frame">
@@ -102,17 +115,6 @@ export function App() {
                 <Icon name="gear" /> Settings
               </button>
             </div>
-            {screen === 'title' && (
-              <TitleScreen
-                saves={saves}
-                onNew={() => setScreen('create')}
-                onOpen={openSave}
-                onDelete={async (id) => {
-                  await api.deleteSave(id);
-                  await refreshSaves();
-                }}
-              />
-            )}
             {screen === 'create' && info && (
               <NewLife
                 info={info}

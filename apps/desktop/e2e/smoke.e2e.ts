@@ -36,7 +36,44 @@ try {
   win.on('console', (m) => {
     if (m.type() === 'error') console.error(`console: ${m.text()}`);
   });
-  await win.waitForSelector('text=HOLLOW AGE');
+  await win.waitForSelector('[data-testid=title-screen]');
+  // The main menu (D79): Dave's Ashfall video loops muted over its still.
+  const video = await win.$eval('[data-testid=title-video]', (v) => {
+    const el = v as HTMLVideoElement;
+    return { loop: el.loop, muted: el.muted, poster: el.poster, src: el.currentSrc || el.src };
+  });
+  check(video.loop && video.muted, 'the menu video loops with no sound');
+  check(
+    video.poster.includes('menu-ashfall-still'),
+    'the menu video shows its still while loading',
+  );
+  check(video.src.includes('menu-ashfall'), 'the menu plays the Ashfall video');
+  await win.waitForFunction(
+    () => {
+      const v = document.querySelector('[data-testid=title-video]') as HTMLVideoElement | null;
+      return v !== null && v.readyState >= 2 && v.error === null;
+    },
+    undefined,
+    { timeout: 10_000 },
+  );
+  check(true, 'the menu video loads and plays');
+  const menu = async () =>
+    (await win.locator('nav[aria-label="Main menu"] button').allTextContents()).join(',');
+  check(
+    (await menu()) === 'New Game,Settings,Quit',
+    'with no saves the menu is New Game, Settings, Quit',
+  );
+  check(
+    await win.evaluate(() => document.activeElement?.textContent === 'New Game'),
+    'the first menu button has keyboard focus',
+  );
+  await win.keyboard.press('ArrowDown');
+  check(
+    await win.isVisible('nav[aria-label="Main menu"] button.active:has-text("Settings")'),
+    'the arrow keys move the gold diamond',
+  );
+  await win.keyboard.press('ArrowUp');
+  if (shots) await win.screenshot({ path: join(shots, 'main-menu.png') });
   check(await win.isVisible('text=Placeholder content.'), 'placeholder content banner is shown');
 
   const nodeVisible = await win.evaluate(
@@ -77,7 +114,7 @@ try {
   await win.click('button:has-text("Close")');
 
   // Character creation.
-  await win.click('text=Begin a new life');
+  await win.click('nav[aria-label="Main menu"] button:has-text("New Game")');
   await win.fill('input[aria-label="Character name"]', 'Ilse');
   await win.click('.card:has-text("Valdren")');
   check(
@@ -617,12 +654,25 @@ try {
     ...(executablePath ? { executablePath } : {}),
   });
   const w2 = await again.firstWindow();
-  await w2.waitForSelector('text=Life of Ilse');
+  await w2.waitForSelector('[data-testid=title-screen]');
   check(
-    (await w2.locator('text=Life of Ilse').first().textContent())?.includes('ended') ?? false,
-    'the title screen shows the life as ended',
+    (await w2.locator('nav[aria-label="Main menu"] button').allTextContents()).join(',') ===
+      'Continue,New Game,Settings,Quit',
+    'with a save the menu starts with Continue',
   );
-  await w2.click('text=Life of Ilse');
+  await w2.click('button:has-text("Continue")');
+  await w2.waitForSelector('[data-testid=title-saves]');
+  const ilse = w2.locator('[data-testid=title-saves] li:has-text("Ilse")');
+  check(
+    (await ilse.textContent())?.includes('ended') ?? false,
+    'Continue lists the saved lives, this one as ended',
+  );
+  if (shots) await w2.screenshot({ path: join(shots, 'main-menu-saves.png') });
+  await w2.keyboard.press('Escape');
+  await w2.waitForSelector('nav[aria-label="Main menu"]');
+  check(true, 'Escape goes back from the saves to the menu');
+  await w2.click('button:has-text("Continue")');
+  await ilse.locator('.title-save').click();
   await w2.waitForSelector('[data-testid=death-screen] [data-testid=epitaph]');
   check(true, 'the save survives a restart: a finished life opens on its death screen');
   await again.close();
@@ -657,7 +707,12 @@ try {
   check(true, 'a function can use another listed model');
   if (shots) await w3.screenshot({ path: join(shots, 'm2-ai-models.png') });
   await w3.selectOption('#ai-mode', 'mock');
-  await keyed.close();
+  await w3.click('button:has-text("Close")');
+  // Quit on the main menu closes the game (D79).
+  const closed = new Promise<void>((done) => keyed.once('close', () => done()));
+  await w3.click('nav[aria-label="Main menu"] button:has-text("Quit")');
+  await closed;
+  check(true, 'Quit closes the game');
 } catch (err) {
   const w = await app.firstWindow().catch(() => null);
   if (w) await w.screenshot({ path: join(shots ?? tmpdir(), 'e2e-failure.png') }).catch(() => {});

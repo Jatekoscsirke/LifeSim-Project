@@ -1,0 +1,241 @@
+/* The main menu (D79): Dave's Ashfall video behind a menu on the left, after the mockup he picked. */
+.title-screen {
+  --title-gold: #e8be6e;
+  --title-cream: #f0e4cd;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: #120c1a;
+}
+.title-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Keep the god's face in view when the window is narrower than 16:9. */
+  object-position: 70% center;
+}
+/* A soft dark fade on the left keeps the text readable over the sky. */
+.title-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(10, 6, 20, 0.8) 0%,
+    rgba(10, 6, 20, 0.45) 30%,
+    rgba(10, 6, 20, 0) 50%
+  );
+  pointer-events: none;
+}
+/* The menu column: centred on the left fifth, clear of the wanderer at the bottom. */
+.title-side {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 44%;
+  max-width: 900px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 13vh;
+  gap: 6vh;
+}
+
+.title-logo {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 600;
+  color: var(--title-gold);
+  line-height: 1;
+  text-shadow:
+    3px 4px 0 rgba(0, 0, 0, 0.55),
+    0 0 24px rgba(0, 0, 0, 0.5);
+}
+/* With the saves open the logo steps back to make room for the list. */
+.title-logo span {
+  transition: font-size 0.25s ease;
+}
+.saves-open {
+  padding-top: 7vh;
+  gap: 4vh;
+}
+.saves-open .title-logo .t-the {
+  font-size: 3.6vh;
+}
+.saves-open .title-logo .t-big {
+  font-size: 7.4vh;
+}
+.saves-open .title-logo .t-age {
+  font-size: 6.3vh;
+}
+.saves-open .title-rule {
+  margin-top: 2vh;
+  width: 14vw;
+}
+.title-logo .t-the {
+  font-size: 5.9vh;
+}
+.title-logo .t-big {
+  font-size: 12vh;
+  margin-top: 1.4vh;
+}
+.title-logo .t-age {
+  font-size: 10.2vh;
+  margin-top: 1.4vh;
+}
+/* A thin gold rule with a diamond in the middle. */
+.title-rule {
+  position: relative;
+  width: 20vw;
+  height: 2px;
+  margin-top: 3vh;
+  background: var(--title-gold);
+}
+.title-rule::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1.3vh;
+  height: 1.3vh;
+  background: var(--title-gold);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+/* Menu buttons: plain text, the gold diamond marks the hovered or focused one. */
+.title-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.6vh;
+  min-width: 14vw;
+}
+.title-menu button,
+.title-menu button.active {
+  position: relative;
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0 0 0 4.6vh;
+  font-family: var(--display);
+  font-size: 5.4vh;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--title-cream);
+  text-shadow: 3px 3px 0 rgba(0, 0, 0, 0.6);
+  transition: color 0.15s;
+}
+.title-menu button:hover:not(:disabled),
+.title-menu button.active {
+  color: var(--title-gold);
+  box-shadow: none;
+  border: none;
+}
+.title-menu button:focus-visible {
+  outline: none;
+}
+.title-menu button.active::before {
+  content: '';
+  position: absolute;
+  left: 0.6vh;
+  top: 50%;
+  width: 1.5vh;
+  height: 1.5vh;
+  background: var(--title-gold);
+  transform: translate(0, -50%) rotate(45deg);
+}
+
+/* Continue: every saved life, on the same side of the video. */
+.title-saves {
+  width: min(28vw, 480px);
+  min-width: 340px;
+  /* Long lists scroll instead of covering the wanderer. */
+  max-height: 42vh;
+  display: flex;
+  flex-direction: column;
+  gap: 1.4vh;
+}
+.title-saves h2 {
+  margin: 0;
+  font-size: 3.6vh;
+  color: var(--title-gold);
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.6);
+}
+.title-saves ul {
+  min-height: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8vh;
+  border-top: 1px solid rgba(232, 190, 110, 0.35);
+  border-bottom: 1px solid rgba(232, 190, 110, 0.35);
+  padding: 1vh 0;
+}
+.title-saves li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  border-left: 2px solid transparent;
+  background: rgba(10, 6, 20, 0.35);
+}
+.title-saves li.active {
+  border-left-color: var(--title-gold);
+  background: rgba(10, 6, 20, 0.6);
+}
+.title-save {
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 2px;
+  background: none;
+  border: none;
+  padding: 4px 0;
+  text-align: left;
+}
+.title-save:hover:not(:disabled) {
+  box-shadow: none;
+}
+.title-save-name {
+  font-size: 2.8vh;
+  white-space: nowrap;
+  color: var(--title-cream);
+}
+li.active .title-save-name {
+  color: var(--title-gold);
+}
+.title-save small {
+  font-family: var(--body);
+  font-weight: 400;
+  color: var(--quiet);
+  font-size: 15px;
+}
+.title-saves .title-menu button {
+  font-size: 3.6vh;
+}
+
+.title-ai {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  background: rgba(10, 6, 20, 0.6);
+}
+.title-saves ul::-webkit-scrollbar {
+  width: 6px;
+}
+.title-saves ul::-webkit-scrollbar-track {
+  background: transparent;
+}
+.title-saves ul::-webkit-scrollbar-thumb {
+  background: rgba(232, 190, 110, 0.45);
+}

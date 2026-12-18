@@ -24,6 +24,19 @@ Section types used in each release:
 ### Changed
 - Docs only: design for the Actions tab rework agreed with Dave (PROGRESS, "Actions tab rework: plan"). Work, Train and Rest each offer a few ways with their own month cost: odd jobs, hard labour and your trade; practise, drill hard, study your path and pay a teacher; rest and a quiet season. A standing job moves to careers in Milestone 5a. Starting numbers set (Dave left them to Claude); the 13 trade names approved by Dave. Not built yet.
 
+## [Unreleased] — Milestone 2: main menu (D79)
+
+### Added
+- **A new main menu.** Dave's "Ashfall" video loops full screen with no sound behind a menu on the left; its first frame shows while it loads, or stays if it can't play. The logo is "The Hollow Age" in gold Cinzel, the buttons Continue, New Game, Settings and Quit in Cormorant Garamond, with a gold diamond on the hovered button.
+- **Continue** lists every saved life on the same side of the video (newest first, each with Delete) and the logo steps back to make room. It is hidden when there are no saves. **Quit** closes the game.
+- Keyboard: the arrow keys move between buttons, Enter picks, Escape goes back from the saves list.
+
+### Changed
+- The old title panel (Begin a new life and the saves list next to the castle picture) is gone. The New Life screen keeps its layout, and the menu music (D76) is unchanged.
+
+### Tests
+- `title.test`: the menu's buttons with and without saves, and arrow keys wrapping. e2e: the video loops muted with its still and loads; the menu with no saves and with one; keyboard focus and the arrow keys; Continue lists the saved life as ended and Escape goes back; Quit closes the game.
+
 ## [Unreleased] — Milestone 2: attribute tooltips (D78)
 
 ### Added
