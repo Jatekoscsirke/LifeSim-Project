@@ -2,7 +2,7 @@
 
 The one planning document (D62). Every piece of work, idea, known issue and thing waiting on Dave sits in its milestone's table with a status square (D69). Anything waiting on Dave is marked ⛔ with what it waits for. The original plan is kept at the end as reference. Source: handover v0.2, "Milestones and acceptance checks". Build in order. A milestone does not start until the owner has played the previous one and approved it.
 
-**Last updated:** 2026-12-17
+**Last updated:** 2026-12-18
 **Current milestone:** 2 — Life loop (2a approved 2026-12-15; 2b in progress, PRs 3–18 merged; Milestone 1 approved 2026-12-14).
 
 ### Status key
@@ -100,6 +100,7 @@ Goal: a 15–20 minute life that feels alive.
 | Plain-summary fallback when AI fails | 🟩 | life.test | |
 | Monthly time budget (12 months, diminishing returns) | 🟩 | actions.test, e2e | |
 | Main menu music | 🟪 | music.test, settings.test, e2e | D76: Dave's "Empire of Ashes" on the title and New Life screens, fade in, looped with a dip at the seam, fade out when a life starts; volume (45% default) and mute in Settings. Waiting on Dave's playtest |
+| Main menu: video background and new layout | ✅ | title.test, e2e | D79: Dave's Ashfall video loops muted behind the menu, with its still while loading or if it fails. Left side: the logo in flat gold Cinzel, then Continue, New Game, Settings, Quit in Cormorant Garamond with the gold diamond on the hovered or focused button (Dave picked the font mockup). Continue opens every saved life (with Delete) on the same side and is hidden with no saves; Quit closes the game; arrow keys, Enter and Escape work. Playtested and approved by Dave, 2026-12-18 |
 | Years pass naturally: no Age Up button | 🟩 | actions.test, yearpass.test, e2e | D77, step 1 of "Time model: years pass naturally" below. When the last month is spent the year ends on its own (after a warning) and the new year card opens; a small "Let the year pass" button turns unused months into one quiet rest (1d6+2 health plus 1 per 3 unused months, Dave). Playtested and approved by Dave, 2026-12-17 |
 | Activities that cross into the next year | ⬜ | | Step 3 of the time model below: a deed longer than the months left carries the rest into next year. Its data shape (a pending commitment: kind, months left) is designed with the Actions rework so prison (5a) and academy or army (M7) reuse it |
 | Option dependency checks and refresh | 🟨 | m2.test | Age and time checks |
