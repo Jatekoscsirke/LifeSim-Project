@@ -22,7 +22,7 @@ Section types used in each release:
 ## [Unreleased] — Game-style play screen, steps 2 to 4: the full concept (D82)
 
 ### Added
-- **Full-screen place art**: Dave's pixel-art Bellwake behind everything (his pick). More pictures can be added by place kind later.
+- **Full-screen place art**: Dave's pixel-art Bellwake behind everything (his pick). More pictures can be added by place kind later. It is dimmed and a little desaturated, with a dark pool behind the choices, so it sits behind the story instead of competing with it (Dave's playtest ask).
 - **The player's portrait** (the Crimson Elf, every life) in a gold ring top left, with name, age, year, background, a health bar and coin.
 - **The place banner** top right: the place name in gold, realm and season, and the year's months as 12 diamonds.
 - **Gains of the moment** as chips at the top ("+2 Perception").
