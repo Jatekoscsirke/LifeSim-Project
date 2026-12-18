@@ -187,11 +187,25 @@ describe('year options', () => {
     // Practise, drill hard and a teacher for each of the ten attributes (no paths without content).
     expect(opts.filter((o) => o.group === 'train')).toHaveLength(30);
   });
-  it('blocks options that need more months than are left', () => {
+  it('shows how far an option runs into next year (D84)', () => {
     const { s } = life('s1', 30);
     s.meta.monthsLeft = 2;
     const opts = listOptions(s, TEN);
-    expect(opts.find((o) => o.key === 'work:labour')?.blocked).toMatch(/Needs 3 months/);
-    expect(opts.find((o) => o.key === 'work:odd_jobs')?.blocked).toBeNull();
+    const labour = opts.find((o) => o.key === 'work:labour')!;
+    expect(labour.blocked).toBeNull();
+    expect(labour.carries).toBe(1);
+    expect(opts.find((o) => o.key === 'work:odd_jobs')?.carries).toBe(0);
+  });
+  it('blocks a second carry while one is still owed', () => {
+    const { s } = life('s1', 30);
+    s.meta.monthsLeft = 0;
+    s.character.carry = {
+      kind: 'work:labour',
+      label: 'Hard labour',
+      months: 1,
+      fromYear: s.meta.currentYear,
+    };
+    const opts = listOptions(s, TEN);
+    expect(opts.find((o) => o.key === 'rest')?.blocked).toMatch(/Hard labour already runs/);
   });
 });

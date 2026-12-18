@@ -21,6 +21,7 @@ import { Hourglass, HudWindow, IconRail, PlaceBanner, PlayerBadge, type Tab } fr
 import { LastMoment } from './play/LastMoment';
 import { LifeLog } from './play/LifeLog';
 import { SaveCheck } from './play/SaveCheck';
+import { carryShown } from './play/hudText';
 import { usePlay } from './play/usePlay';
 
 /** The windows the icon rail opens over the scene. */
@@ -110,6 +111,7 @@ export function Play(props: {
         realm={realmName(here?.regionId)}
         monthsLeft={left}
         monthsPerYear={info.monthsPerYear}
+        carry={carryShown(state)}
       />
       <IconRail
         items={[

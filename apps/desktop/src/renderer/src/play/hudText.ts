@@ -30,3 +30,20 @@ export function gainsOf(facts: string[]): string[] {
     }
   return [...new Set(out)].slice(0, 4);
 }
+
+/**
+ * What the months counter says about an activity that runs past a year's end (D84):
+ * one from last year whose months this year paid, or one from this year still owed.
+ */
+export function carryShown(state: {
+  meta: { currentYear: number };
+  character: { carry?: { label: string; months: number; fromYear: number } | null };
+}): { label: string; months: number; pending: boolean } | null {
+  const c = state.character.carry;
+  if (!c) return null;
+  if (c.fromYear === state.meta.currentYear)
+    return { label: c.label, months: c.months, pending: true };
+  if (c.fromYear === state.meta.currentYear - 1)
+    return { label: c.label, months: c.months, pending: false };
+  return null;
+}

@@ -36,7 +36,7 @@ describe('game-style play screen: art', () => {
     expect(baseName('../assets/places/town-bellwake.webp')).toBe('town-bellwake');
   });
 });
-import { gainsOf, seasonOf } from '../src/renderer/src/play/hudText';
+import { carryShown, gainsOf, seasonOf } from '../src/renderer/src/play/hudText';
 
 describe('game-style play screen: HUD words', () => {
   it('turns the year into seasons as months are spent', () => {
@@ -50,5 +50,20 @@ describe('game-style play screen: HUD words', () => {
       gainsOf(['This year: Make a friend, success. Charisma +1, Perception +2 (I used it).']),
     ).toEqual(['+1 Charisma', '+2 Perception']);
     expect(gainsOf(['This year: Walk away.'])).toEqual([]);
+  });
+});
+
+describe('months counter: carry-over (D84)', () => {
+  const at = (fromYear: number | null) => ({
+    meta: { currentYear: 1000 },
+    character: {
+      carry: fromYear === null ? null : { label: 'Hard labour', months: 2, fromYear },
+    },
+  });
+  it('shows a carry still owed this year, one paid last year, and nothing older', () => {
+    expect(carryShown(at(1000))).toEqual({ label: 'Hard labour', months: 2, pending: true });
+    expect(carryShown(at(999))).toEqual({ label: 'Hard labour', months: 2, pending: false });
+    expect(carryShown(at(998))).toBeNull();
+    expect(carryShown(at(null))).toBeNull();
   });
 });

@@ -106,6 +106,63 @@ export function ageGateReason(
   return `${ACTIVITY_WORDS[key] ?? 'This'} is possible from age ${minAge} (you are ${state.character.age}).`;
 }
 
+/** "1 month", "3 months". */
+export function monthWords(n: number): string {
+  return n === 1 ? '1 month' : `${n} months`;
+}
+
+/** How many months an action of this cost would run past the end of this year (D84). */
+export function carryMonths(state: GameState, cost: number): number {
+  return Math.max(0, cost - state.meta.monthsLeft);
+}
+
+/**
+ * Why an action that runs into next year can't start, or null (D84): only one thing
+ * can run on at a time, and it must leave the next year at least one month of its own.
+ */
+export function carryBlockReason(state: GameState, cost: number, rules: Ruleset): string | null {
+  const carry = state.character.carry;
+  if (carry && carry.fromYear === state.meta.currentYear)
+    return `${carry.label} already runs into next year.`;
+  if (carryMonths(state, cost) >= rules.monthsPerYear)
+    return `Too long: needs ${cost} months, ${state.meta.monthsLeft} left this year.`;
+  return null;
+}
+
+/** The player's words for an action that runs into next year, as the Actions tab names it. */
+export function carryLabel(
+  state: GameState,
+  action: ActionRequest,
+  rules: Ruleset,
+  content: YearContent | undefined,
+): string {
+  switch (action.kind) {
+    case 'rest':
+      return action.way === 'quiet_season' ? 'A quiet season' : 'Rest';
+    case 'train_stat': {
+      const way = trainWayOf(state, action, rules);
+      const name = rules.stats.find((s) => s.key === action.stat)?.name ?? action.stat;
+      const words =
+        way === 'practise' ? 'Practise' : way === 'teacher' ? 'Pay a teacher' : 'Drill hard';
+      return `${words}: ${name}`;
+    }
+    case 'train_path':
+      return `Study ${findPath(content, action.path)?.name ?? action.path}`;
+    case 'work': {
+      const way = workWayOf(state, action, rules);
+      if (way === 'odd_jobs') return 'Odd jobs';
+      if (way === 'labour') return 'Hard labour';
+      return findPath(content, action.path!)?.work ?? 'Your trade';
+    }
+    case 'travel':
+      return `The journey to ${state.places[action.placeId]?.name ?? 'another place'}`;
+    case 'own_deed':
+      return `Your own deed (${rules.deeds.sizes[action.size].name})`;
+    default:
+      return 'What you started';
+  }
+}
+
 /** Each repeat of an activity in the same year gives less: 1, 0.6, 0.36, ... (rules.yaml) */
 export function diminishingFactor(repeats: number, rules: Ruleset): number {
   return Math.pow(rules.activities.repeatFactor, repeats);
@@ -127,9 +184,16 @@ export function startNewYear(
   const n = next.character;
   const beforeAge = n.age;
   const beforeYear = next.meta.currentYear;
+  // What ran on from the year that is ending takes its months from the new one (D84);
+  // a record from an older year has been paid and goes.
+  const owed = n.carry && n.carry.fromYear === beforeYear ? n.carry : null;
+  if (n.carry && !owed) {
+    changes.push({ path: 'character.carry', before: n.carry, after: null });
+    n.carry = null;
+  }
   n.age += 1;
   next.meta.currentYear += 1;
-  next.meta.monthsLeft = rules.monthsPerYear;
+  next.meta.monthsLeft = Math.max(1, rules.monthsPerYear - (owed?.months ?? 0));
   next.activityCounts = {};
   changes.push({ path: 'character.age', before: beforeAge, after: n.age });
   changes.push({ path: 'meta.currentYear', before: beforeYear, after: next.meta.currentYear });
@@ -141,6 +205,8 @@ export function startNewYear(
   for (const id of expired)
     changes.push({ path: `character.conditions.${id}`, before: 'active', after: null });
   summary = `Age ${n.age}. A new year begins.`;
+  if (owed)
+    summary += ` ${monthWords(owed.months)} of it ${owed.months === 1 ? 'goes' : 'go'} to finishing what you started: ${owed.label}.`;
   if (content) {
     for (const f of fadePaths(n.paths, n.age, content))
       changes.push({ path: `character.paths.${f.id}.rank`, before: f.before, after: f.after });
@@ -337,12 +403,11 @@ export function resolveAction(
   const free = ['age_up', 'year_pick', 'scene_reply', 'scene_leave', 'last_moment'].includes(
     action.kind,
   );
-  if (!free && cost > state.meta.monthsLeft) {
-    return reject(
-      state,
-      action,
-      `Not enough time left this year (needs ${cost} months, ${state.meta.monthsLeft} left).`,
-    );
+  // Longer than the months left: it runs on into next year (D84), unless that can't be.
+  const carries = free ? 0 : carryMonths(state, cost);
+  if (carries > 0) {
+    const cannot = carryBlockReason(state, cost, rules);
+    if (cannot) return reject(state, action, cannot);
   }
 
   const rolls: ActionOutcome['rolls'] = [];
@@ -789,6 +854,20 @@ export function resolveAction(
       summary = `Debug: ${summary}`;
       break;
     }
+  }
+
+  // What runs on into next year is written down; the year's turn takes its months (D84).
+  if (carries > 0 && next.character.alive && !next.meta.endedAt) {
+    if (next === state) next = structuredClone(next);
+    const carry = {
+      kind: key,
+      label: carryLabel(state, action, rules, opts.content),
+      months: carries,
+      fromYear: state.meta.currentYear,
+    };
+    changes.push({ path: 'character.carry', before: state.character.carry, after: carry });
+    next.character.carry = carry;
+    summary += ` It runs ${monthWords(carries)} into next year.`;
   }
 
   // Every debug change marks the life (D63).

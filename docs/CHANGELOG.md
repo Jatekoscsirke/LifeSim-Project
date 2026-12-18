@@ -19,6 +19,23 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: activities that cross into the next year (D84)
+
+### Added
+- **Carry-over** (time model step 3): an action longer than the months left now starts instead of being refused. It uses this year's last months, the year turns, and the months still owed come out of next year. Results land at once; only the months run on (Dave).
+- The Actions tab shows how far an action runs into next year ("1 into next year"), and the year-end warning says "This runs N months into next year and ends your year".
+- The months counter shows months taken by last year's activity as dim diamonds; hover says what took them. The new year's text says it too.
+
+### Changed
+- "Needs 3 months; 2 left this year" is gone. An action is still refused when something already runs into next year, or when it would take the whole next year.
+- The typed-action reader is told that a longer deed runs on into next year.
+
+### Save format
+- New `character.carry` (kind, label, months, fromYear), defaulting to none. Old saves load unchanged.
+
+### Tests
+- Engine: carry-over months, the new year's months, the record clearing, one carry at a time, option view `carries`. Core: a quiet season started mid-scene turns the year when the scene closes; hard labour carried, saved and replayed; own deeds carry. Desktop: months counter text; end-to-end: the "into next year" note, the warning and the taken month.
+
 ## [Unreleased] — Game-style play screen, steps 2 to 4: the full concept (D82)
 
 ### Added

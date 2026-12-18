@@ -70,5 +70,43 @@ describe('years pass naturally', () => {
     expect(leave.state.character.scene).toBeNull();
     expect(leave.state.character.age).toBe(17);
     expect(leave.state.meta.monthsLeft).toBe(12);
+
+    // Carry-over (D84): a quiet season started mid-scene with 1 month left owes 2 months,
+    // and the year turns when the scene closes, with those 2 months already taken.
+    s!.meta.monthsLeft = 1;
+    const season = run(s!, { id: uid(), kind: 'rest', way: 'quiet_season' });
+    expect(season.outcome.result).not.toBe('rejected');
+    expect(season.state.meta.monthsLeft).toBe(0);
+    expect(season.state.character.carry).toMatchObject({ label: 'A quiet season', months: 2 });
+    expect(season.outcome.newYear).toBeUndefined();
+    const out = run(season.state, { id: uid(), kind: 'scene_leave' });
+    expect(out.outcome.newYear).toMatch(
+      /2 months of it go to finishing what you started: A quiet season/,
+    );
+    expect(out.state.meta.monthsLeft).toBe(10);
+  });
+});
+
+/** Time model step 3: activities that cross into the next year (D84). */
+describe('carry-over into the next year', () => {
+  it('hard labour with 1 month left takes 2 from next year, saves, and replays the same', () => {
+    const { game } = setup();
+    const life = game.createLife({ name: 'x', characterName: 'Ilse', seed: 'carry-1' });
+    const id = life.meta.saveId;
+    game.perform(id, {
+      id: uid(),
+      kind: 'debug_set',
+      set: { age: 20, monthsLeft: 1 },
+    } as ActionRequest);
+    const r = game.perform(id, { id: uid(), kind: 'work', way: 'labour' } as ActionRequest);
+    expect(r.outcome.result).not.toBe('rejected');
+    expect(r.outcome.plainSummary).toMatch(/runs 2 months into next year/);
+    const st = game.load(id);
+    expect(st.character.age).toBe(21);
+    expect(st.meta.monthsLeft).toBe(10);
+    expect(st.character.carry).toMatchObject({ kind: 'work:labour', label: 'Hard labour' });
+    // The labour counts in the year it started: the work streak has its first year.
+    expect(st.character.workYears).toBe(1);
+    expect(game.verifyReplay(id).ok).toBe(true);
   });
 });

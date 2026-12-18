@@ -128,6 +128,8 @@ export interface YearOptionView {
   way: string | null;
   label: string;
   months: number;
+  /** Months it would run into next year (D84); 0 when it fits in this year. */
+  carries: number;
   risk: 'safe' | 'risky';
   /** A short extra line, such as a price. */
   note: string | null;

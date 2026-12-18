@@ -238,6 +238,11 @@
   background: var(--hud-gold);
   box-shadow: 0 0 0.6vh rgba(232, 190, 110, 0.6);
 }
+/* Months taken by something that ran on from last year (D84). */
+.hud-months i.carried {
+  background: rgba(232, 190, 110, 0.3);
+  border-color: rgba(232, 190, 110, 0.45);
+}
 
 /* --- right: the icon rail --- */
 .hud-rail {

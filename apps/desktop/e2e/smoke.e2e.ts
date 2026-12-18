@@ -309,7 +309,37 @@ try {
   await win.waitForSelector('[data-testid=age] >> text=1');
   await win.waitForSelector('[data-testid=months] >> text=12');
   check(true, 'spending the last month ends the year on its own');
-  await nextYear(2);
+  // Carry-over (D84): an action longer than the months left runs into next year.
+  const season = '[data-testid="option-rest:quiet_season"]';
+  await win.click('[data-testid="option-rest"]');
+  await win.waitForSelector('[data-testid=months] >> text=11');
+  for (const left of [8, 5, 2]) {
+    await win.click(season);
+    await win.waitForSelector(`[data-testid=months] >> text=${left}`);
+  }
+  check(
+    /1 into next year/.test(
+      (await win.textContent(`.choice:has(${season}) [data-testid=carries]`)) ?? '',
+    ),
+    'an action longer than the months left shows how far it runs into next year',
+  );
+  await win.click(season);
+  await win.waitForSelector('[data-testid=age-warning]');
+  check(
+    /runs 1 month into next year and ends your year/.test(
+      (await win.textContent('[data-testid=age-warning]')) ?? '',
+    ),
+    'the warning says the action runs into next year',
+  );
+  await win.click('[data-testid=age-warning-confirm]');
+  await win.waitForSelector('[data-testid=age] >> text=2');
+  await win.waitForSelector('[data-testid=months] >> text=11');
+  check(
+    /went to finishing what you started: A quiet season/.test(
+      (await win.getAttribute('[data-testid=months-box]', 'title')) ?? '',
+    ),
+    'the new year starts with the carried month already taken',
+  );
   await ageUp();
   await win.waitForSelector('[data-testid=age] >> text=3');
   await win.waitForSelector('[data-testid=year-card]');
