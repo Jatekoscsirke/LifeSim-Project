@@ -35,6 +35,7 @@ import {
   type LoreBible,
   type RealProviderName,
 } from '@hollow/core';
+import { attributeGuide } from '@hollow/engine';
 import type { AppStatus, HollowApi } from '../shared/api';
 import { Settings } from './settings';
 
@@ -189,6 +190,7 @@ function registerIpc(rt: Runtime): void {
         specialization,
       })),
       stats: rt.lore.rules.stats.map(({ key, name }) => ({ key, name })),
+      attributeGuide: attributeGuide(rt.lore.rules, rt.lore.yearContent),
       creation: rt.lore.rules.creation,
       monthsPerYear: rt.lore.rules.monthsPerYear,
       settlementsPlaceholder: rt.lore.settlements.placeholder,

@@ -91,6 +91,19 @@ try {
   );
   await win.click('button[aria-label="Lower Charisma"]');
   await win.click('button[aria-label="Raise Strength"]');
+  // Attribute tooltips (Dave, 2026-12-17): hovering an attribute says what uses it.
+  await win.hover('[data-testid=attr-tip-strength]');
+  const tip = (await win.textContent('.attr-tip')) ?? '';
+  check(
+    /Physical power\./.test(tip) &&
+      /Warrior/.test(tip) &&
+      /Train:/.test(tip) &&
+      /roll bonus \+\d/.test(tip),
+    'hovering Strength at creation shows its description, paths, rules and roll bonus',
+  );
+  if (shots) await win.screenshot({ path: join(shots, 'attr-tip-creation.png') });
+  await win.mouse.move(0, 0);
+  check(!(await win.isVisible('.attr-tip')), 'the tooltip closes when the mouse leaves');
   // Seed traits (D73): choose 2; a third is ignored.
   await win.click('[data-testid=seed-curious]');
   await win.click('[data-testid=seed-stubborn]');
@@ -353,6 +366,13 @@ try {
     /rank [0-9]/.test((await win.textContent('[data-testid=paths]')) ?? ''),
     'the chosen path shows its rank on the character panel',
   );
+  await win.hover('[data-testid=attr-tip-vitality]');
+  check(
+    /Ageing:/.test((await win.textContent('.attr-tip')) ?? ''),
+    'hovering Vitality in Core Stats shows that it slows ageing',
+  );
+  if (shots) await win.screenshot({ path: join(shots, 'attr-tip-play.png') });
+  await win.mouse.move(0, 0);
   await win.click('[data-testid="option-train"]');
   await win.waitForSelector('[data-testid=months] >> text=9');
   check(true, `training is open at age ${now} and uses 3 months`);
