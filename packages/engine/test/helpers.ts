@@ -28,6 +28,7 @@ export const RULES: Ruleset = {
   ageing: DEFAULT_AGEING,
   deeds: DEFAULT_DEED_RULES,
   memory: { recentYears: 3, keepFrom: 6, keepMax: 5 },
+  threads: { maxOpen: 5, fadeYears: 5, keepFrom: 6 },
   importance: {
     default: 1,
     base: { year_pick: 2 },

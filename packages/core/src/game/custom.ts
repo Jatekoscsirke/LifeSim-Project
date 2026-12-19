@@ -6,7 +6,7 @@
 import { z } from 'zod';
 import {
   DEED_SIZES,
-  SceneClosingSchema,
+  StoryClosingSchema,
   type CustomRead,
   type GameState,
   type Realm,
@@ -18,6 +18,7 @@ import type { LoreBible } from '../lore/importer';
 import { capWords, wordCapLine } from './length';
 import { PLAYER_VOICE_RULE } from './voice';
 import { characterSheet, guessIntent, placeLine, traitLabel } from './scene';
+import { mockThreadNotes } from './threads';
 
 export const CUSTOM_READ_SCHEMA_NAME = 'custom_read';
 export const CUSTOM_STORY_SCHEMA_NAME = 'custom_story';
@@ -34,7 +35,7 @@ export type CustomStory = z.infer<typeof CustomStorySchema>;
  * becomes null instead of failing the story; the fallback call writes it then.
  */
 export const CustomDeedStorySchema = CustomStorySchema.extend({
-  closing: SceneClosingSchema.nullable().catch(null),
+  closing: StoryClosingSchema.nullable().catch(null),
 });
 export type CustomDeedStory = z.infer<typeof CustomDeedStorySchema>;
 
@@ -149,7 +150,7 @@ export function buildCustomStoryPrompt(
   facts: string,
   moment: MomentLine[] = [],
   wordCap = 0,
-  extra: { remembered?: string; closing?: string } = {},
+  extra: { remembered?: string; threads?: string; closing?: string } = {},
 ): string {
   const c = state.character;
   const [lo, hi] = capWords([60, 140], wordCap);
@@ -166,6 +167,7 @@ export function buildCustomStoryPrompt(
     nature ? `${nature} Let it colour how they act and feel, never name it.` : '',
     `Place: ${placeLine(state, realms)}.`,
     extra.remembered ?? '',
+    extra.threads ?? '',
     moment.length
       ? `Story so far in this moment (continue straight on from it: the same people with the same names, the same place; never repeat it, and never reintroduce someone already there):\n${momentText(moment)}`
       : '',
@@ -283,6 +285,7 @@ export function registerMockCustom(mock: MockProvider): void {
         summary: `[Mock memory] ${words || 'An own deed.'}`.slice(0, 300),
         facts: [],
         people: [],
+        ...mockThreadNotes(words, req.prompt),
       },
     };
   });

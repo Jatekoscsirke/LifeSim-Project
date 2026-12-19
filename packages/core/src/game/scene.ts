@@ -6,7 +6,7 @@
 import { z } from 'zod';
 import {
   OUTCOME_STEPS,
-  SceneClosingSchema,
+  StoryClosingSchema,
   STORY_AIMS,
   type RewardFile,
   type GameState,
@@ -21,6 +21,7 @@ import type { MockProvider } from '../ai/mock';
 import type { LoreBible } from '../lore/importer';
 import { capWords, NO_WORD_CAPS, wordCapLine, type WordCaps } from './length';
 import { CLOSING_RULES, registerMockMemory } from './memory';
+import { THREAD_RULES } from './threads';
 import { PLAYER_VOICE_RULE } from './voice';
 
 export const SCENE_INTENT_SCHEMA_NAME = 'scene_intent';
@@ -39,7 +40,7 @@ export type SceneNarration = z.infer<typeof SceneNarrationSchema>;
  * the fallback call writes it then.
  */
 export const SceneEndSchema = SceneNarrationSchema.extend({
-  closing: SceneClosingSchema.nullable().catch(null),
+  closing: StoryClosingSchema.nullable().catch(null),
 });
 export type SceneEnd = z.infer<typeof SceneEndSchema>;
 
@@ -287,6 +288,8 @@ export function buildBeatPrompt(
     wordCaps?: WordCaps;
     /** What the character remembers of earlier scenes (D85), already formatted. */
     remembered?: string;
+    /** The open story threads (D91), already formatted. */
+    threads?: string;
   } = {},
 ): string {
   const c = state.character;
@@ -370,7 +373,8 @@ export function buildBeatPrompt(
       ? `The character knows: ${extra.knowledge.map((k) => k.slice(0, 160)).join(' | ')}. Use it only when it fits.`
       : '',
     extra.remembered ?? '',
-    done ? CLOSING_RULES : '',
+    extra.threads ?? '',
+    done ? `${CLOSING_RULES}\n${THREAD_RULES}` : '',
     facts ? `Outcome facts: ${facts}` : '',
   ]
     .filter(Boolean)

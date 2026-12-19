@@ -84,6 +84,12 @@ const P: Record<string, ReactElement> = {
       <path d="M9 4v14M15 6v14" />
     </>
   ),
+  dagger: (
+    <>
+      <path d="M14 3l7 7-9 9-4 1 1-4z" />
+      <path d="M5 19l-2 2M8 13l3 3" />
+    </>
+  ),
   swords: <path d="M4 4l10 10M20 4L10 14M3 17l4 4M17 21l4-4M5 19l3-3M19 19l-3-3" />,
   cross: <path d="M12 2v20M7 7h10" />,
   feather: <path d="M20 4C11 4 6 9 5 19l-2 2M5 19c6 0 11-3 12-9M9 15h5" />,

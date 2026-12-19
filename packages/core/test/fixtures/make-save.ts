@@ -83,6 +83,27 @@ function play(seed: string, realmId: string, years: number): void {
       for (const kind of ['work', 'rest'] as const)
         if (s.character.alive) s = game.perform(saveId, { id: id(), kind }).state;
   }
+  // Story threads (D91) come from the AI's closings, so the sample writes two directly.
+  for (const [kind, status] of [
+    ['promise', 'open'],
+    ['debt', 'paid'],
+  ] as const)
+    store.addThread(saveId, {
+      kind,
+      text: `Sample ${kind}.`,
+      person: { name: 'Hella', role: 'the smith' },
+      status,
+      openedBy: id(),
+      from: 'deed',
+      optionId: 'own_deed',
+      year: s.meta.currentYear,
+      age: s.character.age,
+      importance: 3,
+      touched: s.meta.currentYear,
+      closedYear: status === 'open' ? null : s.meta.currentYear,
+      closedBy: null,
+      known: 'player',
+    });
 }
 
 try {

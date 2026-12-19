@@ -2,7 +2,7 @@
  * The game window, styled after Dave's mockup (decision D28): crimson and gold,
  * ornate frames, a left menu, the story in the centre, the character on the right.
  * Screens: the main menu (D79: video, Continue lists the saves), new life, and play. Settings open as an overlay.
- * The menu theme plays outside a life (D76).
+ * The menu theme plays on the menus (D76) and "Harbor and Meadow" while a life is played (D92).
  */
 import { useCallback, useEffect, useState } from 'react';
 import type { SaveMeta } from '@hollow/shared';
@@ -14,7 +14,7 @@ import { NewLife } from './screens/NewLife';
 import { Settings } from './screens/Settings';
 import { TitleScreen } from './screens/TitleScreen';
 import { aiLabel, api, Logo } from './ui';
-import { useMenuMusic } from './useMenuMusic';
+import { useMusic } from './useMusic';
 
 type Screen = 'title' | 'create' | 'play';
 export function App() {
@@ -32,9 +32,10 @@ export function App() {
   const [error, setError] = useState('');
   const [showSettings, setShowSettings] = useState(false);
 
-  // The menu theme plays on the title and New Life screens and fades out when a life starts (D76).
-  useMenuMusic(
-    screen !== 'play' && status !== null,
+  // The menu theme plays on the menus (D76) and "Harbor and Meadow" while a life is played (D92).
+  useMusic(
+    screen === 'play' ? 'game' : 'menu',
+    status !== null,
     status?.music.volume ?? 0,
     status?.music.muted ?? true,
   );

@@ -149,6 +149,24 @@ export const MIGRATIONS: Migration[] = [
       );
     `,
   },
+  {
+    version: 5,
+    description: 'Open story threads (D91): promises, debts, mysteries and grudges',
+    sql: `
+      -- One row per thread, keyed by its short id; a scene or deed moment opens at most
+      -- one (opened_by is unique), so a retry never adds it twice. Text only; no rule reads it.
+      CREATE TABLE story_threads (
+        save_id   TEXT NOT NULL REFERENCES saves(save_id) ON DELETE CASCADE,
+        id        TEXT NOT NULL,
+        seq       INTEGER NOT NULL,
+        opened_by TEXT NOT NULL,
+        status    TEXT NOT NULL,
+        thread    TEXT NOT NULL,          -- the whole StoryThread (JSON)
+        PRIMARY KEY (save_id, id),
+        UNIQUE (save_id, opened_by)
+      );
+    `,
+  },
 ];
 
 export const LATEST_DB_VERSION = MIGRATIONS[MIGRATIONS.length - 1]!.version;

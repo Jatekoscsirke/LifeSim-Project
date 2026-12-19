@@ -1,4 +1,4 @@
-/** Settings overlay: AI service, API keys, model per AI function (D30, D41), menu music (D76) and roll at once (D44). */
+/** Settings overlay: AI service, API keys, model per AI function (D30, D41), music (D76) and roll at once (D44). */
 import { useState } from 'react';
 import { KEY_PROVIDERS, type AiMode, type AppStatus, type KeyProvider } from '../../../shared/api';
 import { aiLabel, api, Ribbon } from '../ui';
@@ -141,7 +141,7 @@ export function Settings(props: {
       <AiModels status={status} run={run} />
       <div className="row music-row" data-testid="music">
         <label htmlFor="music-volume" className="keyname">
-          Menu music
+          Music
         </label>
         <input
           id="music-volume"
