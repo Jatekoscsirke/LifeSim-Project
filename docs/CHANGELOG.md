@@ -39,6 +39,18 @@ Section types used in each release:
 ### Tests
 - threads.test: the knives promise opened by one deed and kept by another, scene prompts with the open threads and the thread rules, wrong-kind endings, unknown ids and same-moment endings ignored, one thread per moment and deed rewrites, the cap of 5 pushing out the oldest that can fade, fading after 5 years and never for important ones, the prompt block, broken notes, the Journal view and the debug list and clear. End-to-end: a promise typed in a deed shows in the Journal, the filters, Escape closes it.
 
+---
+
+## [Unreleased] — Milestone 2: app icon and music during play (D92)
+
+### Added
+- The game has its own icon: Dave's eclipse on a dark grey-black square, on the exe, the window and the taskbar. The smallest sizes (32 and 16 px) leave out the star and the cracks so they stay readable.
+
+### Changed
+- The menu theme keeps playing when a life starts and during play, until there is in-game music (Dave). Volume and mute work the same; the Settings slider is now called Music.
+
+---
+
 ## [Unreleased] — Milestone 2: memories for typed deeds (D87)
 
 ### Added
