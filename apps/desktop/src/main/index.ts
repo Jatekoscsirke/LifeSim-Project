@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, safeStorage, shell } from 'electron';
 import { z } from 'zod';
 import {
+  PromptLog,
   AI_JOBS,
   AI_PROVIDERS,
   isListedModel,
@@ -91,7 +92,19 @@ function buildGame(store: SaveStore, lore: LoreBible, settings: Settings): GameS
     }
     config = applyModelChoices(budgetConfig(mode), settings.models, new Set(providers.keys()));
   }
-  const ai = new AiAdapter(config, providers, store);
+  // Playtest builds write every AI call to a text file, one per life (D90).
+  const promptLog = RELEASE
+    ? null
+    : new PromptLog(
+        join(app.getPath('documents'), 'The Hollow Age', 'AI prompts'),
+        (id) => store.listSaves().find((m) => m.saveId === id) ?? null,
+      );
+  const ai = new AiAdapter(
+    config,
+    providers,
+    store,
+    promptLog ? (t) => promptLog.write(t) : undefined,
+  );
   return new GameService(store, lore, ai, {
     allowDebugActions: !RELEASE,
     defaultCostLimitUsd: DEFAULT_COST_LIMIT_USD,
