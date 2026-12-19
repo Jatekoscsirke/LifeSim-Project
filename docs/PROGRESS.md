@@ -261,6 +261,18 @@ Dave, playtest 2026-12-16: suggested replies circled the problem instead of movi
 | Every beat must change the situation: progress, a clue, a new obstacle, someone stepping in, or a price | 🟩 | scenes.test | |
 | Suggested replies are concrete actions toward the goal, each a different route forward, never a manner alone | 🟩 | scenes.test | Offline placeholder suggestions are unchanged |
 
+### Scene topics fit the scene (D90)
+
+Dave, playtest 2026-12-19: a woman scavenging the rubbish heaps brought up "magic is everywhere" out of nowhere, and when he asked about it and failed, nobody reacted.
+
+| Deliverable | Status | Tests | Notes |
+|---|---|---|---|
+| Each knowledge entry for ordinary scenes names who would know it (`knownBy`); the narrator uses one of them or an object, with a reason from the scene | 🟨 | scenes.test | The 12 `knownBy` lists are Claude's draft, waiting for Dave's OK |
+| The topic comes up in the first or second moment, whichever fits | 🟩 | scenes.test | |
+| A failed question about the topic gets a reaction in the story; a mixed result answers grudgingly | 🟩 | scenes.test | Story words only, no new game cost |
+| The scene's own hint is not blocked by the 3-rewards-per-scene cap | 🟩 | scenes.test | |
+| The reply reader counts loose follow-ups as going after the topic | 🟩 | scenes.test | |
+
 ### To-do from the audit (Part C, the childhood options PR)
 
 | Item | Status | Where |

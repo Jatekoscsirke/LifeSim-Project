@@ -1,13 +1,23 @@
 import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { arenaTier, resolveAction, sceneSize, sceneStep } from '@hollow/engine';
-import { type ActionRequest, type GameState, type SceneIntent } from '@hollow/shared';
+import {
+  arenaTier,
+  HINT_GRUDGING,
+  HINT_MISSED,
+  beatEvents,
+  hintNote,
+  resolveAction,
+  sceneSize,
+  sceneStep,
+} from '@hollow/engine';
+import { type ActionRequest, type GameState, Rng, type SceneIntent } from '@hollow/shared';
 import {
   buildBeatPrompt,
   buildIntentPrompt,
   buildYearPrompt,
   guessIntent,
+  hintSources,
   importLore,
   LoreImportError,
   registerMockScene,
@@ -576,10 +586,103 @@ describe('icon rewards are reachable (D58, playtest, Dave)', () => {
     const p = buildBeatPrompt(st, scene, 'Drill', tpl, [], '', false, [], null, {
       hint: 'The old smith takes one apprentice a year.',
     });
-    expect(p).toMatch(
-      /Unless it has already come up in the story so far, bring it up in this moment/,
-    );
+    expect(p).toMatch(/Bring it up in this moment or the next/);
     expect(p).not.toMatch(/A topic you may let come up/);
+    const later = { ...scene, results: [{ reply: 'I wait.', step: 2 } as never] };
+    const q = buildBeatPrompt(st, later, 'Drill', tpl, [], '', false, [], null, {
+      hint: 'The old smith takes one apprentice a year.',
+    });
+    expect(q).toMatch(/If it has not come up in the story so far, bring it up now/);
+  });
+});
+
+describe('scene topics fit the scene (D90, playtest, Dave)', () => {
+  function setupScene() {
+    const { s, run, lore } = at(20, 'drill_with_the_watch');
+    const st = run(s, { id: uid(), kind: 'year_pick', optionId: 'drill_with_the_watch' }).state;
+    const scene = st.character.scene!;
+    const tpl = lore.yearContent.scenes.templates.find((x) => x.id === scene.templateId)!;
+    return { st, scene, tpl, lore };
+  }
+  it('every topic open to ordinary scenes names who would know it', () => {
+    const { lore } = setupScene();
+    for (const k of lore.yearContent.rewards.knowledge.filter((x) => !x.from && x.fits.length))
+      expect(k.knownBy.length, k.id).toBeGreaterThan(0);
+  });
+  it('gives the topic a source and a reason, never out of nowhere', () => {
+    const { st, scene, tpl } = setupScene();
+    const p = buildBeatPrompt(st, scene, 'Drill', tpl, [], '', false, [], null, {
+      hint: 'Magic is everywhere.',
+      hintSources: ['a hedge mage', 'an old scholar'],
+    });
+    expect(p).toMatch(/never drop in from nowhere/);
+    expect(p).toMatch(/Only someone who would know it says it: a hedge mage; an old scholar/);
+    expect(p).toMatch(/come from an object or a sign/);
+    const bare = buildBeatPrompt(st, scene, 'Drill', tpl, [], '', false, [], null, {
+      hint: 'Magic is everywhere.',
+    });
+    expect(bare).toMatch(/Let it come from the place itself/);
+  });
+  it('passes the hint sources of the picked topic', () => {
+    const { st, scene, lore } = setupScene();
+    const k = lore.yearContent.rewards.knowledge.find((x) => x.knownBy.length)!;
+    expect(hintSources(st, { ...scene, hint: k.id }, lore)).toEqual(k.knownBy);
+    const known = { ...st, character: { ...st.character, knowledge: [k.id] } };
+    expect(hintSources(known, { ...scene, hint: k.id }, lore)).toEqual([]);
+  });
+  it('a failed question about the topic must get a reaction, even at the end', () => {
+    const { st, scene, tpl } = setupScene();
+    for (const done of [false, true]) {
+      const p = buildBeatPrompt(st, scene, 'Drill', tpl, [], `Talk: failure. ${HINT_MISSED}`, done);
+      expect(p).toMatch(/must react to being asked/);
+      expect(p).toMatch(/Never ignore the question/);
+    }
+    const g = buildBeatPrompt(st, scene, 'Drill', tpl, [], `x ${HINT_GRUDGING}`, false);
+    expect(g).toMatch(/answered, but grudgingly/);
+    expect(buildBeatPrompt(st, scene, 'Drill', tpl, [], 'x', false)).not.toMatch(
+      /grudgingly|being asked/,
+    );
+  });
+  it('notes a missed or grudging answer about the topic, and nothing otherwise', () => {
+    const { st } = calmScene();
+    const before = structuredClone(st);
+    before.character.scene!.hint = 'magic_is_everywhere';
+    const learned = structuredClone(before);
+    learned.character.knowledge.push('magic_is_everywhere');
+    expect(hintNote(before, before, true, 1)).toBe(HINT_MISSED);
+    expect(hintNote(before, learned, true, 2)).toBe(HINT_GRUDGING);
+    expect(hintNote(before, learned, true, 3)).toBeNull();
+    expect(hintNote(before, before, false, 1)).toBeNull();
+  });
+  it('teaches the topic on a good reply even when the scene gave its other rewards', () => {
+    const { st, lore } = calmScene();
+    const next = structuredClone(st);
+    const scene = next.character.scene!;
+    scene.hint = 'magic_is_everywhere';
+    scene.events = Array.from({ length: lore.yearContent.rewards.eventsPerScene }, () => 'x');
+    const lines = beatEvents(next, lore.yearContent, [], true, 3, new Rng('hint-cap'), []);
+    expect(next.character.knowledge).toContain('magic_is_everywhere');
+    expect(lines.join(' ')).toMatch(/learned:/);
+  });
+  it('tells the player-facing summary a failed question', () => {
+    const { st: start, run } = calmScene();
+    const st = structuredClone(start);
+    st.character.scene!.hint = 'magic_is_everywhere';
+    for (const k of Object.keys(st.character.stats)) st.character.stats[k] = -10;
+    // Rolls follow the action id, so try until one fails.
+    for (let i = 0; i < 40; i++) {
+      const r = reply(run, st, { pursuesHint: true, boldness: 'bold', shift: -1 });
+      if (r.outcome.beatStep! >= 2) continue;
+      expect(r.outcome.plainSummary).toContain(HINT_MISSED);
+      return;
+    }
+    throw new Error('no failed roll in 40 tries');
+  });
+  it('reads a loose follow-up as going after the topic', () => {
+    const { st, scene, lore } = setupScene();
+    const k = lore.yearContent.rewards.knowledge.find((x) => x.knownBy.length)!;
+    const p = buildIntentPrompt(st, { ...scene, hint: k.id }, 'Drill', lore, 'What did you mean?');
+    expect(p).toMatch(/even loosely \(asking what someone meant/);
   });
 });
 

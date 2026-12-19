@@ -18,7 +18,7 @@ import {
 import { ageOneYear, endLife, heavyHit, takeToDeathbed } from './ageing';
 import { applyDebugSet } from './debug';
 import { applyEffects, passiveModifier } from './effects';
-import { beatEvents, finishScene, fitIntent, resolveBeat, startScene } from './scenes';
+import { beatEvents, finishScene, fitIntent, hintNote, resolveBeat, startScene } from './scenes';
 import { fadeLeads, findOption, leadForCard } from './rewards';
 import { buildYearCard, fadePaths, growPath, ineligibleReason, pathRank } from './yearcard';
 import { growSeeds, seedMonths, seedRest, seedWorkPay } from './seeds';
@@ -541,6 +541,9 @@ export function resolveAction(
       const ending = n.scene!.results.length >= n.scene!.plan.length;
       // The scene's closing summary lists everything gained, so mid-scene finds are told here.
       if (!ending && found.length) summary += ` ${found.join(' ')}`;
+      // Going after the hint always gets an answer in the story, even a refusal (D90).
+      const asked = r.possible ? hintNote(state, next, intent.pursuesHint, r.step) : null;
+      if (asked) summary += ` ${asked}`;
       if (ending) {
         const end = finishScene(next, content, rules, rng, changes, false);
         if (end.healthLoss > 0) apply([{ type: 'health_change', amount: -end.healthLoss }]);
