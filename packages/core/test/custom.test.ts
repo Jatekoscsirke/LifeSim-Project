@@ -158,7 +158,7 @@ describe('typed actions in the game (D75)', () => {
     const p = await t.game.customPreview(t.id, id, 'I rest at home');
     expect(p).toMatchObject({ kind: 'match', label: 'Rest', months: 1, blocked: null });
     const done = await t.game.customAction(t.id, id, 'I rest at home');
-    expect(done).toEqual({ refused: null, opensScene: false, note: null });
+    expect(done).toEqual({ refused: null, opensScene: false, note: null, rolled: null });
     expect(t.state().meta.monthsLeft).toBe(before.meta.monthsLeft - 1);
     expect(t.store.listActions(t.id).at(-1)).toMatchObject({ id, kind: 'rest' });
     const log = t.game.eventLog(t.id);

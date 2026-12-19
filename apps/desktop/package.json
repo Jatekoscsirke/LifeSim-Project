@@ -19,6 +19,7 @@
     "@anthropic-ai/sdk": "^1.20.0",
     "better-sqlite3": "^13.2.0",
     "openai": "7.74.1",
+    "three": "^0.170.0",
     "yaml": "^2.8.0",
     "zod": "^4.3.6"
   },
@@ -31,6 +32,7 @@
     "@hollow/shared": "workspace:*",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.170.0",
     "@vitejs/plugin-react": "^6.3.1",
     "electron": "45.7.0",
     "electron-builder": "^26.18.0",
