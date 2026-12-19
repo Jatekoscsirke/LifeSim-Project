@@ -27,6 +27,22 @@ Section types used in each release:
 
 ### Tests
 - e2e: every year option shows its scene size, and only the wildcard says "A different road".
+## [Unreleased] — Game-style play screen: the roll window (D88)
+
+### Added
+- **The roll window.** Before a roll, the odds open in one window in the middle of the screen: the five outcomes stacked from Triumph at the top to Disaster at the bottom, with a line-drawn d20 between Mixed and Failure on the target line, your bonus on its left and the number to beat on its right. Each row shows its chance and which rolls of the die land in it ("rolls 10–13", "out of reach"). Your modifiers and Roll and Rethink (Change for a typed deed) sit underneath.
+- **Roll animation.** Roll makes the die tumble, its faces flickering, for at least 0.9 seconds and for as long as the story takes to come back, then it lands on the face the engine rolled with a gold flash. The outcome's row lights up, the others fade, and the sum is shown ("15 + 4 = 19 against 14"). A click on the die skips the tumble. Continue closes the window and the story goes on. The roll always animates, even with Windows animations turned off (Dave saw no movement with them off).
+
+- **A 3D die.** The die is Dave's marble and gold d20 (made in Meshy, textures shrunk from 22 MB to 0.3 MB) with our numbers on its faces, opposite faces adding up to 21. Roll spins it on its place (Dave: it should not move around): it tumbles in place, rising slightly towards you, for about 1.3 seconds and for as long as the story takes, then settles turning the rolled number to you, with a gold flash and a burst of sparks. Its colours are aged and dimmed (old ivory, dull gold) so it sits in the dark screen instead of popping out (Dave). A click skips the throw. Where 3D can't run, the flat line-drawn die tumbles instead.
+
+### Changed
+- The odds card under the replies is gone; scene replies and own deeds that need a roll both use the roll window. Typed actions with no roll keep their small card. "Always roll at once" still skips the window.
+- The engine now hands the window the rolled d20 face (with the bonus, target and outcome) and, for each outcome, which faces land in it. Nothing about how rolls work changed.
+
+### Tests
+- `die3d.test` (desktop): the model's 20 faces are numbered 1 to 20 with opposite faces adding up to 21, and every rolled face turns to the viewer upright and alone.
+- `roll-window.test` (core): each row's faces match the odds and the roll rule face by face; a scene reply and an own deed hand the window the face the engine rolled and the story used; a deed with no roll hands none. `roll-window.test` (desktop): the row and sum wording. The e2e run rolls through the window, checks it lands on the rolled face with one row lit, and presses Continue.
+
 ## [Unreleased] — Milestone 2: the scene closer (D85)
 
 ### Added

@@ -13,7 +13,7 @@ import { GainChips, type Tab } from './Hud';
 import { ChoiceCard } from './ChoiceCard';
 import { CustomCard } from './CustomCard';
 import { Feed } from './Feed';
-import { OddsCard } from './odds';
+import { RollWindow } from './RollWindow';
 import { DialogueBox, SceneChoices, useMoment, YearChoices } from './Stage';
 import type { PlayData } from './usePlay';
 
@@ -55,6 +55,8 @@ export function Chronicle(props: {
     scene,
     odds,
     roll,
+    die,
+    closeRoll,
     rethink,
     hintOdds,
     say,
@@ -281,14 +283,7 @@ export function Chronicle(props: {
           )}
           {scene?.open && m.done && (
             <div className="scene-bar" data-testid="scene-bar">
-              {odds ? (
-                <OddsCard
-                  view={odds.view}
-                  busy={busy}
-                  onRoll={() => void roll(odds.id, odds.view.text)}
-                  onRethink={rethink}
-                />
-              ) : (
+              {!odds && (
                 <SceneChoices
                   suggestions={scene.suggestions}
                   hintOdds={hintOdds}
@@ -299,6 +294,15 @@ export function Chronicle(props: {
                 />
               )}
             </div>
+          )}
+          {odds && (
+            <RollWindow
+              view={odds.view}
+              die={die}
+              onRoll={() => void roll(odds.id, odds.view.text, true)}
+              onRethink={rethink}
+              onClose={closeRoll}
+            />
           )}
           {yearChoices && m.done && card && (
             <YearChoices
@@ -313,8 +317,10 @@ export function Chronicle(props: {
             <CustomCard
               view={custom.view}
               busy={busy}
-              onDo={() => void doCustom(custom.id, custom.view.text, custom.view.months)}
+              die={die}
+              onDo={() => void doCustom(custom.id, custom.view.text, custom.view.months, true)}
               onChange={changeCustom}
+              onClose={closeRoll}
             />
           )}
         </div>
