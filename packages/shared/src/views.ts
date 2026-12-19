@@ -72,6 +72,8 @@ export interface SceneView {
   beats: number;
   beatLabel: string | null;
   foe: string | null;
+  /** A quiet year that turned into more (D46): shown on the scene's name plate. */
+  twist: boolean;
   entries: SceneEntryView[];
   suggestions: string[];
   /** Set when the AI was unavailable and plain text was used. */

@@ -11,7 +11,7 @@ sizes:
 # Default size by how much the option changes a life; options can override it in year-scenes.yaml.
 sizeByImpact: { trivial: instant, light: quiet, normal: normal, serious: big, defining: big }
 
-twistChance: 0.1 # an instant or quiet year turns into a normal one with a surprise
+twistChance: 0.1 # a quiet year turns into a normal one with a surprise; quick (instant) years never do (D95)
 usedShare: 0.6 # share of stat gains that goes to the attributes you actually used
 momentum: [-2, -1, 0, 1, 2] # added to the next roll after a disaster..triumph
 eventsPerScene: 3
