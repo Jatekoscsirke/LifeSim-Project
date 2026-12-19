@@ -19,6 +19,18 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: quick years never twist (D95)
+
+### Changed
+- A year labelled "Quick, plays itself" now always plays itself. The 1-in-10 twist only turns a "One moment" year into a longer scene (Dave's playtest, changes D46).
+- When a "One moment" year twists, the dialogue box's name plate says "A twist", so the size on the button is never silently wrong.
+
+### Tests
+- A quick year never opens a scene (40 seeds); a quiet year can still twist into a normal scene.
+
+### Save format
+- Engine rules version raised to 3 (D72): old lives still load; the integrity check replays them from a checkpoint.
+
 ## [Unreleased] — Milestone 2: memories for typed deeds (D87)
 
 ### Added

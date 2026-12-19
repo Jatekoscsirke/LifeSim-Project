@@ -191,6 +191,7 @@ export class SceneFlow {
       beats: scene ? scene.plan.length : 0,
       beatLabel: beat?.label ?? null,
       foe: beat?.foe ?? null,
+      twist: !!scene?.twist,
       entries: log.map((e) =>
         e.data.job === 'scene_reply'
           ? {
