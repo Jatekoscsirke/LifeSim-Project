@@ -32,11 +32,42 @@ export type AiResult<T> =
       attempts: number;
     };
 
+/**
+ * One call as it was sent and answered, for the playtest prompt log (D90).
+ * The database keeps only a hash of the prompt; this carries the full text.
+ */
+export interface AiCallTrace {
+  saveId: string | null;
+  actionId: string | null;
+  job: AiJob;
+  attempt: number;
+  provider: string;
+  model: string;
+  /** The fixed part sent first (the system text), in order. */
+  cachedPrefix: string[];
+  /** The changing part, exactly as sent on this attempt. */
+  prompt: string;
+  schemaName: string;
+  /** The raw reply, or null when the provider failed. */
+  response: string | null;
+  ok: boolean;
+  error: string | null;
+  inputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  outputTokens: number;
+  costUsd: number;
+  latencyMs: number;
+  at: Date;
+}
+
 export class AiAdapter {
   constructor(
     private readonly config: AiConfig,
     private readonly providers: Map<string, AiProvider>,
     private readonly store: SaveStore,
+    /** Called after every attempt sent to a provider (D90). Must not throw. */
+    private readonly onCall?: (trace: AiCallTrace) => void,
   ) {}
 
   async run<T>(
@@ -143,6 +174,8 @@ export class AiAdapter {
         result = check(text);
         if (!result.ok) error = result.error;
       }
+      const latencyMs = Date.now() - started;
+      const cost = costUsd(usage, price);
       this.store.logAiCall({
         saveId: ctx.saveId,
         actionId: ctx.actionId,
@@ -155,9 +188,33 @@ export class AiAdapter {
         ok: result?.ok === true,
         error,
         ...usage,
-        costUsd: costUsd(usage, price),
-        latencyMs: Date.now() - started,
+        costUsd: cost,
+        latencyMs,
       });
+      if (this.onCall) {
+        try {
+          this.onCall({
+            saveId: ctx.saveId,
+            actionId: ctx.actionId,
+            job,
+            attempt,
+            provider: provider.name,
+            model: jobCfg.model,
+            cachedPrefix: input.cachedPrefix,
+            prompt,
+            schemaName: input.schemaName,
+            response: text,
+            ok: result?.ok === true,
+            error,
+            ...usage,
+            costUsd: cost,
+            latencyMs,
+            at: new Date(),
+          });
+        } catch {
+          // A logging problem never breaks the game.
+        }
+      }
       if (result?.ok)
         return { ok: true, value: result.value, source: 'provider', attempts: attempt };
 
