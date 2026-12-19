@@ -19,6 +19,16 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: app icon and music during play (D94)
+
+### Added
+- The game has its own icon: Dave's eclipse on a dark grey-black square, on the exe, the window and the taskbar. The smallest sizes (32 and 16 px) leave out the star and the cracks so they stay readable.
+
+### Changed
+- The menu theme keeps playing when a life starts and during play, until there is in-game music (Dave). Volume and mute work the same; the Settings slider is now called Music.
+
+---
+
 ## [Unreleased] — Milestone 2: memories for typed deeds (D87)
 
 ### Added

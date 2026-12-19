@@ -1,5 +1,5 @@
 /**
- * Plays the menu theme while `on` (the title and New Life screens), looping, with the
+ * Plays the menu theme while `on` (every screen, play included since D94), looping, with the
  * fades from musicGain (D76). Electron is set to allow sound before the first click;
  * if playback is still refused, it starts on the player's first click or key press.
  */

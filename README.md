@@ -105,6 +105,7 @@ Modules from the handover:
 apps/desktop/          Electron app: main process (owns saves, lore, AI, keys), preload bridge, React window
   src/renderer/src/    App.tsx, screens/ (title, new life, settings), play/ (the play screen's parts), styles/
   e2e/                 End-to-end smoke test of the real app
+  build/               App icon (D94): icon.ico for Windows, icon.png for Linux
 packages/shared/       Zod schemas for every record, the effect and condition language, seeded RNG
 packages/engine/       Pure deterministic rules: effects, actions, year card, scenes/ (start, roll, finish, events), rewards. No I/O, no AI
 packages/core/         Node side: SQLite save store and migrations, lore importer, AI adapter and providers,

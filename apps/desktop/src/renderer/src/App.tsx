@@ -32,12 +32,8 @@ export function App() {
   const [error, setError] = useState('');
   const [showSettings, setShowSettings] = useState(false);
 
-  // The menu theme plays on the title and New Life screens and fades out when a life starts (D76).
-  useMenuMusic(
-    screen !== 'play' && status !== null,
-    status?.music.volume ?? 0,
-    status?.music.muted ?? true,
-  );
+  // The menu theme plays on every screen, play included, until there is in-game music (D76, D94).
+  useMenuMusic(status !== null, status?.music.volume ?? 0, status?.music.muted ?? true);
 
   const refreshSaves = useCallback(async () => setSaves(await api.listSaves()), []);
 

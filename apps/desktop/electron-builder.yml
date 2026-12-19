@@ -17,12 +17,15 @@ npmRebuild: false
 # Only the portable exe is built: playtests run it without installing (D89). The NSIS installer
 # was dropped; to bring it back, add `- target: nsis` here and its settings (see D14).
 win:
+  # The eclipse icon (D94): build/icon.ico holds 256 down to 16 px; 32, 24 and 16 are a simplified cut.
+  icon: build/icon.ico
   target:
     - target: portable
       arch: [x64]
 portable:
   artifactName: ${productName}-${version}-portable.${ext}
 linux:
+  icon: build/icon.png
   target: dir
   executableName: the-hollow-age
 electronVersion: 45.7.0
