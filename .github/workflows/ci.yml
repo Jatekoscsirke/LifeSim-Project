@@ -64,7 +64,7 @@ jobs:
           echo "Docs check passed."
 
   windows:
-    name: Windows installer
+    name: Windows portable build
     needs: check
     runs-on: windows-latest
     steps:
@@ -77,17 +77,17 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Tests run here too: file handling (settings, saves) behaves differently on Windows.
       - run: pnpm test
-      - name: Build installer and portable exe
+      - name: Build the portable exe
         run: pnpm dist:win
       - name: End-to-end test on the packaged Windows app
         working-directory: apps/desktop
         env:
           HOLLOW_E2E_EXECUTABLE: ${{ github.workspace }}\apps\desktop\release\win-unpacked\The Hollow Age.exe
         run: pnpm e2e
+      # Only the portable exe is uploaded, so a playtest download is just that one file (D89).
       - uses: actions/upload-artifact@v4
         with:
-          name: the-hollow-age-windows
-          path: |
-            apps/desktop/release/*.exe
+          name: the-hollow-age-windows-portable
+          path: apps/desktop/release/*-portable.exe
           if-no-files-found: error
           retention-days: 3

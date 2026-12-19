@@ -66,7 +66,7 @@ Goal: a working foundation with no gameplay yet.
 | --- | --- | --- | --- |
 | Repository and project structure | 🟩 | CI | pnpm monorepo (D10) |
 | Electron desktop app shell that launches the UI and backend | 🟩 | e2e | Sandboxed window, typed IPC bridge. Electron chosen by Dave (D9) |
-| Windows installer build | 🟩 | CI on Windows | NSIS installer + portable exe, unsigned (D14) |
+| Windows build | 🟩 | CI on Windows | Portable exe only, unsigned (D14, D89: the NSIS installer was dropped, playtests use the portable) |
 | Shared schemas (Zod) for core records | 🟩 | schemas.test | Plus the effect language (D11) |
 | SQLite save store with migrations and versioned schemas | 🟩 | store.test, save-fix.test, save-library.test | Save-format upgrades on load and a library of sample saves (D72) |
 | AI adapter (provider and model per job, JSON schemas, retries, cost tracking) | 🟩 | ai.test | Anthropic provider not yet called live (M2 bake-off) |
