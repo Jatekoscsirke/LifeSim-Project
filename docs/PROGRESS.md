@@ -2,7 +2,7 @@
 
 The one planning document (D62). Every piece of work, idea, known issue and thing waiting on Dave sits in its milestone's table with a status square (D69). Anything waiting on Dave is marked ⛔ with what it waits for. The original plan is kept at the end as reference. Source: handover v0.2, "Milestones and acceptance checks". Build in order. A milestone does not start until the owner has played the previous one and approved it.
 
-**Last updated:** 2026-12-18
+**Last updated:** 2026-12-19
 **Current milestone:** 2 — Life loop (2a approved 2026-12-15; 2b in progress, PRs 3–18 merged; Milestone 1 approved 2026-12-14).
 
 ### Status key
@@ -109,7 +109,7 @@ Goal: a 15–20 minute life that feels alive.
 | NPC records, relationships, NPC memories, generated regional NPCs | ➡️ | | Moved to Milestone 2.5 |
 | Place records (key and generated) | 🟩 | m2.test, life.test | Capitals from lore, settlements generated per run (D20) |
 | Event log (append-only) and layered summaries | 🟨 | importance.test, debug.test, e2e | Every action's line is scored 1–10 by the engine with its reasons (D66), shown in the debug panel. Layered summaries are not built |
-| Open threads | ⬜ | | |
+| Open threads | 🟩 | threads.test, store.test, save-library.test, e2e | D91, plan approved by Dave, 2026-12-18. A scene or own deed leaves at most one promise, debt, mystery or grudge (one line by the AI, the person it is about); later scenes and deeds see the open ones and can end them (kept, paid, solved, settled, broken), checked by the engine. At most 5 open, fading after 5 years untouched unless the moment scored 6+ (`threads` in `rules.yaml`, Dave). Player-visible in the new Journal on the left rail (Dave picked the clean ledger concept); debug panel lists and clears them. Text only: no rule reads them. Making them come back as card options is Returning consequences (5b). Waiting on Dave's playtest |
 | Context builder with token budget and prompt-cache ordering | ⬜ | | |
 | Minimal world scheduler and yearly chronicle | ⬜ | | Uses the data shape of the full Milestone 5b scheduler |
 | Simple tension value for pacing | ⬜ | | Full pacing phases come in Milestone 5b |

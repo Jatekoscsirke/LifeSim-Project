@@ -12,6 +12,7 @@ import type {
   DebugInfoView,
   EventLogEntry,
   GameState,
+  JournalView,
   ReplayCheck,
   SaveMeta,
   SceneOddsView,
@@ -25,6 +26,8 @@ export type {
   CustomPreviewView,
   DeathView,
   DebugInfoView,
+  JournalThreadView,
+  JournalView,
   RollResultView,
   SceneEntryView,
   SceneOddsView,
@@ -173,6 +176,8 @@ export interface HollowApi {
   options(saveId: string): Promise<YearOptionView[]>;
   yearStory(saveId: string): Promise<YearStoryView>;
   yearCard(saveId: string): Promise<YearCardView>;
+  /** The Journal (D91): open story threads and how the closed ones ended. */
+  journal(saveId: string): Promise<JournalView>;
   scene(saveId: string): Promise<SceneView | null>;
   sceneOpen(saveId: string): Promise<SceneView | null>;
   sceneOdds(saveId: string, actionId: string, text: string): Promise<SceneOddsView | null>;
@@ -187,6 +192,8 @@ export interface HollowApi {
   cost(saveId: string): Promise<CostSummary>;
   verifyReplay(saveId: string): Promise<ReplayCheck>;
   debugInfo(saveId: string): Promise<DebugInfoView>;
+  /** Debug panel only (D91): forgets every story thread of the life. */
+  debugClearThreads(saveId: string): Promise<void>;
   /** The death screen of a finished life (D70). */
   deathView(saveId: string): Promise<DeathView>;
   setApiKey(provider: KeyProvider, key: string | null): Promise<AppStatus>;
@@ -217,6 +224,7 @@ export const CHANNELS = [
   'options',
   'yearStory',
   'yearCard',
+  'journal',
   'scene',
   'sceneOpen',
   'sceneOdds',
@@ -229,6 +237,7 @@ export const CHANNELS = [
   'cost',
   'verifyReplay',
   'debugInfo',
+  'debugClearThreads',
   'deathView',
   'setApiKey',
   'setAiMode',

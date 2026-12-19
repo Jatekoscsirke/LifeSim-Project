@@ -563,6 +563,51 @@ export function DebugPanel(props: {
         </section>
 
         <section>
+          <h4>Story threads</h4>
+          {info.threads.length === 0 ? (
+            <small className="quiet">
+              No threads yet: scenes and typed deeds can leave a promise, debt, mystery or grudge.
+            </small>
+          ) : (
+            <ul className="dbg-log" data-testid="dbg-threads">
+              {info.threads.map((t) => (
+                <li key={t.id} data-testid={`dbg-thread-${t.id}`}>
+                  <b className="dbg-score">{t.importance}</b>
+                  <span>
+                    <small className="quiet">
+                      {t.id} · {t.kind} · year {t.year} · {t.status}
+                      {t.status === 'open' &&
+                        (t.yearsLeft === null ? ' · never fades' : ` · fades in ${t.yearsLeft}`)}
+                      {t.sent ? ' · sent' : ''}
+                    </small>
+                    <br />
+                    {t.text}
+                    {t.person && (
+                      <>
+                        <br />
+                        <small className="quiet">{t.person}</small>
+                      </>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <button
+            className="ghost"
+            data-testid="dbg-clear-threads"
+            disabled={info.threads.length === 0}
+            onClick={() => void api.debugClearThreads(props.saveId).then(load)}
+          >
+            Clear threads
+          </button>
+          <small className="quiet">
+            Open story threads (D91), newest first; the player sees them in the Journal.
+            &quot;Sent&quot; ones go into scene and deed prompts. Numbers in rules.yaml (threads).
+          </small>
+        </section>
+
+        <section>
           <label className="row check">
             <input
               type="checkbox"

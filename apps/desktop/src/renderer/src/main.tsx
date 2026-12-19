@@ -19,6 +19,7 @@ import './styles/debug.css';
 import './styles/scene.css';
 import './styles/stage.css';
 import './styles/hud.css';
+import './styles/journal.css';
 import './styles/roll-window.css';
 
 createRoot(document.getElementById('root')!).render(

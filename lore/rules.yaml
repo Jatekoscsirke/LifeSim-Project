@@ -90,6 +90,11 @@ importance:
 # `recentYears` years, plus older scenes scoring at least `keepFrom` (they never fade),
 # at most `keepMax` of those. Placeholders: Dave's to tune.
 memory: { recentYears: 3, keepFrom: 6, keepMax: 5 }
+# Open story threads (D91): promises, debts, mysteries and grudges scenes and deeds leave
+# open. At most `maxOpen` open (a new one pushes out the oldest that can fade); a thread
+# fades after `fadeYears` years without coming up, unless its moment scored `keepFrom`+.
+# Approved by Dave, 2026-12-18.
+threads: { maxOpen: 5, fadeYears: 5, keepFrom: 6 }
 # Ageing and death (D65, D67). Design: docs/design/lifespan-and-ageing.md.
 # Each Age Up: body age grows by the rate, hardship adds strain (mostly heals), then death is
 # rolled from body age + strain. Weights are prototype values to tune; texts approved by Dave.
