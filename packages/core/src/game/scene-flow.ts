@@ -39,6 +39,7 @@ import {
   buildBeatPrompt,
   buildIntentPrompt,
   guessIntent,
+  hintSources,
   hintText,
   modifierLabel,
   SCENE_BEAT_SCHEMA_NAME,
@@ -569,6 +570,7 @@ export class SceneFlow {
             return k ? [k.text] : [];
           }),
           hint: view ? hintText(state, view, this.lore) : null,
+          hintSources: view ? hintSources(state, view, this.lore) : [],
           rewards: view ? possibleRewards(state, content, view.optionId) : null,
           goal: o
             ? `${o.name}${o.description ? ` (${o.description.replace(/\.$/, '')})` : ''}`

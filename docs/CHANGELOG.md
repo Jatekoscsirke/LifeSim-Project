@@ -19,6 +19,28 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: scene topics fit the scene (D90)
+
+### Fixed
+- A scene's topic no longer drops in from nowhere: it must come from someone who would know it or from an object or sign in the place, with a reason from what is happening (Dave, playtest).
+- Asking about the topic and failing now gets a reaction: the person clams up, is frightened, is interrupted, doesn't know, or wants something first. The narrator can no longer ignore the question.
+- Going after the topic with a good roll always teaches it, even after the scene gave its 3 other rewards.
+
+### Changed
+- The topic may come up in the first or second moment of a scene, whichever fits, instead of always the first.
+- A mixed result on asking about the topic teaches it, but grudgingly.
+
+### Lore
+- Each knowledge entry open to ordinary scenes has a `knownBy` list: who would plausibly say it (draft, Dave to approve).
+
+### AI
+- Beat prompt: topic source and reason rules, a rule for a failed or grudging answer. Reply reader: loose follow-ups count as going after the topic.
+
+### Tests
+- Topic sources in the prompt, timing, failed and grudging answers, the cap exemption, and every ordinary-scene topic having sources.
+
+---
+
 ## [Unreleased] — Milestone 2: open story threads and the Journal (D91)
 
 ### Added

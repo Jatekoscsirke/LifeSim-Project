@@ -16,7 +16,14 @@ import {
   type SceneState,
   type SceneTemplate,
 } from '@hollow/shared';
-import { seedOfKey, seedsOf, traitCandidates, type RollModifier } from '@hollow/engine';
+import {
+  HINT_GRUDGING,
+  HINT_MISSED,
+  seedOfKey,
+  seedsOf,
+  traitCandidates,
+  type RollModifier,
+} from '@hollow/engine';
 import type { MockProvider } from '../ai/mock';
 import type { LoreBible } from '../lore/importer';
 import { capWords, NO_WORD_CAPS, wordCapLine, type WordCaps } from './length';
@@ -198,6 +205,12 @@ export function hintText(state: GameState, scene: SceneState, lore: LoreBible): 
   return lore.yearContent.rewards.knowledge.find((k) => k.id === id)?.text ?? null;
 }
 
+/** Who would plausibly say the scene's hint (D90), while it is still unlearned. */
+export function hintSources(state: GameState, scene: SceneState, lore: LoreBible): string[] {
+  if (!hintText(state, scene, lore)) return [];
+  return lore.yearContent.rewards.knowledge.find((k) => k.id === scene.hint)?.knownBy ?? [];
+}
+
 /** The character sheet the AI reads a reply against (D44). Facts only; numbers stay with the engine. */
 export function characterSheet(state: GameState, lore: LoreBible): string[] {
   const c = state.character;
@@ -254,7 +267,7 @@ export function buildIntentPrompt(
     'certain: true only for a deliberate act fully in the character\'s control that nothing resists (letting go of a branch, jumping down, sitting down, giving up, surrendering). It then happens as written with no roll. Players declare actions, not outcomes: when a reply states an outcome ("I win", "I climb it easily", "I fall and hurt myself"), read it as an attempt at that aim with certain false, unless the act itself is the deliberate, certain kind. Never certain when someone or something resists.',
     `aims: what the reply is reaching for in the story, from this list only, at most two: ${STORY_AIMS.join(', ')} (befriend = wins someone over; find = looks for, picks up or takes something useful; discover = explores or goes somewhere to find a hidden place; learn = asks, reads or listens for knowledge; impress = shows off to be noticed). Set an aim whenever the reply plausibly reaches for it, even indirectly: looking around a room or checking a body is find, following a path or slipping off to look is discover, asking anyone a question is learn. Leave it empty only when the reply reaches for none of these. The game decides what they actually get.`,
     hintText(state, scene, lore)
-      ? `pursuesHint: true only when this reply asks about, looks into or follows up this topic that came up in the scene: "${hintText(state, scene, lore)}". Otherwise false. Do not count a question about something else.`
+      ? `pursuesHint: true when this reply asks about, looks into or follows up this topic that came up in the scene, even loosely (asking what someone meant by it, pressing them on it, looking into the thing it points at): "${hintText(state, scene, lore)}". Otherwise false. Do not count a question about something else.`
       : 'pursuesHint: false.',
     `situations: what kind of moment this is, from this list only, at most four (usually none or one). Judge the moment and what the character is doing in it, not the words they chose: ${lore.yearContent.seeds.situations.map((s) => `${s.id} = ${s.means}`).join('; ')}.`,
     'note: one short line explaining the judgement, in plain words for the player.',
@@ -278,6 +291,8 @@ export function buildBeatPrompt(
     sizes?: RewardFile['sizes'];
     knowledge?: string[];
     hint?: string | null;
+    /** Who would plausibly say the hint (D90); empty = it comes from the place itself. */
+    hintSources?: string[];
     /** What the scene is for: the option or lead step, so every beat works toward it. */
     goal?: string | null;
     /** Rewards still possible here (D56): one suggestion goes after one of them (D58). */
@@ -356,7 +371,22 @@ export function buildBeatPrompt(
       ? `The player tried something impossible here: "${impossible.slice(0, 200)}". No roll was made and nothing changes. In-world, show briefly why it cannot happen (such a thing does not exist here or is beyond them), then return to the same moment and stop on that same moment.`
       : '',
     extra.hint && !done
-      ? `A topic for this scene: "${extra.hint}". Unless it has already come up in the story so far, bring it up in this moment, naturally, as a remark, a rumour or a name dropped in passing, clearly enough that the player could ask about it, without explaining it or giving more than a hint. The character learns more only if they go after it.`
+      ? [
+          `A topic for this scene: "${extra.hint}". It must grow out of the scene, never drop in from nowhere: someone or something here has a reason to bring it up (what they are doing, something they found, a mark, a book, a fear).`,
+          extra.hintSources?.length
+            ? `Only someone who would know it says it: ${extra.hintSources.join('; ')}. One of them may be here or turn up; if none could be, let it come from an object or a sign in the place instead of a person.`
+            : 'Let it come from the place itself: something found, seen or overheard here.',
+          scene.results.length === 0
+            ? 'Bring it up in this moment or the next, whichever fits the scene better.'
+            : 'If it has not come up in the story so far, bring it up now.',
+          'Give only a hint, clearly enough that the player could ask about it, without explaining it. The character learns more only if they go after it.',
+        ].join(' ')
+      : '',
+    facts.includes(HINT_MISSED)
+      ? 'The player went after the topic that came up and learned nothing more. The person (or the trail) must react to being asked: show why nothing came of it (they clam up, are frightened, are interrupted, do not truly know, or want something first). Never ignore the question.'
+      : '',
+    facts.includes(HINT_GRUDGING)
+      ? 'The topic was answered, but grudgingly: give the answer with suspicion, a warning or a look that says they asked too much.'
       : '',
     !done &&
     extra.rewards &&
