@@ -159,6 +159,10 @@ export const ActionOutcomeSchema = z.object({
   plainSummary: z.string(),
   /** A scene reply's or own deed's result, 0 (disaster) to 4 (triumph); absent for other actions. */
   beatStep: z.number().int().min(0).max(4).optional(),
+  /** A rolled beat's or own deed's d20 face, bonus and target, for the roll window (D88). */
+  beatRoll: z
+    .object({ roll: z.number().int(), bonus: z.number().int(), target: z.number().int() })
+    .optional(),
   /** Set when this action ended the year (its last month spent): the new year's summary. */
   newYear: z.string().optional(),
 });

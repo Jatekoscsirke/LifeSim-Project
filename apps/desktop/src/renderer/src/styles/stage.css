@@ -47,8 +47,7 @@
   background: none;
   padding: 0;
 }
-.stage-choices > .custom-card,
-.stage-choices .odds-card {
+.stage-choices > .custom-card {
   width: 36vw;
   min-width: 440px;
   background: rgba(14, 10, 16, 0.94);

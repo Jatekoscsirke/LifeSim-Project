@@ -25,3 +25,8 @@ interface ImportMeta {
     options: { eager: true; import: 'default' },
   ): Record<string, T>;
 }
+/** A file bundled as is, imported as its URL (the d20 model). */
+declare module '*?url' {
+  const src: string;
+  export default src;
+}

@@ -164,6 +164,16 @@ export function beatOdds(
   return out;
 }
 
+/** The outcome step (0..4) for each d20 face 1..20, for the roll window's rows (D88). */
+export function beatFaces(
+  bonus: number,
+  target: number,
+  boldness: SceneIntent['boldness'],
+  margins: { disaster: number; success: number; triumph: number },
+): number[] {
+  return Array.from({ length: 20 }, (_, i) => stepForRoll(i + 1, bonus, target, boldness, margins));
+}
+
 /** The roll bonus an item gives when it fits the attribute (D47), from scene-rewards.yaml. */
 export function gearBonus(content: YearContent, item: { rare: boolean }): number {
   return item.rare ? content.rewards.gearBonus.rare : content.rewards.gearBonus.normal;

@@ -25,6 +25,7 @@ export type {
   CustomPreviewView,
   DeathView,
   DebugInfoView,
+  RollResultView,
   SceneEntryView,
   SceneOddsView,
   SceneView,

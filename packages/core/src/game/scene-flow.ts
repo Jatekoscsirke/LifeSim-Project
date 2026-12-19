@@ -9,6 +9,7 @@ import {
   resolveAction,
   beatModifiers,
   fitIntent,
+  beatFaces,
   beatOdds,
   beatTarget,
   findOption,
@@ -25,6 +26,7 @@ import {
   type ActionOutcome,
   type GameState,
   type EventLogEntry,
+  type RollResultView,
   type SceneOddsView,
   type SceneView,
 } from '@hollow/shared';
@@ -56,6 +58,27 @@ import {
 
 import { once } from './once';
 import type { ActionResponse } from './service';
+
+/** A rolled outcome's d20 face, bonus, target and step (D88); null when nothing was rolled. */
+export function rollResult(outcome: ActionOutcome): RollResultView | null {
+  const r = outcome.beatRoll;
+  return r && outcome.beatStep !== undefined ? { ...r, step: outcome.beatStep } : null;
+}
+
+/** Reads a stored roll result back from the event log; anything malformed reads as none. */
+function dieOf(v: unknown): RollResultView | null {
+  if (!v || typeof v !== 'object') return null;
+  const d = v as Record<string, unknown>;
+  const ok = ['roll', 'bonus', 'target', 'step'].every((k) => Number.isInteger(d[k]));
+  return ok
+    ? {
+        roll: d.roll as number,
+        bonus: d.bonus as number,
+        target: d.target as number,
+        step: d.step as number,
+      }
+    : null;
+}
 
 /** The odds card for one beat's reply (D44): every modifier, the target and the chances. */
 export function oddsView(
@@ -95,6 +118,10 @@ export function oddsView(
       : intent.certain
         ? [0, 0, 100, 0, 0]
         : beatOdds(bonus, target, intent.boldness, t.margins),
+    faces:
+      !intent.possible || intent.certain
+        ? []
+        : beatFaces(bonus, target, intent.boldness, t.margins),
     certain: intent.certain,
     estimate,
   };
@@ -175,6 +202,7 @@ export class SceneFlow {
               mods: Array.isArray(e.data.mods)
                 ? (e.data.mods as { label: string; value: number }[])
                 : [],
+              die: dieOf(e.data.die),
             }
           : {
               kind: 'narration' as const,
@@ -183,6 +211,7 @@ export class SceneFlow {
               roll: null,
               check: null,
               mods: [],
+              die: null,
             },
       ),
       suggestions: scene
@@ -394,6 +423,8 @@ export class SceneFlow {
                 : `${this.lore.rules.stats.find((x) => x.key === intent.attribute)?.name ?? intent.attribute}, ${intent.boldness}`,
               // Every modifier on the roll, as the odds card showed it (D44).
               mods: odds.mods,
+              // The d20 face for the roll window's result (D88).
+              die: rollResult(outcome),
             },
           },
         ];

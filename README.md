@@ -68,7 +68,7 @@ CI runs on every pull request and on pushes to `main`, and builds the Windows in
 - The official Anthropic SDK (Claude) and OpenAI SDK (ChatGPT, and DeepSeek through its OpenAI-compatible API), behind our own adapter; a mock provider by default
 - Vitest for unit and integration tests, Playwright for the Electron end-to-end test
 - electron-builder for the Windows NSIS installer and portable exe
-- No third-party game engine: the rules (year engine, action resolver, seeded dice) are our own deterministic TypeScript engine; Three.js only for optional 3D models in Milestone 9
+- No third-party game engine: the rules (year engine, action resolver, seeded dice) are our own deterministic TypeScript engine; Three.js only for presentation: the 3D die in the roll window (D88) now, optional 3D models in Milestone 9
 
 Details and reasons for each choice are in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
@@ -161,6 +161,7 @@ The true answer. Never sent until the player has unlocked it.
   - lore: importer errors, and leak tests that a locked secret (a canary string) never leaves the lore store
   - year card: path weights, the 6-options-per-path balance for childhood and adulthood, social-rank and realm locks, changing direction (a mercenary turning priest)
   - scenes: odds, certain acts, rewards, hints and leads; crash and retry safety (a reply saved just before a crash is narrated on retry, never applied twice); the window cannot send scene actions straight to the engine
+  - roll window (D88): each outcome row's d20 faces match the odds and the roll rule; scene replies and own deeds hand the window the face the engine rolled and the story used; the 3D die's faces are numbered like a real d20 and each rolled face turns to the viewer upright (`die3d.test`)
   - scene closer (D85): one memory per scene, scored by the engine; a broken closing falls back to a cheap call, then to the engine's line; written once and restored after a crash from the recorded closing at no cost; later scenes get the recent and important memories; hidden from the player
   - memories for typed deeds (D87): one per moment (a deed and its follow-ups), rewritten by each follow-up; none for typed button matches; typed actions get the Remembered block too
   - ways to rest, work and train (D80): months, ages and blocks on the Actions list; trade pay and path growth; only hard labour adds strain; years in the same work for Restless; a bad roll hurts only a physical attribute; the teacher's price and bonus; studying a path; the quiet season's strain
