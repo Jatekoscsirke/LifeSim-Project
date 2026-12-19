@@ -19,6 +19,14 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: portable-only Windows build (D89)
+
+### Removed
+- The Windows NSIS installer is no longer built (Dave). Playtests use only the portable exe.
+
+### Changed
+- CI uploads the portable exe on its own as the `the-hollow-age-windows-portable` artifact, so a playtest download is just that one file instead of a zip with both executables.
+
 ## [Unreleased] — Milestone 2: scene size and wildcard on the year choices (D86)
 
 ### Fixed

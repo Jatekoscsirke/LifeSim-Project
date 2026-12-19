@@ -28,8 +28,8 @@ The owner writes the lore, key characters, key locations and bosses. Everything 
 
 **Players (Windows)**
 
-1. Download the latest build from the repository's **Actions** tab: open the newest green _CI_ run and download the `the-hollow-age-windows` artifact.
-2. Run `The Hollow Age-<version>-setup.exe` to install, or `The Hollow Age-<version>-portable.exe` to run without installing. The builds are not code-signed yet, so Windows SmartScreen may say "Windows protected your PC": choose **More info → Run anyway**.
+1. Download the latest build from the repository's **Actions** tab: open the newest green _CI_ run and download the `the-hollow-age-windows-portable` artifact.
+2. Unzip it and run `The Hollow Age-<version>-portable.exe`; nothing is installed (D89). The builds are not code-signed yet, so Windows SmartScreen may say "Windows protected your PC": choose **More info → Run anyway**.
 3. Saves live in `%APPDATA%\The Hollow Age\data\saves.sqlite`. Back up that file to back up every save; delete it to start fresh. Settings (AI mode, encrypted API key, music volume) are in `settings.json` next to it.
 
 **Developers**
@@ -42,10 +42,10 @@ pnpm dev              # run the desktop app in development (mock AI, no key need
 pnpm check            # typecheck, lint, format check, unit tests, lore check
 pnpm balance          # simulate 300 lives with the mock AI and print the balance table
 pnpm e2e              # build the app and run the end-to-end smoke test
-pnpm dist:win         # build the Windows installer and portable exe (on Windows)
+pnpm dist:win         # build the Windows portable exe (on Windows)
 ```
 
-CI runs on every pull request and on pushes to `main`, and builds the Windows installer each time. Changes that only touch `docs/` or this README skip CI (D38); lore Markdown always runs it. Any branch can be run by hand from the Actions tab.
+CI runs on every pull request and on pushes to `main`, and builds the Windows portable exe each time. Changes that only touch `docs/` or this README skip CI (D38); lore Markdown always runs it. Any branch can be run by hand from the Actions tab.
 
 ## 4. Configuration
 
@@ -67,7 +67,7 @@ CI runs on every pull request and on pushes to `main`, and builds the Windows in
 - Zod 4 schemas shared by the engine, the save store and AI output validation
 - The official Anthropic SDK (Claude) and OpenAI SDK (ChatGPT, and DeepSeek through its OpenAI-compatible API), behind our own adapter; a mock provider by default
 - Vitest for unit and integration tests, Playwright for the Electron end-to-end test
-- electron-builder for the Windows NSIS installer and portable exe
+- electron-builder for the Windows portable exe
 - No third-party game engine: the rules (year engine, action resolver, seeded dice) are our own deterministic TypeScript engine; Three.js only for optional 3D models in Milestone 9
 
 Details and reasons for each choice are in [`docs/DECISIONS.md`](docs/DECISIONS.md).
@@ -111,7 +111,7 @@ packages/core/         Node side: SQLite save store and migrations, lore importe
                        game/ (service, scene-flow, custom-flow, year-card-view, prompts), sim/ (balance simulation)
 lore/                  The lore bible: manifest, rules and tuning YAML, year options, narrator voice, one Markdown file per entry
 docs/                  Handover, changelog, decision log, progress tracker; content/ holds Dave's approved option lists
-.github/workflows/     CI: checks on Linux, Windows installer build and packaged-app test on Windows
+.github/workflows/     CI: checks on Linux, Windows portable build and packaged-app test on Windows
 ```
 
 ## 8. Lore authoring
@@ -190,7 +190,7 @@ Milestones 1–9 from the handover. The whole plan lives in one document, [`PROG
 
 ## 13. Building and releasing
 
-- CI (`.github/workflows/ci.yml`) runs typecheck, lint, format check, tests and the lore check on Linux, then on Windows builds the NSIS installer and the portable exe, runs the end-to-end test against the packaged app, and uploads both executables as the `the-hollow-age-windows` artifact (kept 3 days, D64).
+- CI (`.github/workflows/ci.yml`) runs typecheck, lint, format check, tests and the lore check on Linux, then on Windows builds the portable exe, runs the end-to-end test against the packaged app, and uploads only the portable exe as the `the-hollow-age-windows-portable` artifact (kept 3 days, D64; no installer since D89).
 - Locally on Windows: `pnpm dist:win`; output in `apps/desktop/release/`.
 - CI builds are playtest builds with the debug panel (F9, D63). Set `HOLLOW_RELEASE=1` when building to leave it out.
 - Builds are not code-signed yet (decision D14). Signing is needed only before distributing the game to other people.
