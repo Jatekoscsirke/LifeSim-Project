@@ -38,6 +38,14 @@ Section types used in each release:
 ### Tests
 - deed-memory.test: one memory per deed and per moment, rewritten by follow-ups, none for button matches, the Remembered block in the read and story prompts without the moment being played, the fallback and plain paths, crash repair at no cost, and the debug list.
 
+## [Unreleased] — Milestone 2: portable-only Windows build (D89)
+
+### Removed
+- The Windows NSIS installer is no longer built (Dave). Playtests use only the portable exe.
+
+### Changed
+- CI uploads the portable exe on its own as the `the-hollow-age-windows-portable` artifact, so a playtest download is just that one file instead of a zip with both executables.
+
 ## [Unreleased] — Milestone 2: scene size and wildcard on the year choices (D86)
 
 ### Fixed
