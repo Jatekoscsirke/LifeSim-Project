@@ -47,7 +47,8 @@ Section types used in each release:
 - The game has its own icon: Dave's eclipse on a dark grey-black square, on the exe, the window and the taskbar. The smallest sizes (32 and 16 px) leave out the star and the cracks so they stay readable.
 
 ### Changed
-- The menu theme keeps playing when a life starts and during play, until there is in-game music (Dave). Volume and mute work the same; the Settings slider is now called Music.
+- Game music: while a life is played, Dave's "Harbor and Meadow" loops instead of the menu theme (Dave). The menu theme stays on the menus; going between them fades one out and the other in. Volume and mute work the same for both; the Settings slider is now called Music.
+- New file `game-theme.ogg`: "Harbor and Meadow - Continuous Mix" (about 20 minutes), converted from Dave's 215 MB WAV to Vorbis at about 105 kbit/s (15 MB).
 
 ---
 
