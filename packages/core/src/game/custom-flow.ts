@@ -8,8 +8,8 @@ import { deedScene, deedSceneIntent, resolveAction } from '@hollow/engine';
 import {
   CustomReadSchema,
   OUTCOME_STEPS,
-  SceneClosingSchema,
-  type SceneClosing,
+  StoryClosingSchema,
+  type StoryClosing,
   type ActionOutcome,
   type ActionRequest,
   type CustomDoneView,
@@ -43,6 +43,7 @@ import {
   rememberedMemories,
   SCENE_CLOSING_SCHEMA_NAME,
 } from './memory';
+import { applyThreads, openThreads, THREAD_RULES, threadsBlock } from './threads';
 import { seedLine } from './scene';
 import { oddsView, rollResult } from './scene-flow';
 import { once } from './once';
@@ -448,12 +449,13 @@ export class CustomFlow {
             year,
             run.map((e) => String(e.data.forAction)),
           ),
-          closing: deed ? DEED_CLOSING_RULES : undefined,
+          threads: this.threadsFor(saveId, year, run[0] ? String(run[0].data.forAction) : actionId),
+          closing: deed ? `${DEED_CLOSING_RULES}\n${THREAD_RULES}` : undefined,
         },
       ),
     };
     const ctx = { saveId, actionId, costLimitUsd: state.meta.costLimitUsd };
-    let closing: SceneClosing | null = null;
+    let closing: StoryClosing | null = null;
     const r = deed
       ? await this.deps.ai.run(
           'scene_narration',
@@ -466,7 +468,7 @@ export class CustomFlow {
           ctx,
         );
     if (r.ok && 'closing' in r.value)
-      closing = (r.value as { closing: SceneClosing | null }).closing;
+      closing = (r.value as { closing: StoryClosing | null }).closing;
     if (r.ok)
       this.deps.store.appendEvent(saveId, {
         year,
@@ -492,7 +494,7 @@ export class CustomFlow {
     saveId: string,
     state: GameState,
     actionId: string,
-    closing: SceneClosing | null | undefined,
+    closing: StoryClosing | null | undefined,
   ): Promise<void> {
     const store = this.deps.store;
     const log = store.eventLog(saveId);
@@ -531,15 +533,41 @@ export class CustomFlow {
         'scene_closer_fallback',
         {
           cachedPrefix: buildFixedPrefix(this.lore),
-          prompt: buildClosingPrompt(state.character.name, 'an own deed', facts, story),
+          prompt: buildClosingPrompt(
+            state.character.name,
+            'an own deed',
+            facts,
+            story,
+            this.threadsFor(saveId, run[0]!.year, opening),
+          ),
           schemaName: SCENE_CLOSING_SCHEMA_NAME,
-          schema: SceneClosingSchema,
+          schema: StoryClosingSchema,
         },
         { saveId, actionId, costLimitUsd: state.meta.costLimitUsd },
       );
       closing = r.ok ? r.value : plainClosing(facts, String(run[0]!.data.text ?? 'an own deed'));
       source = r.ok ? 'fallback' : 'plain';
     }
+    const importance = Math.max(
+      this.lore.rules.importance.default,
+      ...lines.map((e) => e.importance),
+    );
+    // Loose ends (D91): a deed can open one and settle the ones it was sent.
+    applyThreads(
+      store,
+      saveId,
+      closing,
+      {
+        openedBy: opening,
+        closedBy: actionId,
+        from: 'deed',
+        optionId: 'own_deed',
+        year: run[0]!.year,
+        age: run[0]!.age,
+        importance,
+      },
+      this.lore.rules.threads,
+    );
     store.putMemory(saveId, {
       ...closing,
       actionId: opening,
@@ -548,10 +576,19 @@ export class CustomFlow {
       year: run[0]!.year,
       age: run[0]!.age,
       optionId: 'own_deed',
-      importance: Math.max(this.lore.rules.importance.default, ...lines.map((e) => e.importance)),
+      importance,
       source,
       known: 'player',
     });
+  }
+
+  /**
+   * The "Open threads" block for a typed action's prompts (D91), leaving out the thread
+   * its own moment opened (the moment is already in the prompt).
+   */
+  private threadsFor(saveId: string, year: number, opening: string): string {
+    const open = openThreads(this.deps.store.threads(saveId), year, this.lore.rules.threads);
+    return threadsBlock(open.filter((t) => t.openedBy !== opening));
   }
 
   /** After a crash between saving and narrating, a retry tells the missing story. */

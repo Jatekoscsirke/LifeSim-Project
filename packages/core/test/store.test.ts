@@ -32,9 +32,9 @@ describe('save store', () => {
     });
     store.close();
     const raw = new Database(dbPath);
-    // Undo migrations 3 and 4 too, so the file looks like a version 1 save file.
+    // Undo migrations 3 to 5 too, so the file looks like a version 1 save file.
     raw.exec(
-      'DROP TABLE scene_memories; DROP TABLE checkpoints; ALTER TABLE actions DROP COLUMN rules;',
+      'DROP TABLE story_threads; DROP TABLE scene_memories; DROP TABLE checkpoints; ALTER TABLE actions DROP COLUMN rules;',
     );
     raw.pragma('user_version = 1');
     raw.close();

@@ -7,16 +7,24 @@ import {
   pathWeights,
   realmHere,
 } from '@hollow/engine';
-import type { DebugInfoView, EventLogEntry, GameState, SceneMemory } from '@hollow/shared';
+import type {
+  DebugInfoView,
+  EventLogEntry,
+  GameState,
+  SceneMemory,
+  StoryThread,
+} from '@hollow/shared';
 import type { LoreBible } from '../lore/importer';
 import { findOption } from '@hollow/engine';
 import { rememberedMemories } from './memory';
+import { threadAt, yearsLeft } from './threads';
 
 export function buildDebugInfo(
   state: GameState,
   lore: LoreBible,
   log: EventLogEntry[],
   memories: SceneMemory[] = [],
+  threads: StoryThread[] = [],
 ): DebugInfoView {
   const c = state.character;
   const file = lore.yearContent.file;
@@ -116,5 +124,20 @@ export function buildDebugInfo(
         people: m.people.map((p) => `${p.name} (${p.role})`),
       }));
     })(),
+    threads: [...threads].reverse().map((raw) => {
+      const t = threadAt(raw, state.meta.currentYear, lore.rules.threads);
+      return {
+        id: t.id,
+        kind: t.kind,
+        status: t.status,
+        year: t.year,
+        importance: t.importance,
+        yearsLeft:
+          t.status === 'open' ? yearsLeft(t, state.meta.currentYear, lore.rules.threads) : null,
+        sent: t.status === 'open',
+        text: t.text,
+        person: t.person ? `${t.person.name} (${t.person.role})` : null,
+      };
+    }),
   };
 }

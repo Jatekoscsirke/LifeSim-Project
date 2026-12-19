@@ -562,7 +562,10 @@ try {
     state: 'attached',
   });
   check(true, 'the typed action is done and shown in the story with what it was read as');
-  await win.fill('[data-testid=scene-input]', 'I spend the season gathering herbs to sell');
+  await win.fill(
+    '[data-testid=scene-input]',
+    'I spend the season gathering herbs to sell, as I promised Mira',
+  );
   await win.click('[data-testid=scene-send]');
   await win.waitForSelector('[data-testid=custom-card][data-kind=deed]');
   check(
@@ -586,6 +589,22 @@ try {
     state: 'attached',
   });
   check(true, 'an own deed is rolled and told in the story');
+  // Open story threads (D91): the deed's promise is written in the Journal.
+  await win.click('[data-testid=rail-journal]');
+  await win.waitForSelector('[data-testid=window-journal] [data-testid=journal-row-t1]');
+  check(
+    /Promise/.test((await win.textContent('[data-testid=journal-detail]')) ?? ''),
+    'a promise made in a deed shows in the Journal',
+  );
+  await win.click('[data-testid=journal-filter-closed]');
+  await win.waitForSelector('[data-testid=journal-empty]');
+  check(true, 'the Journal filters by kind and closed threads');
+  await win.click('[data-testid=journal-filter-all]');
+  await win.waitForTimeout(300);
+  if (shots) await win.screenshot({ path: join(shots, 'm2-journal.png') });
+  await win.keyboard.press('Escape');
+  await win.waitForSelector('[data-testid=window-journal]', { state: 'detached' });
+  check(true, 'Escape closes the Journal');
   await win.fill('[data-testid=scene-input]', 'I take out my phone and film it');
   await win.click('[data-testid=scene-send]');
   await win.waitForSelector('[data-testid=custom-card][data-kind=refused]');

@@ -13,6 +13,7 @@ import {
   SAVE_SCHEMA_VERSION,
   SaveMetaSchema,
   SceneMemorySchema,
+  StoryThreadSchema,
   TraitSchema,
   type ActionOutcome,
   type ActionRequest,
@@ -22,6 +23,7 @@ import {
   type SaveMeta,
   type SceneMemory,
   type SceneMemoryInput,
+  type StoryThread,
 } from '@hollow/shared';
 import { LATEST_DB_VERSION, MIGRATIONS } from './migrations';
 import { SAVE_UPGRADES, upgradeState, type RawState, type SaveUpgrade } from './save-upgrades';
@@ -491,6 +493,49 @@ export class SaveStore {
         source: r.source,
       }),
     );
+  }
+
+  // --- Open story threads (D91) -------------------------------------------------
+
+  /**
+   * Saves a new thread under the next short id ("t1", "t2"...). A second thread for the
+   * same opening action is ignored; returns the saved thread, or null when ignored.
+   */
+  addThread(saveId: string, thread: Omit<StoryThread, 'id'>): StoryThread | null {
+    const seq = (
+      this.db
+        .prepare('SELECT COALESCE(MAX(seq), 0) + 1 AS n FROM story_threads WHERE save_id = ?')
+        .get(saveId) as { n: number }
+    ).n;
+    const t = StoryThreadSchema.parse({ ...thread, id: `t${seq}` });
+    const r = this.db
+      .prepare(
+        'INSERT OR IGNORE INTO story_threads (save_id, id, seq, opened_by, status, thread) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .run(saveId, t.id, seq, t.openedBy, t.status, JSON.stringify(t));
+    return r.changes > 0 ? t : null;
+  }
+
+  /** Rewrites a thread (an ending, a touch, fading, or a deed moment's new wording). */
+  putThread(saveId: string, thread: StoryThread): void {
+    const t = StoryThreadSchema.parse(thread);
+    this.db
+      .prepare('UPDATE story_threads SET status = ?, thread = ? WHERE save_id = ? AND id = ?')
+      .run(t.status, JSON.stringify(t), saveId, t.id);
+  }
+
+  /** Every thread of a life, oldest first. */
+  threads(saveId: string): StoryThread[] {
+    return (
+      this.db
+        .prepare('SELECT thread FROM story_threads WHERE save_id = ? ORDER BY seq')
+        .all(saveId) as { thread: string }[]
+    ).map((r) => StoryThreadSchema.parse(JSON.parse(r.thread)));
+  }
+
+  /** Debug panel (F9): forgets every thread of a life. */
+  clearThreads(saveId: string): void {
+    this.db.prepare('DELETE FROM story_threads WHERE save_id = ?').run(saveId);
   }
 
   // --- Event log --------------------------------------------------------------

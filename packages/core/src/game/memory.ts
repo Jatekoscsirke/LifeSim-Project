@@ -5,7 +5,8 @@
  * it when that is missing, and the engine's own line is used when both fail.
  * Memories are text for the AI only: no rule reads them, so they never change the game.
  */
-import type { Ruleset, SceneClosing, SceneMemory } from '@hollow/shared';
+import type { Ruleset, SceneMemory, StoryClosing } from '@hollow/shared';
+import { THREAD_RULES } from './threads';
 import type { MockProvider } from '../ai/mock';
 
 export const SCENE_END_SCHEMA_NAME = 'scene_end';
@@ -36,10 +37,14 @@ export function buildClosingPrompt(
   optionName: string,
   facts: string,
   story: string[],
+  threads = '',
 ): string {
   return [
     `Job: read a finished scene from the life of ${name} and write what later years should remember of it.`,
     CLOSING_RULES.split('\n').slice(1).join('\n'),
+    // Loose ends (D91): the same notes the closing narration gives.
+    THREAD_RULES.split('\n').slice(1).join('\n'),
+    threads,
     `Scene: ${optionName}.`,
     facts ? `Outcome facts: ${facts}` : '',
     story.length ? `The scene as told:\n${story.map((x) => x.slice(0, 1500)).join('\n---\n')}` : '',
@@ -49,9 +54,16 @@ export function buildClosingPrompt(
 }
 
 /** The engine's own memory when the AI gives none: its plain line, no facts or people. */
-export function plainClosing(facts: string, optionName: string): SceneClosing {
+export function plainClosing(facts: string, optionName: string): StoryClosing {
   const text = (facts || `This year: ${optionName}.`).replace(/\s+/g, ' ').trim();
-  return { summary: text.slice(0, 300), facts: [], people: [] };
+  return {
+    summary: text.slice(0, 300),
+    facts: [],
+    people: [],
+    thread: null,
+    ended: [],
+    touched: [],
+  };
 }
 
 /**

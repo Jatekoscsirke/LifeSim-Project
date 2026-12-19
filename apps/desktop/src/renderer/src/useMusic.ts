@@ -1,21 +1,31 @@
 /**
- * Plays the menu theme while `on` (the title and New Life screens), looping, with the
- * fades from musicGain (D76). Electron is set to allow sound before the first click;
- * if playback is still refused, it starts on the player's first click or key press.
+ * Plays a track while `on`, looping, with the fades from musicGain (D76). The menu theme
+ * plays on the menus and Dave's "Harbor and Meadow" while a life is played (D92); a new
+ * track fades the old one out and itself in. Electron is set to allow sound before the
+ * first click; if playback is still refused, it starts on the player's first click or key press.
  */
 import { useEffect, useRef } from 'react';
-import theme from './assets/menu-theme.ogg';
+import gameTheme from './assets/game-theme.ogg';
+import menuTheme from './assets/menu-theme.ogg';
 import { FADE_OUT_S, musicGain } from './musicGain';
+
+/** The tracks: the menu theme (D76) and the music while playing a life (D92). */
+export const TRACKS = { menu: menuTheme, game: gameTheme } as const;
 
 const TICK_MS = 50;
 
-export function useMenuMusic(on: boolean, volume: number, muted: boolean): void {
+export function useMusic(
+  track: keyof typeof TRACKS,
+  on: boolean,
+  volume: number,
+  muted: boolean,
+): void {
   const setting = useRef({ volume, muted });
   setting.current = { volume, muted };
 
   useEffect(() => {
     if (!on) return;
-    const audio = new Audio(theme);
+    const audio = new Audio(TRACKS[track]);
     audio.loop = true;
     audio.volume = 0;
     const started = performance.now();
@@ -56,5 +66,5 @@ export function useMenuMusic(on: boolean, volume: number, muted: boolean): void 
       removeRetry();
       stopped = performance.now();
     };
-  }, [on]);
+  }, [on, track]);
 }
