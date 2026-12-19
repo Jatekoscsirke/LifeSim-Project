@@ -282,8 +282,16 @@ export const SceneClosingSchema = z.object({
 export type SceneClosing = z.infer<typeof SceneClosingSchema>;
 
 export const SceneMemorySchema = SceneClosingSchema.extend({
-  /** The action that ended the scene (the last reply, walking away, or an instant year's pick). */
+  /**
+   * The action the memory is keyed by: for a scene, the one that ended it (the last
+   * reply, walking away, or an instant year's pick); for a typed deed, the deed that
+   * opened the moment (D87).
+   */
   actionId: ActionIdSchema,
+  /** A year scene's memory (D85) or a typed own deed's moment (D87). */
+  kind: z.enum(['scene', 'deed']).default('scene'),
+  /** A deed moment: the last action it covers, so a follow-up rewrites it once (D87). */
+  through: ActionIdSchema.nullable().default(null),
   year: z.number().int(),
   age: z.number().int(),
   optionId: z.string(),
@@ -294,6 +302,8 @@ export const SceneMemorySchema = SceneClosingSchema.extend({
   known: z.literal('player').default('player'),
 });
 export type SceneMemory = z.infer<typeof SceneMemorySchema>;
+/** A memory to save: kind and through may be left out (a scene's). */
+export type SceneMemoryInput = z.input<typeof SceneMemorySchema>;
 
 export const EventLogEntrySchema = z.object({
   seq: z.number().int().min(0),

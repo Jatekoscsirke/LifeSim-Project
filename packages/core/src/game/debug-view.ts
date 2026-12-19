@@ -104,7 +104,10 @@ export function buildDebugInfo(
       return [...memories].reverse().map((m) => ({
         year: m.year,
         age: m.age,
-        option: findOption(lore.yearContent, m.optionId)?.name ?? m.optionId,
+        option:
+          m.kind === 'deed'
+            ? 'Own deed'
+            : (findOption(lore.yearContent, m.optionId)?.name ?? m.optionId),
         importance: m.importance,
         source: m.source,
         sent: sent.has(m),

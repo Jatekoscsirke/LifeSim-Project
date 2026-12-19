@@ -19,6 +19,25 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: memories for typed deeds (D87)
+
+### Added
+- Own deeds typed in the box are remembered like year scenes: a short summary, up to 3 facts and up to 3 named people, scored by the engine. A deed and its follow-ups make one memory, rewritten as the moment goes on (Dave).
+- Typed actions see what is remembered: the reader and the narrator get the same "Remembered" block as scenes, so "I give Hella her knives back" knows who Hella is. Scenes see deed memories too.
+- Debug panel (F9): deed memories show as "Own deed" in the Memories list.
+
+### Changed
+- Typed lines that only match a button (rest, work, train, travel) leave no memory, like the button (Dave).
+
+### AI
+- An own deed's story uses the new `custom_deed_story` schema, which also returns the moment's closing. A missing closing falls back to `scene_closer_fallback`, then to the engine's line. Typed button matches keep `custom_story`.
+
+### Save format
+- No migration: a memory's kind (scene or deed) and the last action it covers sit in its JSON; old memories read as scenes.
+
+### Tests
+- deed-memory.test: one memory per deed and per moment, rewritten by follow-ups, none for button matches, the Remembered block in the read and story prompts without the moment being played, the fallback and plain paths, crash repair at no cost, and the debug list.
+
 ## [Unreleased] — Milestone 2: portable-only Windows build (D89)
 
 ### Removed

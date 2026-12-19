@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import {
   DEED_SIZES,
+  SceneClosingSchema,
   type CustomRead,
   type GameState,
   type Realm,
@@ -20,11 +21,22 @@ import { characterSheet, guessIntent, placeLine, traitLabel } from './scene';
 
 export const CUSTOM_READ_SCHEMA_NAME = 'custom_read';
 export const CUSTOM_STORY_SCHEMA_NAME = 'custom_story';
+/** A typed own deed's story, which also returns the moment's memory (D87). */
+export const CUSTOM_DEED_STORY_SCHEMA_NAME = 'custom_deed_story';
 
 export const CustomStorySchema = z.object({
   narration: z.string().min(1).max(2000),
 });
 export type CustomStory = z.infer<typeof CustomStorySchema>;
+
+/**
+ * An own deed's story plus the memory of its moment (D87). A missing or broken closing
+ * becomes null instead of failing the story; the fallback call writes it then.
+ */
+export const CustomDeedStorySchema = CustomStorySchema.extend({
+  closing: SceneClosingSchema.nullable().catch(null),
+});
+export type CustomDeedStory = z.infer<typeof CustomDeedStorySchema>;
 
 /** What a typed action could match: the buttons and their targets, by id and name. */
 export interface CustomTargets {
@@ -88,6 +100,7 @@ export function buildCustomReadPrompt(
   targets: CustomTargets,
   text: string,
   moment: MomentLine[] = [],
+  remembered = '',
 ): string {
   const traits = traitCandidates(state, lore.yearContent);
   return [
@@ -118,6 +131,7 @@ export function buildCustomReadPrompt(
     `Attributes (key = name): ${lore.rules.stats.map((s) => `${s.key} = ${s.name}`).join('; ')}.`,
     `Places (id = name): ${list(targets.places)}.`,
     `This year's card (id = name): ${list(targets.options)}.`,
+    remembered,
     moment.length ? `Moment so far (oldest first):\n${momentText(moment)}` : '',
     `Player's words: """${quoteWords(text)}"""`,
   ]
@@ -135,6 +149,7 @@ export function buildCustomStoryPrompt(
   facts: string,
   moment: MomentLine[] = [],
   wordCap = 0,
+  extra: { remembered?: string; closing?: string } = {},
 ): string {
   const c = state.character;
   const [lo, hi] = capWords([60, 140], wordCap);
@@ -150,12 +165,14 @@ export function buildCustomStoryPrompt(
     `Character: ${c.name}, age ${c.age}, health ${c.health}.`,
     nature ? `${nature} Let it colour how they act and feel, never name it.` : '',
     `Place: ${placeLine(state, realms)}.`,
+    extra.remembered ?? '',
     moment.length
       ? `Story so far in this moment (continue straight on from it: the same people with the same names, the same place; never repeat it, and never reintroduce someone already there):\n${momentText(moment)}`
       : '',
     `Read as: ${label}.`,
     `Player's words: """${quoteWords(text)}"""`,
     `Outcome facts: ${facts}`,
+    extra.closing ?? '',
   ]
     .filter(Boolean)
     .join('\n');
@@ -256,5 +273,17 @@ export function registerMockCustom(mock: MockProvider): void {
   mock.register(CUSTOM_STORY_SCHEMA_NAME, (_rng, req) => {
     const facts = /Outcome facts: (.*)/.exec(req.prompt)?.[1] ?? '';
     return { narration: `[Mock narration] ${facts}`.slice(0, 2000) };
+  });
+  mock.register(CUSTOM_DEED_STORY_SCHEMA_NAME, (_rng, req) => {
+    const facts = /Outcome facts: (.*)/.exec(req.prompt)?.[1] ?? '';
+    const words = /Player's words: """([\s\S]*?)"""/.exec(req.prompt)?.[1] ?? '';
+    return {
+      narration: `[Mock narration] ${facts}`.slice(0, 2000),
+      closing: {
+        summary: `[Mock memory] ${words || 'An own deed.'}`.slice(0, 300),
+        facts: [],
+        people: [],
+      },
+    };
   });
 }

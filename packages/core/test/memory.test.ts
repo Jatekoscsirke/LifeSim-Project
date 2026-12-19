@@ -52,6 +52,8 @@ function memory(year: number, importance: number, summary = `Year ${year}`): Sce
     importance,
     source: 'closer',
     known: 'player',
+    kind: 'scene',
+    through: null,
     summary,
     facts: [],
     people: [],

@@ -8,6 +8,8 @@ import { deedScene, deedSceneIntent, resolveAction } from '@hollow/engine';
 import {
   CustomReadSchema,
   OUTCOME_STEPS,
+  SceneClosingSchema,
+  type SceneClosing,
   type ActionOutcome,
   type ActionRequest,
   type CustomDoneView,
@@ -24,13 +26,23 @@ import type { LoreBible } from '../lore/importer';
 import {
   buildCustomReadPrompt,
   buildCustomStoryPrompt,
+  CUSTOM_DEED_STORY_SCHEMA_NAME,
   CUSTOM_READ_SCHEMA_NAME,
   CUSTOM_STORY_SCHEMA_NAME,
+  CustomDeedStorySchema,
   CustomStorySchema,
   customTargets,
   guessCustom,
   type MomentLine,
 } from './custom';
+import {
+  buildClosingPrompt,
+  DEED_CLOSING_RULES,
+  plainClosing,
+  rememberedBlock,
+  rememberedMemories,
+  SCENE_CLOSING_SCHEMA_NAME,
+} from './memory';
 import { seedLine } from './scene';
 import { oddsView, rollResult } from './scene-flow';
 import { once } from './once';
@@ -77,7 +89,7 @@ export class CustomFlow {
     saveId: string,
     year: number,
     exclude: string | null = null,
-  ): { lines: MomentLine[]; followUps: number } {
+  ): { lines: MomentLine[]; followUps: number; ids: string[] } {
     const log = this.deps.store.eventLog(saveId);
     const tail: EventLogEntry[] = [];
     for (let i = log.length - 1; i >= 0; i--) {
@@ -105,7 +117,30 @@ export class CustomFlow {
     }));
     let followUps = 0;
     for (let i = said.length - 1; i >= 0 && said[i]!.data.continues === true; i--) followUps++;
-    return { lines, followUps };
+    return { lines, followUps, ids: said.map((e) => String(e.data.forAction)) };
+  }
+
+  /**
+   * The typed deeds whose memory an action belongs to (D87): the deed that opened its
+   * moment and every follow-up up to and including it, oldest first. One memory per
+   * moment (Dave): a follow-up rewrites the memory of the deed it carries on.
+   */
+  private deedRun(log: EventLogEntry[], actionId: string): EventLogEntry[] {
+    const said = log.filter((e) => e.kind === 'scene' && e.data.job === 'custom');
+    let i = said.findIndex((e) => e.data.forAction === actionId);
+    if (i < 0) return [];
+    const run = [said[i]!];
+    while (run[0]!.data.continues === true && i > 0) run.unshift(said[--i]!);
+    return run;
+  }
+
+  /**
+   * The "Remembered" block for a typed action's prompts (D87), the same as scenes get
+   * (D85), leaving out the memory of the moment being played out (it is in the prompt).
+   */
+  private remembered(saveId: string, year: number, skip: string[]): string {
+    const all = this.deps.store.memories(saveId).filter((m) => !skip.includes(m.actionId));
+    return rememberedBlock(rememberedMemories(all, year, this.lore.rules.memory));
   }
 
   /** Reads the words once per save, year, month and action count. Keywords when the AI fails. */
@@ -124,6 +159,7 @@ export class CustomFlow {
     const kept = this.reads.get(saveId);
     if (kept && kept.key === key) return kept;
     const targets = customTargets(state, this.lore);
+    const now = this.moment(saveId, state.meta.currentYear);
     const r = await this.deps.ai.run(
       'intent',
       {
@@ -133,7 +169,8 @@ export class CustomFlow {
           this.lore,
           targets,
           words,
-          this.moment(saveId, state.meta.currentYear).lines,
+          now.lines,
+          this.remembered(saveId, state.meta.currentYear, now.ids),
         ),
         schemaName: CUSTOM_READ_SCHEMA_NAME,
         schema: CustomReadSchema,
@@ -379,7 +416,10 @@ export class CustomFlow {
     };
   }
 
-  /** Narrates a typed action and stores it. Returns a note when the narrator was unavailable. */
+  /**
+   * Narrates a typed action and stores it. Returns a note when the narrator was
+   * unavailable. An own deed's story also returns the memory of its moment (D87).
+   */
   private async narrate(
     saveId: string,
     state: GameState,
@@ -388,36 +428,130 @@ export class CustomFlow {
     label: string,
     outcome: ActionOutcome,
   ): Promise<string | null> {
-    const r = await this.deps.ai.run(
-      'scene_narration',
-      {
-        cachedPrefix: buildFixedPrefix(this.lore),
-        prompt: buildCustomStoryPrompt(
-          state,
-          this.lore.realms,
-          seedLine(state, this.lore),
-          label,
-          words,
-          outcome.plainSummary,
-          this.moment(saveId, state.meta.currentYear, actionId).lines,
-          this.deps.wordCaps().normal,
-        ),
-        schemaName: CUSTOM_STORY_SCHEMA_NAME,
-        schema: CustomStorySchema,
-      },
-      { saveId, actionId, costLimitUsd: state.meta.costLimitUsd },
-    );
-    if (!r.ok) return r.detail;
-    this.deps.store.appendEvent(saveId, {
-      year: state.meta.currentYear,
-      age: state.character.age,
-      actionId: null,
-      kind: 'scene',
-      summary: r.value.narration.slice(0, 600),
-      importance: 1,
-      data: { job: 'custom_story', forAction: actionId, text: r.value.narration },
+    const deed = outcome.kind === 'own_deed';
+    const year = state.meta.currentYear;
+    const run = this.deedRun(this.deps.store.eventLog(saveId), actionId);
+    const input = {
+      cachedPrefix: buildFixedPrefix(this.lore),
+      prompt: buildCustomStoryPrompt(
+        state,
+        this.lore.realms,
+        seedLine(state, this.lore),
+        label,
+        words,
+        outcome.plainSummary,
+        this.moment(saveId, year, actionId).lines,
+        this.deps.wordCaps().normal,
+        {
+          remembered: this.remembered(
+            saveId,
+            year,
+            run.map((e) => String(e.data.forAction)),
+          ),
+          closing: deed ? DEED_CLOSING_RULES : undefined,
+        },
+      ),
+    };
+    const ctx = { saveId, actionId, costLimitUsd: state.meta.costLimitUsd };
+    let closing: SceneClosing | null = null;
+    const r = deed
+      ? await this.deps.ai.run(
+          'scene_narration',
+          { ...input, schemaName: CUSTOM_DEED_STORY_SCHEMA_NAME, schema: CustomDeedStorySchema },
+          ctx,
+        )
+      : await this.deps.ai.run(
+          'scene_narration',
+          { ...input, schemaName: CUSTOM_STORY_SCHEMA_NAME, schema: CustomStorySchema },
+          ctx,
+        );
+    if (r.ok && 'closing' in r.value)
+      closing = (r.value as { closing: SceneClosing | null }).closing;
+    if (r.ok)
+      this.deps.store.appendEvent(saveId, {
+        year,
+        age: state.character.age,
+        actionId: null,
+        kind: 'scene',
+        summary: r.value.narration.slice(0, 600),
+        importance: 1,
+        data: { job: 'custom_story', forAction: actionId, text: r.value.narration },
+      });
+    if (deed) await this.closeDeed(saveId, state, actionId, closing);
+    return r.ok ? null : r.detail;
+  }
+
+  /**
+   * Saves the memory of a typed deed's moment (D87), the way the scene closer does for
+   * scenes (D85): from the story's closing, else a cheap fallback call over the moment's
+   * text, else the engine's own lines. One memory per moment, keyed by the deed that
+   * opened it; each follow-up rewrites it. Importance is the engine's highest score in
+   * the moment (D66), never the AI's. `closing` undefined means "look for a recorded one".
+   */
+  private async closeDeed(
+    saveId: string,
+    state: GameState,
+    actionId: string,
+    closing: SceneClosing | null | undefined,
+  ): Promise<void> {
+    const store = this.deps.store;
+    const log = store.eventLog(saveId);
+    const run = this.deedRun(log, actionId);
+    if (!run.length) return;
+    const ids = run.map((e) => String(e.data.forAction));
+    const opening = ids[0]!;
+    const kept = store.memory(saveId, opening);
+    // Already written for this action, or a later follow-up already covers it.
+    if (kept && kept.through && ids.indexOf(kept.through) >= ids.indexOf(actionId)) return;
+    if (closing === undefined) {
+      const recorded = store.recordedAiResponse(actionId, 'scene_narration');
+      let parsed: unknown;
+      try {
+        parsed = recorded ? JSON.parse(recorded) : null;
+      } catch {
+        parsed = null;
+      }
+      const got = CustomDeedStorySchema.safeParse(parsed);
+      closing = got.success ? got.data.closing : null;
+    }
+    const lines = ids.flatMap((id) => {
+      const e = log.find((x) => x.kind === 'action' && x.actionId === id);
+      return e ? [e] : [];
     });
-    return null;
+    const facts = lines.map((e) => e.summary).join(' ');
+    let source: 'closer' | 'fallback' | 'plain' = 'closer';
+    if (!closing) {
+      const story = run.map((e) => {
+        const told = log.find(
+          (x) => x.data.job === 'custom_story' && x.data.forAction === e.data.forAction,
+        );
+        return `Player: "${String(e.data.text ?? '').slice(0, 300)}"${told ? `\n${String(told.data.text ?? told.summary)}` : ''}`;
+      });
+      const r = await this.deps.ai.run(
+        'scene_closer_fallback',
+        {
+          cachedPrefix: buildFixedPrefix(this.lore),
+          prompt: buildClosingPrompt(state.character.name, 'an own deed', facts, story),
+          schemaName: SCENE_CLOSING_SCHEMA_NAME,
+          schema: SceneClosingSchema,
+        },
+        { saveId, actionId, costLimitUsd: state.meta.costLimitUsd },
+      );
+      closing = r.ok ? r.value : plainClosing(facts, String(run[0]!.data.text ?? 'an own deed'));
+      source = r.ok ? 'fallback' : 'plain';
+    }
+    store.putMemory(saveId, {
+      ...closing,
+      actionId: opening,
+      kind: 'deed',
+      through: actionId,
+      year: run[0]!.year,
+      age: run[0]!.age,
+      optionId: 'own_deed',
+      importance: Math.max(this.lore.rules.importance.default, ...lines.map((e) => e.importance)),
+      source,
+      known: 'player',
+    });
   }
 
   /** After a crash between saving and narrating, a retry tells the missing story. */
@@ -427,6 +561,9 @@ export class CustomFlow {
     const line = log.find((e) => e.data.job === 'custom' && e.data.forAction === actionId);
     const told = log.some((e) => e.data.job === 'custom_story' && e.data.forAction === actionId);
     const stored = store.getAction(actionId)!;
+    // The story is there; a deed's memory may not be (D87).
+    if (line && told && stored.outcome.kind === 'own_deed')
+      await this.closeDeed(saveId, store.loadState(saveId), actionId, undefined);
     if (!line || told || stored.outcome.kind === 'year_pick')
       return { refused: null, opensScene: false, note: null, rolled: null };
     const note = await this.narrate(
