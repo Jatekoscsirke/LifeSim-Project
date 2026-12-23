@@ -2,7 +2,7 @@
 
 The one planning document (D62). Every piece of work, idea, known issue and thing waiting on Dave sits in its milestone's table with a status square (D69). Anything waiting on Dave is marked ⛔ with what it waits for. The original plan is kept at the end as reference. Source: handover v0.2, "Milestones and acceptance checks". Build in order. A milestone does not start until the owner has played the previous one and approved it.
 
-**Last updated:** 2026-12-19
+**Last updated:** 2026-12-23
 **Current milestone:** 2 — Life loop (2a approved 2026-12-15; 2b in progress, PRs 3–18 merged; Milestone 1 approved 2026-12-14).
 
 ### Status key
@@ -294,6 +294,14 @@ Design: `docs/design/lifespan-and-ageing.md` and `docs/design/death-and-epitaph.
 | Deliverable | Status | Tests | Notes |
 |---|---|---|---|
 | Save fix: rule fingerprint on each action, checkpoints when rules change so "Check save integrity" replays only from the last one, save-format upgrades on load, a library of old saves that CI opens every run | ✅ | save-fix.test, save-library.test, store.test, e2e | D72. Plan approved by Dave 2026-12-17 without the backup step; playtested and approved by Dave 2026-12-17. Lives from before it get a checkpoint the first time they are opened, so the integrity check no longer reports a false FAILED. |
+
+### Every game document in the repository (D90)
+
+Dave, 2026-12-20: the repository alone should hold everything about the game, so another AI tool can keep developing it.
+
+| Deliverable | Status | Tests | Notes |
+|---|---|---|---|
+| `AGENTS.md` onboarding with the project rules; `docs/reference/` with every lore text, design draft, planning doc, art prompt and reasonably sized concept image from the project files | 🟩 | docs only | Big files listed as kept outside in `docs/reference/README.md` |
 
 ### Fixes from Dave's playtests
 
