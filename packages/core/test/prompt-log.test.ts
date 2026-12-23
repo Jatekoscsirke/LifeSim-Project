@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { formatPromptEntry, PromptLog, promptLogFileName, type AiCallTrace } from '../src';
 import { setup, tempDir, uid } from './helpers';
 
-describe('Prompt log (D90)', () => {
+describe('Prompt log (D96)', () => {
   it('writes every attempt with its full prompt and reply to one file per life', async () => {
     const dir = join(tempDir(), 'AI prompts');
     let log: PromptLog | null = null;

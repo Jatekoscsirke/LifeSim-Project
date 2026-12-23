@@ -1,5 +1,5 @@
 /**
- * The playtest prompt log (D90): every AI call written to a plain text file,
+ * The playtest prompt log (D96): every AI call written to a plain text file,
  * one file per life, so Dave can read exactly what the AI was sent and what it
  * answered. Playtest builds only; the database itself keeps only a hash of the
  * prompt. Writing is best-effort and never breaks the game.

@@ -15,6 +15,7 @@ A single-player dark fantasy life simulation, built as a standalone Windows desk
 - **Progress:** see [`PROGRESS.md`](docs/PROGRESS.md)
 - **Recent changes:** see [`CHANGELOG.md`](docs/CHANGELOG.md)
 - **Decisions:** see [`DECISIONS.md`](docs/DECISIONS.md)
+- **New here (people or AI tools):** start with [`AGENTS.md`](AGENTS.md). Dave's full lore, design drafts, concept art and art prompts are in [`docs/reference/`](docs/reference/README.md) (D90)
 
 ## 2. What the game is
 
@@ -110,7 +111,9 @@ packages/engine/       Pure deterministic rules: effects, actions, year card, sc
 packages/core/         Node side: SQLite save store and migrations, lore importer, AI adapter and providers,
                        game/ (service, scene-flow, custom-flow, year-card-view, prompts), sim/ (balance simulation)
 lore/                  The lore bible: manifest, rules and tuning YAML, year options, narrator voice, one Markdown file per entry
-docs/                  Handover, changelog, decision log, progress tracker; content/ holds Dave's approved option lists
+docs/                  Handover, changelog, decision log, progress tracker; content/ holds Dave's approved option lists;
+                       reference/ holds Dave's lore texts, design drafts, concept art and art prompts (D90)
+AGENTS.md              Onboarding for new developers and AI tools: where everything is and the project rules
 .github/workflows/     CI: checks on Linux, Windows portable build and packaged-app test on Windows
 ```
 
@@ -173,7 +176,7 @@ The true answer. Never sent until the player has unlocked it.
 
 ## 10. AI cost and usage
 
-Every AI call is logged in the `ai_calls` table with job, model, tokens (including cache reads and writes), cost in USD and latency. The app shows calls and cost so far for the open save against its limit. Prices are settings in `packages/core/src/ai/pricing.ts` (December 2026 list prices, to be verified before relying on them). A response recorded for an action is reused if the action is retried or replayed, so it is never paid for twice. Playtest builds also write every call, with its full prompt and reply, to a text file per life in `Documents\The Hollow Age\AI prompts` (D90).
+Every AI call is logged in the `ai_calls` table with job, model, tokens (including cache reads and writes), cost in USD and latency. The app shows calls and cost so far for the open save against its limit. Prices are settings in `packages/core/src/ai/pricing.ts` (December 2026 list prices, to be verified before relying on them). A response recorded for an action is reused if the action is retried or replayed, so it is never paid for twice. Playtest builds also write every call, with its full prompt and reply, to a text file per life in `Documents\The Hollow Age\AI prompts` (D96).
 
 ## 11. Roadmap
 
@@ -181,7 +184,7 @@ Milestones 1–9 from the handover. The whole plan lives in one document, [`PROG
 
 ## 12. Contributing rules (for Claude and anyone else)
 
-- Read the handover before coding; start each session from the current milestone.
+- Read [`AGENTS.md`](AGENTS.md) and the newest `docs/PROGRESS.md` first, then the handover; start each session from the current milestone.
 - Propose every piece of creative content (traits, backgrounds, NPC tables, events, ambitions, stats, magic) to the owner and wait for the owner's final decision before adding it (D18). Ask before architectural decisions too.
 - Small, tested steps. Nothing is done until it has been run.
 - Use the mock AI provider by default.

@@ -92,7 +92,7 @@ function buildGame(store: SaveStore, lore: LoreBible, settings: Settings): GameS
     }
     config = applyModelChoices(budgetConfig(mode), settings.models, new Set(providers.keys()));
   }
-  // Playtest builds write every AI call to a text file, one per life (D90).
+  // Playtest builds write every AI call to a text file, one per life (D96).
   const promptLog = RELEASE
     ? null
     : new PromptLog(

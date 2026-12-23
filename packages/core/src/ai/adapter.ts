@@ -33,7 +33,7 @@ export type AiResult<T> =
     };
 
 /**
- * One call as it was sent and answered, for the playtest prompt log (D90).
+ * One call as it was sent and answered, for the playtest prompt log (D96).
  * The database keeps only a hash of the prompt; this carries the full text.
  */
 export interface AiCallTrace {
@@ -66,7 +66,7 @@ export class AiAdapter {
     private readonly config: AiConfig,
     private readonly providers: Map<string, AiProvider>,
     private readonly store: SaveStore,
-    /** Called after every attempt sent to a provider (D90). Must not throw. */
+    /** Called after every attempt sent to a provider (D96). Must not throw. */
     private readonly onCall?: (trace: AiCallTrace) => void,
   ) {}
 

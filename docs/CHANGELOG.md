@@ -19,7 +19,7 @@ Section types used in each release:
 
 ---
 
-## [Unreleased] — Milestone 2: AI prompt log (D90)
+## [Unreleased] — Milestone 2: AI prompt log (D96)
 
 ### Added
 - Playtest builds write every AI call to a plain text file, one file per life, in `Documents\The Hollow Age\AI prompts` (for example `Aldric - 2026-12-19 02-30.txt`). Each entry has the time, job, model and attempt, the full prompt exactly as sent (the fixed part and the part written for this moment), the AI's reply, and the tokens, cost and any error. Retries get their own entry. A reused recorded answer is not a new call and adds nothing (Dave).
@@ -28,6 +28,16 @@ Section types used in each release:
 - `prompt-log.test`: one file per life with every attempt's full text, nothing written for a reused answer, safe Windows file names, never throws when the folder can't be written.
 
 ---
+
+## [Unreleased] — Milestone 2: every game document in the repository (D90)
+
+### Added
+- `AGENTS.md`: onboarding for any developer or AI tool: what to read first, where everything is, and Dave's project rules (engine first, creative content is Dave's call, one small step at a time, docs in every pull request, PROGRESS.md is the only roadmap) (Dave).
+- `docs/reference/`: everything from the project's shared files that wasn't in the repository yet, copied without rewriting: Dave's lore entries and their long first versions, the five realms and their relations, the game rules list, lore proposals, the village options proposal, the traits design (doc export, Dave's .docx and a Markdown conversion) and its audit, 14 planning docs from the project's Claude Docs (among them the lore wishlist and "the lore so far"), boss art with prompts, idle scripts and the Blender source, menu, play screen, roll window and open threads concepts, the UI art brief and playtest screenshots. Its README is the index and lists what stays outside the repository and why.
+
+### Changed
+- README points new readers to `AGENTS.md` and `docs/reference/`.
+- Reference images over 600 KB are stored as WebP (at most 1920 px) to keep clones small; full-size PNGs stay in the project files.
 
 ## [Unreleased] — Milestone 2: memories for typed deeds (D87)
 
