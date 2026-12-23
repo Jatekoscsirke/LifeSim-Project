@@ -1,0 +1,47 @@
+THE HOLLOW AGE — INTERNATIONAL RELATIONS AND DIPLOMACY
+
+DIPLOMATIC RELATIONS
+
+Realm       | Aurelith | Valdren | Veyrath | Elaris  | Vaelora
+Aurelith    | —        | Neutral | Tense   | Ally    | Neutral
+Valdren     | Neutral  | —       | Tense   | Ally    | Neutral
+Veyrath     | Tense    | Tense   | —       | Neutral | Ally
+Elaris      | Ally     | Ally    | Neutral | —       | Ally
+Vaelora     | Neutral  | Neutral | Ally    | Ally    | —
+
+RELATIONSHIP BACKGROUND
+
+Aurelith — Valdren: Mutual respect but ideological differences. Valdren considers some of Aurelith's magical experiments irresponsible.
+Aurelith — Veyrath: Economic cooperation undermined by industrial espionage, stolen magical research and political manipulation.
+Aurelith — Elaris: Academic partnership. Aurelith develops magical theories while Elaris specializes in practical applications.
+Aurelith — Vaelora: Adventurers supply researchers with ancient artifacts and discoveries in exchange for magical equipment.
+Valdren — Veyrath: Ideological hostility. Valdren's emphasis on honor and integrity contradicts Veyrath's political culture.
+Valdren — Elaris: Humanitarian alliance. Valdren protects vulnerable populations while Elaris provides sanctuary and medical assistance.
+Valdren — Vaelora: Mutual respect for martial skill, although Valdren dislikes Vaelora's lawlessness.
+Veyrath — Elaris: Publicly neutral, with covert Veyrath political interference.
+Veyrath — Vaelora: Profitable commercial alliance based on international trade.
+Elaris — Vaelora: Friendly relations based on personal freedom, acceptance and humanitarian cooperation.
+
+INTERNATIONAL AGREEMENTS
+
+Divine Sovereignty: No realm may claim ownership, authority or control over another realm's god.
+
+Freedom of Passage: Civilians, merchants and adventurers may generally travel freely between the five realms.
+
+Magical Warfare Restrictions: Large-scale destructive magic targeting civilian populations is internationally condemned.
+
+International Summits: Representatives of the five realms periodically gather to resolve disputes, negotiate agreements and preserve international peace. Each realm takes turns hosting.
+
+POLITICAL CLIMATE
+
+Ejdrad remains officially at peace. However, ideological disagreements, competing national interests and growing tensions between the gods threaten international stability.
+
+Espionage, political manipulation and military preparations are becoming increasingly common. Economic dependencies and diplomatic agreements prevent these tensions from escalating into open warfare.
+
+SECRET — NOT PUBLIC KNOWLEDGE
+
+Despite maintaining publicly neutral relations with Elaris, Veyrath covertly exploits the federation's openness to expand its political influence.
+
+DESIGN STATUS
+
+The relationship categories, four international agreements and rotating summit hosts are confirmed. The relationship background preserves the previously proposed explanations; specific incidents and enforcement mechanisms have not been separately established. Diplomatic immunity and a separate international religious freedom agreement were not selected. Existing freedom of worship remains unchanged. Realm names are provisional.

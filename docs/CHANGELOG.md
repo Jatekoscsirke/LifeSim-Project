@@ -30,6 +30,15 @@ Section types used in each release:
 
 ### Save format
 - Engine rules version raised to 3 (D72): old lives still load; the integrity check replays them from a checkpoint.
+## [Unreleased] — Milestone 2: every game document in the repository (D90)
+
+### Added
+- `AGENTS.md`: onboarding for any developer or AI tool: what to read first, where everything is, and Dave's project rules (engine first, creative content is Dave's call, one small step at a time, docs in every pull request, PROGRESS.md is the only roadmap) (Dave).
+- `docs/reference/`: everything from the project's shared files that wasn't in the repository yet, copied without rewriting: Dave's lore entries and their long first versions, the five realms and their relations, the game rules list, lore proposals, the village options proposal, the traits design (doc export, Dave's .docx and a Markdown conversion) and its audit, 14 planning docs from the project's Claude Docs (among them the lore wishlist and "the lore so far"), boss art with prompts, idle scripts and the Blender source, menu, play screen, roll window and open threads concepts, the UI art brief and playtest screenshots. Its README is the index and lists what stays outside the repository and why.
+
+### Changed
+- README points new readers to `AGENTS.md` and `docs/reference/`.
+- Reference images over 600 KB are stored as WebP (at most 1920 px) to keep clones small; full-size PNGs stay in the project files.
 
 ## [Unreleased] — Milestone 2: memories for typed deeds (D87)
 
