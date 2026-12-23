@@ -205,7 +205,7 @@ export function hintText(state: GameState, scene: SceneState, lore: LoreBible): 
   return lore.yearContent.rewards.knowledge.find((k) => k.id === id)?.text ?? null;
 }
 
-/** Who would plausibly say the scene's hint (D90), while it is still unlearned. */
+/** Who would plausibly say the scene's hint (D97), while it is still unlearned. */
 export function hintSources(state: GameState, scene: SceneState, lore: LoreBible): string[] {
   if (!hintText(state, scene, lore)) return [];
   return lore.yearContent.rewards.knowledge.find((k) => k.id === scene.hint)?.knownBy ?? [];
@@ -291,7 +291,7 @@ export function buildBeatPrompt(
     sizes?: RewardFile['sizes'];
     knowledge?: string[];
     hint?: string | null;
-    /** Who would plausibly say the hint (D90); empty = it comes from the place itself. */
+    /** Who would plausibly say the hint (D97); empty = it comes from the place itself. */
     hintSources?: string[];
     /** What the scene is for: the option or lead step, so every beat works toward it. */
     goal?: string | null;

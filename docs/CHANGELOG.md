@@ -19,7 +19,7 @@ Section types used in each release:
 
 ---
 
-## [Unreleased] — Milestone 2: scene topics fit the scene (D90)
+## [Unreleased] — Milestone 2: scene topics fit the scene (D97)
 
 ### Fixed
 - A scene's topic no longer drops in from nowhere: it must come from someone who would know it or from an object or sign in the place, with a reason from what is happening (Dave, playtest).

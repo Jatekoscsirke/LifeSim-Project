@@ -64,7 +64,7 @@ export const KnowledgeSchema = z.object({
   fits: z.array(Key).default([]),
   /** A lead whose own scenes give this, and no other scene. */
   from: Key.optional(),
-  /** Who would plausibly say this (Dave, D90): the narrator gives the line to one of them, or to an object. */
+  /** Who would plausibly say this (Dave, D97): the narrator gives the line to one of them, or to an object. */
   knownBy: z.array(z.string().min(1).max(80)).max(6).default([]),
 });
 export type Knowledge = z.infer<typeof KnowledgeSchema>;

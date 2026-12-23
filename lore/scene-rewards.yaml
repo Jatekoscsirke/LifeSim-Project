@@ -194,7 +194,7 @@ discoveries:
       fits: [journey, service],
     }
 
-# knownBy (D90): who would plausibly say the topic. The narrator gives the line to one of
+# knownBy (D97): who would plausibly say the topic. The narrator gives the line to one of
 # them, or to an object or sign in the place; a lead's own entries come from the place.
 # Drafted by Claude, waiting for Dave's approval.
 knowledge:

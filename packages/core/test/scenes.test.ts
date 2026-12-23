@@ -596,7 +596,7 @@ describe('icon rewards are reachable (D58, playtest, Dave)', () => {
   });
 });
 
-describe('scene topics fit the scene (D90, playtest, Dave)', () => {
+describe('scene topics fit the scene (D97, playtest, Dave)', () => {
   function setupScene() {
     const { s, run, lore } = at(20, 'drill_with_the_watch');
     const st = run(s, { id: uid(), kind: 'year_pick', optionId: 'drill_with_the_watch' }).state;

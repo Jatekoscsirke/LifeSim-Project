@@ -541,7 +541,7 @@ export function resolveAction(
       const ending = n.scene!.results.length >= n.scene!.plan.length;
       // The scene's closing summary lists everything gained, so mid-scene finds are told here.
       if (!ending && found.length) summary += ` ${found.join(' ')}`;
-      // Going after the hint always gets an answer in the story, even a refusal (D90).
+      // Going after the hint always gets an answer in the story, even a refusal (D97).
       const asked = r.possible ? hintNote(state, next, intent.pursuesHint, r.step) : null;
       if (asked) summary += ` ${asked}`;
       if (ending) {

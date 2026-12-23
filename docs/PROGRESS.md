@@ -263,7 +263,7 @@ Dave, playtest 2026-12-16: suggested replies circled the problem instead of movi
 | Every beat must change the situation: progress, a clue, a new obstacle, someone stepping in, or a price | 🟩 | scenes.test | |
 | Suggested replies are concrete actions toward the goal, each a different route forward, never a manner alone | 🟩 | scenes.test | Offline placeholder suggestions are unchanged |
 
-### Scene topics fit the scene (D90)
+### Scene topics fit the scene (D97)
 
 Dave, playtest 2026-12-19: a woman scavenging the rubbish heaps brought up "magic is everywhere" out of nowhere, and when he asked about it and failed, nobody reacted.
 

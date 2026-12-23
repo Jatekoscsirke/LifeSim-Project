@@ -13,7 +13,7 @@ import { sceneSetup } from './start';
  * Turns what a reply aimed at into rewards as the beat happens (D46). Mixed or
  * better realizes the aim; a disaster while trying to befriend makes an enemy.
  * At most eventsPerScene per scene. Lines go on the scene for the narrator.
- * The scene's own hint is exempt from that cap (D90): it is what the scene set up,
+ * The scene's own hint is exempt from that cap (D97): it is what the scene set up,
  * so going after it and succeeding always teaches it.
  */
 export function beatEvents(
@@ -64,7 +64,7 @@ export const HINT_MISSED = 'Asked about the topic that came up, but learned noth
 export const HINT_GRUDGING = 'The answer about the topic came grudgingly.';
 
 /**
- * A line for the narrator when the reply went after the scene's hint (D90): a miss
+ * A line for the narrator when the reply went after the scene's hint (D97): a miss
  * must be shown in the story (why they learned nothing), and a mixed result gives
  * it grudgingly. Null when the reply didn't go after the hint, or got a plain answer.
  * Story words only: it changes nothing in the game.
