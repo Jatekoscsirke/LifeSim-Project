@@ -9,6 +9,7 @@ import {
   MockProvider,
   mockConfig,
   SaveStore,
+  type AiCallTrace,
   type WordCaps,
 } from '../src';
 
@@ -25,7 +26,13 @@ export function tempDir(): string {
   return dir;
 }
 
-export function setup(opts: { costLimitUsd?: number; wordCaps?: () => WordCaps } = {}) {
+export function setup(
+  opts: {
+    costLimitUsd?: number;
+    wordCaps?: () => WordCaps;
+    onCall?: (t: AiCallTrace) => void;
+  } = {},
+) {
   const dir = tempDir();
   const dbPath = join(dir, 'saves.sqlite');
   const store = new SaveStore(dbPath);
@@ -34,7 +41,7 @@ export function setup(opts: { costLimitUsd?: number; wordCaps?: () => WordCaps }
   const lore = importLore(LORE_DIR);
   const mock = new MockProvider();
   const config = mockConfig();
-  const ai = new AiAdapter(config, new Map([['mock', mock]]), store);
+  const ai = new AiAdapter(config, new Map([['mock', mock]]), store, opts.onCall);
   const game = new GameService(store, lore, ai, {
     allowDebugActions: true,
     defaultCostLimitUsd: opts.costLimitUsd ?? 1,

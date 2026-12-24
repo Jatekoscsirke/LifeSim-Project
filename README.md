@@ -178,7 +178,7 @@ The true answer. Never sent until the player has unlocked it.
 
 ## 10. AI cost and usage
 
-Every AI call is logged in the `ai_calls` table with job, model, tokens (including cache reads and writes), cost in USD and latency. The app shows calls and cost so far for the open save against its limit. Prices are settings in `packages/core/src/ai/pricing.ts` (December 2026 list prices, to be verified before relying on them). A response recorded for an action is reused if the action is retried or replayed, so it is never paid for twice.
+Every AI call is logged in the `ai_calls` table with job, model, tokens (including cache reads and writes), cost in USD and latency. The app shows calls and cost so far for the open save against its limit. Prices are settings in `packages/core/src/ai/pricing.ts` (December 2026 list prices, to be verified before relying on them). A response recorded for an action is reused if the action is retried or replayed, so it is never paid for twice. Playtest builds also write every call, with its full prompt and reply, to a text file per life in `Documents\The Hollow Age\AI prompts` (D96).
 
 ## 11. Roadmap
 

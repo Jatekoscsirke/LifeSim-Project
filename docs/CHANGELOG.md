@@ -27,6 +27,16 @@ Section types used in each release:
 ### Tests
 - A roll with the story held back makes no AI call and writes no story; the same id then writes the story exactly once, with the same die, and the save still replays.
 
+## [Unreleased] — Milestone 2: AI prompt log (D96)
+
+### Added
+- Playtest builds write every AI call to a plain text file, one file per life, in `Documents\The Hollow Age\AI prompts` (for example `Aldric - 2026-12-19 02-30.txt`). Each entry has the time, job, model and attempt, the full prompt exactly as sent (the fixed part and the part written for this moment), the AI's reply, and the tokens, cost and any error. Retries get their own entry. A reused recorded answer is not a new call and adds nothing (Dave).
+
+### Tests
+- `prompt-log.test`: one file per life with every attempt's full text, nothing written for a reused answer, safe Windows file names, never throws when the folder can't be written.
+
+---
+
 ## [Unreleased] — Milestone 2: scene topics fit the scene, replies answered first (D97)
 
 ### Fixed

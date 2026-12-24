@@ -5,6 +5,7 @@ export * from './ai/config';
 export * from './ai/mock';
 export * from './ai/prefix';
 export * from './ai/pricing';
+export * from './ai/prompt-log';
 export * from './ai/types';
 export * from './ai/validator';
 export * from './db/migrations';
