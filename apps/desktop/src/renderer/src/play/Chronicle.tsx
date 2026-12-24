@@ -332,6 +332,9 @@ export function Chronicle(props: {
           }
           m={m}
           story={story}
+          untold={props.g.untold}
+          busy={busy}
+          onRetell={() => void props.g.retell()}
           portrait={speaker}
           onChronicle={() => setChronicleOpen((o) => !o)}
         >

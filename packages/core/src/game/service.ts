@@ -14,6 +14,7 @@ import {
   listOptions,
   resolveAction,
   resolveStats,
+  sceneSetup,
   checkSeeds,
   rollSeeds,
   scoreImportance,
@@ -37,12 +38,14 @@ import {
   type YearCardView,
   type JournalView,
   type YearStoryView,
+  type UntoldView,
 } from '@hollow/shared';
 import type { AiAdapter, AiResult } from '../ai/adapter';
 import { buildFixedPrefix } from '../ai/prefix';
 import { once } from './once';
 import { SceneFlow } from './scene-flow';
 import { CustomFlow } from './custom-flow';
+import { untoldMoment, type Untold } from './untold';
 import { buildYearCardView } from './year-card-view';
 import { buildJournalView } from './journal-view';
 import { buildDebugInfo } from './debug-view';
@@ -476,6 +479,41 @@ export class GameService {
     tell = true,
   ): Promise<CustomDoneView> {
     return this.custom.act(saveId, actionId, text, tell);
+  }
+
+  // --- A story that never arrived (D101): see untold.ts ----------------------
+
+  private findUntold(saveId: string): Untold | null {
+    return untoldMoment(this.store.eventLog(saveId), (actionId) => {
+      const a = this.store.listActions(saveId).find((x) => x.id === actionId);
+      return (
+        (a?.kind === 'year_pick' || a?.kind === 'debug_force_option') &&
+        Boolean(sceneSetup(this.lore.yearContent, a.optionId))
+      );
+    });
+  }
+
+  /** The latest moment, when its story never arrived; null when nothing is missing. */
+  untold(saveId: string): UntoldView | null {
+    const u = this.findUntold(saveId);
+    return u ? { facts: u.facts } : null;
+  }
+
+  /**
+   * Asks for the missing story again. The action keeps its id, so nothing is rolled or
+   * spent twice. Returns why when it fails again, and null once it is told.
+   */
+  async retell(saveId: string): Promise<string | null> {
+    const u = this.findUntold(saveId);
+    if (!u) return null;
+    const view = await (u.from === 'opening'
+      ? this.sceneOpen(saveId)
+      : u.from === 'leave'
+        ? this.sceneLeave(saveId, u.actionId)
+        : u.from === 'reply'
+          ? this.sceneReply(saveId, u.actionId, u.words)
+          : this.customAction(saveId, u.actionId, u.words));
+    return this.findUntold(saveId) ? (view?.note ?? 'The story is still missing.') : null;
   }
 
   /** This year's card and the character's paths and standing, ready to show. */

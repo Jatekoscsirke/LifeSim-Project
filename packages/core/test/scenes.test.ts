@@ -380,7 +380,7 @@ describe('year scenes: the AI side', () => {
     expect(v!.entries.at(-1)!.text).toMatch(/It is done/);
     expect(t.game.verifyReplay(id).ok).toBe(true);
   });
-  it('still plays when the AI is down, from keywords and plain text', async () => {
+  it('still plays when the AI is down, and never shows the engine line as story (D101)', async () => {
     const t = setup();
     const life = t.game.createLife({
       name: 'x',
@@ -395,12 +395,13 @@ describe('year scenes: the AI side', () => {
     t.mock.failNext = 1000;
     let v = await t.game.sceneOpen(id);
     expect(v!.note).not.toBeNull();
-    expect(v!.entries[0]!.text.length).toBeGreaterThan(0);
-    expect(v!.entries[0]!.text).not.toMatch(/What do you do/); // the reply box asks (playtest, Dave)
+    expect(v!.entries).toEqual([]);
+    expect(t.game.untold(id)!.facts.length).toBeGreaterThan(0);
     let guard = 0;
     while (v!.open && guard++ < 6) v = await t.game.sceneReply(id, uid(), 'I dodge and strike.');
     expect(v!.open).toBe(false);
-    expect(v!.entries.at(-1)!.text).toMatch(/^.*This year: /);
+    expect(v!.entries.every((e) => e.kind === 'reply')).toBe(true);
+    expect(t.game.untold(id)!.facts).toMatch(/This year: /);
     expect(t.game.verifyReplay(id).ok).toBe(true);
   });
 });
@@ -448,6 +449,8 @@ describe('impossible replies (playtest, Dave)', () => {
     expect(v!.beat).toBe(before!.beat); // the same moment again
     const reply = v!.entries.filter((e) => e.kind === 'reply').at(-1)!;
     expect(reply).toMatchObject({ outcome: 'not possible', roll: null });
+    // The possible half of such a reply is still answered (D101).
+    expect(t.mock.requests.at(-1)!.prompt).toContain('also hold something possible');
     expect(t.game.load(id).character.scene!.results).toHaveLength(0);
     expect(t.game.load(id).meta).toEqual(actions);
     expect(t.game.verifyReplay(id).ok).toBe(true);

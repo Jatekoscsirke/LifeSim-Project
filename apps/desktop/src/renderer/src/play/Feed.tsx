@@ -51,7 +51,7 @@ export function Feed(props: { log: EventLogEntry[]; story: YearStoryView | null 
       )}
       {story?.source === 'plain' && (
         <div className="msg system">
-          <small>The narrator is unavailable ({story.note}); showing the plain summary.</small>
+          <small>The story didn't arrive ({story.note}); this is the plain summary.</small>
           {story.story}
         </div>
       )}

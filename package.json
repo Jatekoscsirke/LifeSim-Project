@@ -22,6 +22,7 @@
     "e2e": "pnpm --filter @hollow/desktop build && pnpm --filter @hollow/desktop e2e",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm lore:check",
     "balance": "tsx packages/core/src/sim/balance.ts",
+    "ai:check": "tsx packages/core/src/sim/ai-check.ts",
     "saves:sample": "tsx packages/core/test/fixtures/make-save.ts"
   },
   "devDependencies": {

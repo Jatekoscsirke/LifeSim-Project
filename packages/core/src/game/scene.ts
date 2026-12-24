@@ -379,7 +379,7 @@ export function buildBeatPrompt(
       ? `Story so far (continue from here, do not repeat it):\n${earlier.map((x) => x.slice(0, 1500)).join('\n---\n')}`
       : '',
     impossible
-      ? `The player tried something impossible here: "${impossible.slice(0, 200)}". No roll was made and nothing changes. In-world, show briefly why it cannot happen (such a thing does not exist here or is beyond them), then return to the same moment and stop on that same moment.`
+      ? `The player tried something impossible here: "${impossible.slice(0, 200)}". No roll was made and nothing changes. In-world, show briefly why it cannot happen (such a thing does not exist here or is beyond them), then return to the same moment and stop on that same moment. When the same words also hold something possible, such as a question to someone there, that part still happens: the person answers it in a line, without giving anything new away.`
       : '',
     extra.hint && !done
       ? [
