@@ -24,6 +24,7 @@ import {
   type SceneIntent,
   type SceneState,
   type ActionOutcome,
+  type ActionRequest,
   type GameState,
   type EventLogEntry,
   type RollResultView,
@@ -166,11 +167,13 @@ export class SceneFlow {
     const state = this.store.loadState(saveId);
     const c = state.character;
     const year = state.meta.currentYear;
+    const from = this.opener(saveId, year)?.seq ?? -1;
     const log = this.store
       .eventLog(saveId)
       .filter(
         (e) =>
           e.year === year &&
+          e.seq > from &&
           e.kind === 'scene' &&
           (e.data.job === 'scene' || e.data.job === 'scene_reply'),
       );
@@ -223,6 +226,26 @@ export class SceneFlow {
     };
   }
 
+  /**
+   * The latest action this year that opened a scene: a year-card pick or an option
+   * forced from the debug panel (F9), with its log line. Each opening has its own id,
+   * so its narration is its own and a retry of it reuses the recorded answer.
+   */
+  private opener(
+    saveId: string,
+    year: number,
+  ): { action: ActionRequest; seq: number; summary: string } | null {
+    const action = [...this.store.listActions(saveId)]
+      .reverse()
+      .find((a) => a.kind === 'year_pick' || a.kind === 'debug_force_option');
+    if (!action) return null;
+    const line = this.store
+      .eventLog(saveId)
+      .find((e) => e.actionId === action.id && e.kind === 'action');
+    if (!line || line.year !== year) return null;
+    return { action, seq: line.seq, summary: line.summary };
+  }
+
   /** Narrates the opening of this year's scene, once. Call after the pick. */
   sceneOpen(saveId: string): Promise<SceneView | null> {
     return once(this.running, `open:${saveId}`, () => this.openScene(saveId));
@@ -232,22 +255,22 @@ export class SceneFlow {
     const state = this.store.loadState(saveId);
     const scene = state.character.scene;
     const year = state.meta.currentYear;
-    const has = this.store
+    // The action that opened this scene: a card pick or a forced option (F9). Only
+    // narration after it belongs to this scene, so a second scene in one year starts fresh.
+    const opened = this.opener(saveId, year);
+    const from = opened?.seq ?? -1;
+    const mine = this.store
       .eventLog(saveId)
-      .some((e) => e.year === year && e.kind === 'scene' && e.data.job === 'scene');
-    if (has) {
+      .filter((e) => e.year === year && e.seq > from && e.kind === 'scene');
+    if (mine.some((e) => e.data.job === 'scene')) {
       // A crash between an instant year's story and its memory: write the memory now (D85).
-      const end = this.store
-        .eventLog(saveId)
-        .find((e) => e.year === year && e.kind === 'scene' && e.data.beat === 'end');
+      const end = mine.find((e) => e.data.beat === 'end');
       if (end && typeof end.data.forAction === 'string')
         await this.closeScene(saveId, state, end.data.forAction, undefined);
       return this.scene(saveId);
     }
-    const pick = [...this.store.listActions(saveId)].reverse().find((a) => a.kind === 'year_pick');
-    const facts =
-      this.store.eventLog(saveId).find((e) => e.actionId === pick?.id && e.kind === 'action')
-        ?.summary ?? '';
+    const pick = opened?.action;
+    const facts = opened?.summary ?? '';
     if (!scene) {
       // An instant year played itself on the pick (D46): narrate it in a few lines, once.
       const card = state.character.yearCard;

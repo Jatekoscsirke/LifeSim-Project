@@ -19,15 +19,18 @@ Section types used in each release:
 
 ---
 
-## [Unreleased] — Milestone 2: scene topics fit the scene (D97)
+## [Unreleased] — Milestone 2: scene topics fit the scene, replies answered first (D97)
 
 ### Fixed
 - A scene's topic no longer drops in from nowhere: it must come from someone who would know it or from an object or sign in the place, with a reason from what is happening (Dave, playtest).
 - Asking about the topic and failing now gets a reaction: the person clams up, is frightened, is interrupted, doesn't know, or wants something first. The narrator can no longer ignore the question.
 - Going after the topic with a good roll always teaches it, even after the scene gave its 3 other rewards.
+- **Replies get answered first** (Dave, pilgrimage playtest): the narrator answers what you just did before anything new happens, sized to the roll. A question that succeeds gets real information, mixed gives part of it or comes at a cost, a failure gets a refusal with a reason. When you learn something, someone in the scene says it. An answer counts as progress, so a new event no longer barges in; anything the scene raised is dealt with by its end. The last reply of a scene is answered too (it was missing from the ending's prompt).
+- **A forced option (F9, "Play an option now") gets its own opening.** It reused the year's earlier scene: its action id and story. Each opening now has its own, also when two options are forced in one year and after a restart; a retry still reuses its recorded answer.
 
 ### Changed
 - The topic may come up in the first or second moment of a scene, whichever fits, instead of always the first.
+- A moment that answers a question or an examine may be a third longer than the normal word cap (60 -> 80 words; never above the big cap). Dave approved.
 - A mixed result on asking about the topic teaches it, but grudgingly.
 
 ### Lore
@@ -35,9 +38,11 @@ Section types used in each release:
 
 ### AI
 - Beat prompt: topic source and reason rules, a rule for a failed or grudging answer. Reply reader: loose follow-ups count as going after the topic.
+- Beat prompt: a "player's last reply" line with the outcome and how to answer it; "learned" facts must be said; "after the answer, move forward" replaces "every beat must change the situation" (D57); the ending pays off what the scene raised.
 
 ### Tests
 - Topic sources in the prompt, timing, failed and grudging answers, the cap exemption, and every ordinary-scene topic having sources.
+- Answers first: the reply line and each step's answer, the ending answering the last reply, learned facts said, the 80-word answer cap. debug.test: a forced option after a pick and twice in one year gets its own opening, and a retry or restart reuses it with no new AI call.
 
 ---
 
