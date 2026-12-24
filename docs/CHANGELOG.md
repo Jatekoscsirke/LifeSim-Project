@@ -19,6 +19,14 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: the die lands as soon as it is rolled (D99)
+
+### Changed
+- **The roll window no longer waits for the story** (Dave: "it rolls for so long"). Pressing Roll now only rolls and saves, which is pure engine and takes no time, so the die lands after its short tumble (1.3 s, or at once with a click) and the result shows straight away. The story is written after that, while you look at the result, and appears once you press Continue. Scene replies and own deeds both work this way. "Roll at once" and certain acts are unchanged.
+
+### Tests
+- A roll with the story held back makes no AI call and writes no story; the same id then writes the story exactly once, with the same die, and the save still replays.
+
 ## [Unreleased] — Milestone 2: AI prompt log (D96)
 
 ### Added

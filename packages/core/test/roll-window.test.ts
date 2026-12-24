@@ -86,3 +86,72 @@ describe('roll window: the result after the roll', () => {
     expect((await t.game.customAction(id, b, calm)).rolled).toBeNull();
   });
 });
+
+describe('roll window: the die lands before the story is written (D99)', () => {
+  it('a scene reply rolls with no story call, then the same id writes the story once', async () => {
+    const t = setup();
+    registerMockScene(t.mock);
+    const life = t.game.createLife({
+      name: 'x',
+      characterName: 'Ilse',
+      realmId: 'realm_valdren',
+      seed: 'roll-window-fast',
+    });
+    const id = life.meta.saveId;
+    for (let i = 0; i < 16; i++) t.game.perform(id, { id: uid(), kind: 'age_up' });
+    const card = t.game.load(id).character.yearCard!;
+    const optionId = card.optionIds.find((o) => sceneSize(t.lore.yearContent, o) !== 'instant')!;
+    t.game.perform(id, { id: uid(), kind: 'year_pick', optionId });
+    await t.game.sceneOpen(id);
+    const a = uid();
+    const words = 'I watch closely, then act.';
+    await t.game.sceneOdds(id, a, words);
+    const calls = t.mock.requests.length;
+    const first = (await t.game.sceneReply(id, a, words, false))!;
+    // The reading was made for the odds card, so rolling calls no AI at all.
+    expect(t.mock.requests.length).toBe(calls);
+    const die = [...first.entries].reverse().find((e) => e.kind === 'reply')!.die!;
+    expect(die.roll).toBeGreaterThanOrEqual(1);
+    const told = () => t.game.eventLog(id).filter((e) => e.data.forAction === a).length;
+    expect(told()).toBe(0);
+    // Asking again without the story changes nothing.
+    await t.game.sceneReply(id, a, words, false);
+    expect(t.mock.requests.length).toBe(calls);
+    const v = (await t.game.sceneReply(id, a, words))!;
+    expect(told()).toBe(1);
+    expect([...v.entries].reverse().find((e) => e.kind === 'reply')!.die).toEqual(die);
+    await t.game.sceneReply(id, a, words);
+    expect(told()).toBe(1);
+    expect(t.game.verifyReplay(id).ok).toBe(true);
+  });
+
+  it('an own deed rolls with no story call, then the same id writes the story once', async () => {
+    const t = setup();
+    registerMockScene(t.mock);
+    registerMockCustom(t.mock);
+    const s = t.game.createLife({
+      name: 'x',
+      characterName: 'Ilse',
+      seed: 'roll-window-deed-fast',
+    });
+    const id = s.meta.saveId;
+    t.game.performPlayerAction(id, { id: uid(), kind: 'debug_set', set: { age: 16 } });
+    const words = 'I spend the season fishing at the river to sell the catch';
+    const a = uid();
+    await t.game.customPreview(id, a, words);
+    const calls = t.mock.requests.length;
+    const first = await t.game.customAction(id, a, words, false);
+    expect(t.mock.requests.length).toBe(calls);
+    expect(first.rolled).not.toBeNull();
+    const stories = () =>
+      t.game.eventLog(id).filter((e) => e.data.job === 'custom_story' && e.data.forAction === a)
+        .length;
+    expect(stories()).toBe(0);
+    const done = await t.game.customAction(id, a, words);
+    expect(done.rolled).toEqual(first.rolled);
+    expect(stories()).toBe(1);
+    await t.game.customAction(id, a, words);
+    expect(stories()).toBe(1);
+    expect(t.game.verifyReplay(id).ok).toBe(true);
+  });
+});

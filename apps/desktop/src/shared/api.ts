@@ -184,12 +184,23 @@ export interface HollowApi {
   sceneOpen(saveId: string): Promise<SceneView | null>;
   sceneOdds(saveId: string, actionId: string, text: string): Promise<SceneOddsView | null>;
   suggestionOdds(saveId: string, texts: string[]): Promise<SceneOddsView[]>;
-  sceneReply(saveId: string, actionId: string, text: string): Promise<SceneView | null>;
+  /** `tell` false only rolls and saves (D99); the same call with true writes the story. */
+  sceneReply(
+    saveId: string,
+    actionId: string,
+    text: string,
+    tell?: boolean,
+  ): Promise<SceneView | null>;
   sceneLeave(saveId: string, actionId: string): Promise<SceneView | null>;
   /** A typed action outside a scene (D75): what it would do, before anything is spent. */
   customPreview(saveId: string, actionId: string, text: string): Promise<CustomPreviewView>;
   /** Does the typed action, by the same rules as the buttons, and narrates it. */
-  customAction(saveId: string, actionId: string, text: string): Promise<CustomDoneView>;
+  customAction(
+    saveId: string,
+    actionId: string,
+    text: string,
+    tell?: boolean,
+  ): Promise<CustomDoneView>;
   eventLog(saveId: string): Promise<EventLogEntry[]>;
   cost(saveId: string): Promise<CostSummary>;
   verifyReplay(saveId: string): Promise<ReplayCheck>;

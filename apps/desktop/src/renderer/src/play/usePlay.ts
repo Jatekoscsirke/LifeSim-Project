@@ -133,16 +133,23 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
 
   /**
    * Rolls a reply: the engine rolls with the reading already made, and the story moves on.
-   * From the roll window (D88) the die tumbles meanwhile and lands on the result; the
-   * window stays until Continue. Without it ("roll at once", certain acts) it just goes on.
+   * From the roll window (D88) the die lands as soon as the engine has rolled (D99): the
+   * first call only rolls and saves, and the story is written after it while the result
+   * shows. The window stays until Continue. Without it ("roll at once", certain acts) one
+   * call does both.
    */
   const roll = async (id: string, words: string, windowed = false) => {
     if (windowed) setDie({ result: null });
     let rolled: RollResultView | null = null;
     await busyWhile(async () => {
+      if (windowed) {
+        const first = await api.sceneReply(saveId, id, words, false);
+        rolled = [...(first?.entries ?? [])].reverse().find((e) => e.kind === 'reply')?.die ?? null;
+        if (rolled) setDie({ result: rolled });
+      }
       const v = await api.sceneReply(saveId, id, words);
       setReply('');
-      rolled = [...(v?.entries ?? [])].reverse().find((e) => e.kind === 'reply')?.die ?? null;
+      rolled ??= [...(v?.entries ?? [])].reverse().find((e) => e.kind === 'reply')?.die ?? null;
       if (v?.note) onError(`The narrator is unavailable (${v.note}); playing on plain text.`);
       await refresh();
     });
@@ -189,7 +196,15 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
       if (windowed) setDie({ result: null });
       let r: CustomDoneView;
       try {
-        r = await api.customAction(saveId, id, words);
+        // From the roll window the die lands once the engine has rolled (D99); the
+        // story is written by the second call while the result shows.
+        const first = windowed ? await api.customAction(saveId, id, words, false) : null;
+        if (first?.rolled) setDie({ result: first.rolled });
+        r =
+          first && (first.refused || first.opensScene)
+            ? first
+            : await api.customAction(saveId, id, words);
+        if (first?.rolled) r = { ...r, rolled: r.rolled ?? first.rolled };
       } catch (err) {
         setDie(null);
         throw err;
