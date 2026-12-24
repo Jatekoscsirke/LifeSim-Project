@@ -36,3 +36,9 @@ export function SectionTitle({ icon = 'star', children }: { icon?: string; child
     </h3>
   );
 }
+
+/** An error from the main process in plain words, without Electron's "Error invoking remote method" wrapper. */
+export function errorText(e: unknown): string {
+  const text = e instanceof Error ? e.message : String(e);
+  return text.replace(/^Error invoking remote method '[^']*': (?:\w*Error: )?/, '');
+}

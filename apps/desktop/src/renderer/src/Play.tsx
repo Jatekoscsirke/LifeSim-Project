@@ -63,6 +63,24 @@ export function Play(props: {
     return () => window.removeEventListener('keydown', onKey);
   }, [debugOn]);
 
+  if (!state && g.loadError !== null)
+    return (
+      <main className="yc-backdrop">
+        <div className="yc frame load-failed" data-testid="load-failed">
+          <h2>This life could not be opened</h2>
+          <p>Its save may be damaged, or made by a newer version of the game.</p>
+          <p className="quiet small">{g.loadError}</p>
+          <div className="row death-buttons">
+            <button className="primary" data-testid="load-again" onClick={() => void g.reopen()}>
+              Try again
+            </button>
+            <button className="ghost" data-testid="load-menu" onClick={props.onMenu}>
+              Main menu
+            </button>
+          </div>
+        </div>
+      </main>
+    );
   if (!state) return <main className="loading quiet">Loading…</main>;
   const c = state.character;
   const realmName = (id: string | null | undefined) =>
@@ -256,7 +274,6 @@ export function Play(props: {
       {!c.alive && !deathHidden && (
         <DeathScreen
           saveId={saveId}
-          onError={props.onError}
           onMenu={props.onMenu}
           onLog={() => {
             setDeathHidden(true);

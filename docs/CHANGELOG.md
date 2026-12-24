@@ -19,6 +19,17 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: two screens that could trap the player
+
+### Fixed
+- **A life that can't be opened** (a damaged save, for example) stayed on "Loading…" for good. It now says what went wrong, with Try again and Main menu (audit d1).
+- **The death screen** had no way out when its epitaph could not be read. It now says so and offers Try again, and "Read the life log" and "Main menu" are always there, also while the epitaph is being written (audit d2).
+
+### Tests
+- The end-to-end test makes both calls fail, leaves each screen, and recovers with Try again.
+
+---
+
 ## [Unreleased] — Milestone 2: no more empty AI stories (D101, audit problem 1)
 
 ### Fixed
