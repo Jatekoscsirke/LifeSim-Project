@@ -27,7 +27,7 @@ function check(cond: unknown, msg: string): void {
 }
 
 /** Stands in for the ChatGPT service: every reply is cut off unless `writes` is on. */
-const fake = { writes: false, limits: [] as number[] };
+const fake = { writes: false, waitMs: 0, limits: [] as number[] };
 const fakeAi = createServer((req, res) => {
   let body = '';
   req.on('data', (d) => (body += d));
@@ -36,7 +36,8 @@ const fakeAi = createServer((req, res) => {
     fake.limits.push(limit);
     const text = 'A story at last.';
     res.setHeader('content-type', 'application/json');
-    res.end(
+    const send = (reply: string) => void setTimeout(() => res.end(reply), fake.waitMs);
+    send(
       JSON.stringify({
         choices: [
           {
@@ -969,12 +970,43 @@ try {
   await w3.click('[data-testid=retell]');
   await w3.waitForSelector('[data-testid=dialogue-text] >> text=A story at last.');
   check(!(await w3.isVisible('[data-testid=untold]')), 'Try again tells a typed action too');
+
+  // Continue pressed before the story is written: the next odds card must start fresh, not
+  // open on the last roll's result.
+  await w3.keyboard.press('F9');
+  await w3.click('[data-testid=dbg-force-tavern_brawl]');
+  await w3.waitForSelector('[data-testid=scene-bar]');
+  await w3.keyboard.press('F9');
+  const sayInScene = async () => {
+    await w3.fill('[data-testid=scene-input]', 'I watch carefully, then act.');
+    await w3.click('[data-testid=scene-send]');
+    await w3.waitForSelector('[data-testid=odds-card]');
+  };
+  await sayInScene();
+  fake.waitMs = 6000;
+  await w3.click('[data-testid=odds-roll]');
+  await w3.click('[data-testid=roll-continue]');
+  check(
+    await w3.isDisabled('[data-testid=scene-input]'),
+    'Continue can be pressed while the story is still being written',
+  );
+  await w3.waitForSelector('[data-testid=scene-input]:not([disabled])');
+  fake.waitMs = 0;
+  await sayInScene();
+  check(
+    (await w3.getAttribute('[data-testid=roll-window]', 'data-phase')) === 'ready',
+    'the next odds card starts fresh after an early Continue',
+  );
+  await w3.click('[data-testid=odds-rethink]');
   await w3.click('button[aria-label="Main menu"]');
   await w3.waitForSelector('nav[aria-label="Main menu"]');
 
   // Quit on the main menu closes the game (D79).
   const closed = new Promise<void>((done) => keyed.once('close', () => done()));
-  await w3.click('nav[aria-label="Main menu"] button:has-text("Quit")');
+  // The game can close before the click itself reports back.
+  await w3.click('nav[aria-label="Main menu"] button:has-text("Quit")').catch((e: Error) => {
+    if (!/closed/.test(e.message)) throw e;
+  });
   await closed;
   check(true, 'Quit closes the game');
 } catch (err) {

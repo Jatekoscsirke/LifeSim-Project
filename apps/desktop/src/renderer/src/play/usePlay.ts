@@ -146,10 +146,13 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
   const roll = async (id: string, words: string, windowed = false) => {
     if (windowed) setDie({ result: null });
     let rolled: RollResultView | null = null;
+    /** The die is in the window already; Continue may close it before the story arrives. */
+    let shown = false;
     await busyWhile(async () => {
       if (windowed) {
         const first = await api.sceneReply(saveId, id, words, false);
         rolled = [...(first?.entries ?? [])].reverse().find((e) => e.kind === 'reply')?.die ?? null;
+        shown = rolled !== null;
         if (rolled) setDie({ result: rolled });
       }
       const v = await api.sceneReply(saveId, id, words);
@@ -158,6 +161,8 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
       if (v?.note) onError(`The narrator had trouble: ${v.note}`);
       await refresh();
     });
+    // Setting it again after Continue would show this roll on the next reply's odds card.
+    if (shown) return;
     const got = rolled as RollResultView | null;
     if (windowed && got) return setDie({ result: got });
     setDie(null);
@@ -200,10 +205,11 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
     busyWhile(async () => {
       if (windowed) setDie({ result: null });
       let r: CustomDoneView;
+      let first: CustomDoneView | null;
       try {
         // From the roll window the die lands once the engine has rolled (D99); the
         // story is written by the second call while the result shows.
-        const first = windowed ? await api.customAction(saveId, id, words, false) : null;
+        first = windowed ? await api.customAction(saveId, id, words, false) : null;
         if (first?.rolled) setDie({ result: first.rolled });
         r =
           first && (first.refused || first.opensScene)
@@ -214,8 +220,10 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
         setDie(null);
         throw err;
       }
-      if (windowed && r.rolled) setDie({ result: r.rolled });
-      else {
+      // Already in the window: Continue may have closed it, so leave it alone.
+      const shown = Boolean(first?.rolled);
+      if (windowed && r.rolled && !shown) setDie({ result: r.rolled });
+      else if (!shown) {
         setDie(null);
         setCustom(null);
       }

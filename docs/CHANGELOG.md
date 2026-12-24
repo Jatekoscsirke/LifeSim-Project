@@ -24,6 +24,7 @@ Section types used in each release:
 ### Fixed
 - **About 1 AI story in 10 came back empty** and the player read the engine's raw line instead. The model's hidden thinking counts against the output limit (1,500 tokens) and often used all of it. Stories now think less, every job has a limit of 4,000, and a reply that is still cut off is asked again in the same words with 8,000 and the least thinking the model accepts.
 - **A reply with an impossible and a possible half** ("I turn into a dragon, then I ask about the sunken tower") often had its question ignored. The narrator is now told to answer the possible half: 107 of 108 test replies did, against 40 of 108 before.
+- **Pressing Continue on the roll window before the story had arrived** made the next reply open on the old roll's result, with no Roll button, so that reply was lost. The next odds card now always starts fresh, for scene replies and typed actions. Found by playing this change with the real AI; the bug was already in the game.
 
 ### Added
 - **"The story for this moment didn't arrive. Your result is saved. Try again"** in the dialogue box when every attempt fails (scene openings, replies, endings, walking away, typed actions and the birth). Try again asks for the same moment: nothing is rolled, spent or logged twice. It survives a restart, and is over once the player acts again.
@@ -38,7 +39,7 @@ Section types used in each release:
 - Measured on GPT-6 Luna, 209 story calls (98 with today's prompts, 111 with prompts about 70% longer): none missing, no first try cut off, longest reply 726 tokens, 4 seconds on average. Of 165 readings one was cut off at 4,000 (the model thinking in circles) and the retry recovered it. The Claude and DeepSeek settings follow their documentation and were not called live.
 
 ### Tests
-- New `untold.test`; new cases in `providers.test`, `prompt-log.test` and `scenes.test`; the end-to-end test plays against a stand-in service that cuts every reply off, then presses Try again.
+- New `untold.test`; new cases in `providers.test`, `prompt-log.test` and `scenes.test`; the end-to-end test plays against a stand-in service that cuts every reply off, then presses Try again, and presses Continue early on a slow story.
 
 ---
 
