@@ -587,9 +587,8 @@ export function resolveAction(
       next = structuredClone(state);
       const scene = deedScene(state, rules);
       const beat = scene.plan[0]!;
-      const deedIntent = pursuitRolls(state, content, action)
-        ? { ...action.intent, roll: true }
-        : action.intent;
+      const must = pursuitRolls(state, content, action);
+      const deedIntent = must === null ? action.intent : { ...action.intent, roll: must };
       const intent = deedSceneIntent(deedIntent);
       const r = resolveBeat(state, content, rules, scene, action.text, intent, rng);
       // A deed that needs no roll just happens (Dave: roll only for what needs it).

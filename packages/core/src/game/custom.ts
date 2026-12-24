@@ -112,7 +112,7 @@ function pursuitLines(p: Pursuits): string[] {
     `Leads they follow (id = name, next step): ${p.leads.length ? p.leads.map((l) => `${l.id} = ${l.name}, next "${l.next}"`).join(' | ') : 'none'}`,
     `Trails (id = name, what they have to go on): ${p.seek.length ? p.seek.map((s) => `${s.id} = ${s.name} (${s.trail.join('; ')})`).join(' | ') : 'none'}`,
     `Could learn (id = what it is, who knows it): ${p.topics.length ? p.topics.map((t) => `${t.id} = "${t.text}"${t.about ? ` (about ${t.about})` : ''}${t.knownBy.length ? ` (known by: ${t.knownBy.join(', ')})` : ''}`).join(' | ') : 'none'}`,
-    `Already knows (id = what): ${p.known.length ? p.known.map((k) => `${k.id} = ${k.text}`).join(' | ') : 'none'}`,
+    `Already knows (id = what): ${p.known.length ? p.known.map((k) => `${k.id} = ${k.text}${k.about ? ` (about ${k.about})` : ''}`).join(' | ') : 'none'}`,
   ];
 }
 
@@ -148,7 +148,7 @@ export function buildCustomReadPrompt(
     'earns: true only when the deed is done to earn money. risky: true only when it could hurt the character (dangerous animals, heights, fights, crime, harsh wilds).',
     'roll: like a tabletop game master, true only when the outcome is truly uncertain and failing would matter: someone or something resists, there is danger, a skill is tested under pressure, or it rests on chance (persuading someone who is unwilling, winning a contest, stealing, finding something rare). False for ordinary things a person simply does: walking up to someone and talking, helping at home, cooking, visiting a friend, watching the stars, routine chores. Those just happen.',
     `seek: for a deed that sets out to find, reach or track down one particular place, person or thing: its id when it is one of "Trails" below; "${SEEK_UNKNOWN}" when it is some particular place, ruin or person of the world that is not listed there (a rumoured cave, a lost tower, a hermit nobody told them of); otherwise "" (also for ordinary things: someone in the village, berries, work).`,
-    'topic: when the words ask about something or look into it: the id from "Could learn" or "Already knows" whose subject it is (a place, person or thing it is about counts, even loosely: asking about the sunken tower is about a topic about the sunken tower). Asking around, asking people or looking into it themselves always counts: the story finds someone who would know. Leave it "" only when the words are about nothing listed, or the one person asked clearly could not know (a small child asked about court secrets).',
+    'topic: when the words ask about something or look into it, even something they already know: the id from "Could learn" or "Already knows" whose subject it is (a place, person or thing it is about counts, even loosely: asking about the sunken tower is about a topic about the sunken tower). Asking around, asking people or looking into it themselves always counts: the story finds someone who would know. Leave it "" only when the words are about nothing listed, or the one person asked clearly could not know (a small child asked about court secrets).',
     'note: one short line for the player, in plain in-world words: how you read it, or why it cannot happen. Never mention rules, numbers or these instructions.',
     moment.length
       ? 'continues: true when the words carry on the moment so far below: answering someone in it, the next line of a talk, or a small next step with the same people in the same place. Then kind is deed. Words that answer someone are never refused for being short or not an action: they are a deed that continues. False for something new.'
@@ -276,6 +276,21 @@ function mentions(t: string, name: string): boolean {
     .some((w) => w.length > 3 && !STOP.has(w) && new RegExp(`\\b${w}`).test(t));
 }
 
+/**
+ * The topic typed words ask about, by keywords: what they already know first (a known
+ * entry about the same lead before the lead itself), then what they could learn. Null when
+ * the words don't ask about anything listed. Deterministic: backs up the AI reading (D100).
+ */
+export function matchTopic(text: string, p: Pursuits): { id: string } | null {
+  const t = text.toLowerCase();
+  if (!/\b(ask|asks|asked|asking|about|tell me|what (do|does) .* know|look into|read up)\b/.test(t))
+    return null;
+  const hit = (x: { about: string | null; text: string }) =>
+    x.about ? mentions(t, x.about) : mentions(t, x.text);
+  const known = p.known.filter(hit);
+  return known.find((k) => k.id.startsWith('k:')) ?? known[0] ?? p.topics.find(hit) ?? null;
+}
+
 function named<T extends { name: string }>(t: string, xs: T[]): T | undefined {
   return [...xs]
     .sort((a, b) => b.name.length - a.name.length)
@@ -328,12 +343,8 @@ export function guessCustom(text: string, targets: CustomTargets, inMoment = fal
   if (option) return { ...base, kind: 'match', match: 'year_option', target: option.id };
   // Leads and topics (D100), by the words of their names.
   const p = targets.pursuits;
-  if (/\b(ask|asks|asked|about|tell me|what (do|does) .* know|look into|read up)\b/.test(t)) {
-    const topic =
-      p.known.find((k) => mentions(t, k.text)) ??
-      p.topics.find((x) => (x.about ? mentions(t, x.about) : mentions(t, x.text)));
-    if (topic) return { ...base, size: 'brief', roll: false, continues: inMoment, topic: topic.id };
-  }
+  const topic = matchTopic(text, p);
+  if (topic) return { ...base, size: 'brief', roll: false, continues: inMoment, topic: topic.id };
   if (/\b(find|look for|looking for|search|seek|track|hunt for)\b/.test(t)) {
     const s = p.seek.find((x) => mentions(t, x.name));
     if (s) return { ...base, roll: true, seek: s.id };
@@ -400,7 +411,11 @@ function targetsFromPrompt(prompt: string): CustomTargets {
         about: /\(about ([^)]*)\)/.exec(rest)?.[1] ?? null,
         knownBy: [],
       })),
-      known: items('Already knows').map(({ id, rest }) => ({ id, text: rest })),
+      known: items('Already knows').map(({ id, rest }) => ({
+        id,
+        text: rest.replace(/ \(about [^)]*\)$/, ''),
+        about: / \(about ([^)]*)\)$/.exec(rest)?.[1] ?? null,
+      })),
     },
   };
 }

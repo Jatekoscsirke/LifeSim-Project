@@ -61,6 +61,8 @@ export interface KnownTarget {
   /** 'k:', 'd:' or 'l:' and the id. */
   id: string;
   text: string;
+  /** The lead's name it is about, if any. */
+  about: string | null;
 }
 
 export interface Pursuits {
@@ -122,24 +124,40 @@ export function pursuits(state: GameState, content: YearContent): Pursuits {
   const known: KnownTarget[] = [
     ...rw.knowledge
       .filter((k) => n.knowledge.includes(k.id))
-      .map((k) => ({ id: `k:${k.id}`, text: k.text })),
+      .map((k) => ({ id: `k:${k.id}`, text: k.text, about: leadName(k.lead ?? k.from) })),
     ...rw.discoveries
       .filter((d) => n.discoveries.includes(d.id))
-      .map((d) => ({ id: `d:${d.id}`, text: `They have found ${d.name}.` })),
+      .map((d) => ({
+        id: `d:${d.id}`,
+        text: `They have found ${d.name}.`,
+        about: leadName(d.lead),
+      })),
     ...leads.map((l) => ({
       id: `l:${l.id}`,
       text: `They are following ${l.name}; next: ${l.next}.`,
+      about: l.name,
     })),
   ];
   return { leads, seek, topics, known };
 }
 
-/** Whether going after this needs a roll: finding a lead or learning something new always does. */
-export function pursuitRolls(state: GameState, content: YearContent, deed: OwnDeed): boolean {
+/**
+ * Whether going after this needs a roll: finding a lead or learning something new always
+ * does (true); asking about something already known never does, unless it is risky (false).
+ * Null leaves it to the reading.
+ */
+export function pursuitRolls(
+  state: GameState,
+  content: YearContent,
+  deed: OwnDeed,
+): boolean | null {
   const p = pursuits(state, content);
   if (deed.seek && deed.seek !== SEEK_UNKNOWN && p.seek.some((s) => s.id === deed.seek))
     return true;
-  return Boolean(deed.topic && !deed.again && p.topics.some((t) => t.id === deed.topic));
+  if (deed.topic && !deed.again && p.topics.some((t) => t.id === deed.topic)) return true;
+  if (deed.topic && !deed.seek && !deed.intent.risky && p.known.some((k) => k.id === deed.topic))
+    return false;
+  return null;
 }
 
 /** Why the engine won't take this seek or topic, or null. */
@@ -219,7 +237,11 @@ export function realizePursuit(
         if (line) out.push(cap(line));
         if (step === 2) out.push(TOPIC_GRUDGING);
       } else out.push(TOPIC_MISSED);
-    } else if (known) out.push(`Already known: ${known.text}`);
+    } else if (known) {
+      // Everything they know about the same lead, and the lead's next step when it is open.
+      const same = p.known.filter((k) => k === known || (known.about && k.about === known.about));
+      out.push(`Already known: ${same.map((k) => k.text).join(' ')}`);
+    }
   }
   // A topic that came up and is learned now is no longer only heard of.
   const heard = n.heard ?? [];

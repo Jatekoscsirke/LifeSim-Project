@@ -7,7 +7,13 @@
 import { describe, expect, it } from 'vitest';
 import { pursuits, resolveAction, SEEK_NO_TRAIL, TOPIC_AGAIN } from '@hollow/engine';
 import type { ActionRequest, DeedIntent, GameState } from '@hollow/shared';
-import { CUSTOM_DEED_STORY_SCHEMA_NAME, registerMockCustom, registerMockScene } from '../src';
+import {
+  CUSTOM_DEED_STORY_SCHEMA_NAME,
+  CUSTOM_READ_SCHEMA_NAME,
+  guessCustom,
+  registerMockCustom,
+  registerMockScene,
+} from '../src';
 import { setup, uid } from './helpers';
 
 const DEED: DeedIntent = {
@@ -177,6 +183,37 @@ describe("Dave's hermit and sunken tower, typed in the box (D100)", () => {
     // Secrets not earned never reach the narrator.
     for (const k of t.lore.yearContent.rewards.knowledge)
       if (!c.knowledge.includes(k.id)) expect(prompt).not.toContain(k.text);
+  });
+
+  it('asking again a year later about what they know: no roll, the truth, even when the AI misses it', async () => {
+    const t = life();
+    // As in Dave's save: the tower topic learned first, its lead open.
+    const words = 'I ask around about the sunken tower';
+    for (let i = 0; i < 8 && !t.state().character.knowledge.includes('wonders_went_wrong'); i++)
+      await t.game.customAction(t.id, uid(), words);
+    expect(t.state().character.leads.map((l) => l.id)).toContain('sunken_tower');
+    t.game.performPlayerAction(t.id, { id: uid(), kind: 'debug_set', set: { age: 17 } });
+    // The reading misses the topic and asks for a roll, like the real AI did.
+    t.mock.register(CUSTOM_READ_SCHEMA_NAME, () => ({
+      ...guessCustom('x', {
+        stats: [],
+        places: [],
+        options: [],
+        pursuits: { leads: [], seek: [], topics: [], known: [] },
+      }),
+      attribute: 'charisma',
+      roll: true,
+      topic: '',
+    }));
+    const p = await t.game.customPreview(t.id, uid(), words);
+    expect(p.odds?.certain).toBe(true);
+    const again = uid();
+    await t.game.customAction(t.id, again, words);
+    expect(t.store.getAction(again)!.outcome.rolls).toHaveLength(0);
+    const prompt = storyPrompts(t).at(-1)!;
+    expect(prompt).toMatch(/Already known: Many of today's wonders/);
+    expect(prompt).toMatch(/next: Climb into the sunken tower/);
+    expect(prompt).toMatch(/never write that the character got a lead/);
   });
 
   it('gives the narrator what is already known, with no roll', async () => {

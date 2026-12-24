@@ -39,6 +39,7 @@ import {
   CustomStorySchema,
   customTargets,
   guessCustom,
+  matchTopic,
   type MomentLine,
 } from './custom';
 import {
@@ -280,7 +281,8 @@ export class CustomFlow {
     const seekId = read.seek.trim().toLowerCase();
     const seek =
       seekId === SEEK_UNKNOWN ? SEEK_UNKNOWN : (ps.seek.find((s) => s.id === seekId) ?? null);
-    const topicId = read.topic.trim().toLowerCase();
+    // The engine's keyword match backs up a reading that missed a listed topic (Dave's playtest).
+    const topicId = read.topic.trim().toLowerCase() || (matchTopic(words, ps)?.id ?? '');
     const learn = ps.topics.find((t) => t.id === topicId) ?? null;
     const topic = learn?.id ?? ps.known.find((k) => k.id === topicId)?.id ?? null;
     // Looking for a lead is a deed of its own, never part of a moment.
@@ -312,7 +314,8 @@ export class CustomFlow {
       },
     };
     // Finding a lead or learning something new always rolls: the odds card shows it too.
-    if (pursuitRolls(state, this.lore.yearContent, action)) action.intent.roll = true;
+    const must = pursuitRolls(state, this.lore.yearContent, action);
+    if (must !== null) action.intent.roll = must;
     const what =
       seek && seek !== SEEK_UNKNOWN
         ? `, looking for ${seek.name}`
