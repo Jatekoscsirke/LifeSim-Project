@@ -495,7 +495,8 @@
   color: #c9a0e8;
 }
 .yc-sub-follow {
-  color: #e6c27a;
+  /* A muted teal: apart from the gold, the wildcard's violet and RISKY's red (Dave). */
+  color: #8fd8cc;
 }
 .yc-option.wild .choice-seal::before {
   border-color: rgba(176, 130, 220, 0.85);
@@ -503,4 +504,31 @@
 }
 .yc-option.wild .choice-seal .icon {
   color: #d4b0f0;
+}
+/* A follow-up lead gets its own colour, like the wildcard's violet (Dave). */
+.yc-option.lead .choice-seal::before {
+  border-color: rgba(110, 200, 186, 0.85);
+  background: radial-gradient(circle, rgba(22, 74, 70, 0.95), rgba(10, 18, 20, 0.95) 75%);
+}
+.yc-option.lead .choice-seal .icon {
+  color: #a6e6dc;
+}
+/* Both keep their colour while hovered or focused, only brighter. */
+.yc-option.wild:hover:not(:disabled) .choice-seal::before,
+.yc-option.wild:focus-visible .choice-seal::before {
+  border-color: #dcb8ff;
+  background: radial-gradient(circle, rgba(104, 56, 140, 0.95), rgba(26, 16, 32, 0.95) 75%);
+}
+.yc-option.lead:hover:not(:disabled) .choice-seal::before,
+.yc-option.lead:focus-visible .choice-seal::before {
+  border-color: #b4f0e6;
+  background: radial-gradient(circle, rgba(32, 110, 102, 0.95), rgba(12, 26, 28, 0.95) 75%);
+}
+.yc-option:hover:not(:disabled) .yc-sub-wild,
+.yc-option:focus-visible .yc-sub-wild {
+  color: #ecd4ff;
+}
+.yc-option:hover:not(:disabled) .yc-sub-follow,
+.yc-option:focus-visible .yc-sub-follow {
+  color: #c4f7ee;
 }

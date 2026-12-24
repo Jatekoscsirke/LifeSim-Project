@@ -16,10 +16,17 @@ import {
   type SceneState,
   type SceneTemplate,
 } from '@hollow/shared';
-import { seedOfKey, seedsOf, traitCandidates, type RollModifier } from '@hollow/engine';
+import {
+  HINT_GRUDGING,
+  HINT_MISSED,
+  seedOfKey,
+  seedsOf,
+  traitCandidates,
+  type RollModifier,
+} from '@hollow/engine';
 import type { MockProvider } from '../ai/mock';
 import type { LoreBible } from '../lore/importer';
-import { capWords, NO_WORD_CAPS, wordCapLine, type WordCaps } from './length';
+import { answerCap, capWords, NO_WORD_CAPS, wordCapLine, type WordCaps } from './length';
 import { CLOSING_RULES, registerMockMemory } from './memory';
 import { THREAD_RULES } from './threads';
 import { PLAYER_VOICE_RULE } from './voice';
@@ -198,6 +205,12 @@ export function hintText(state: GameState, scene: SceneState, lore: LoreBible): 
   return lore.yearContent.rewards.knowledge.find((k) => k.id === id)?.text ?? null;
 }
 
+/** Who would plausibly say the scene's hint (D97), while it is still unlearned. */
+export function hintSources(state: GameState, scene: SceneState, lore: LoreBible): string[] {
+  if (!hintText(state, scene, lore)) return [];
+  return lore.yearContent.rewards.knowledge.find((k) => k.id === scene.hint)?.knownBy ?? [];
+}
+
 /** The character sheet the AI reads a reply against (D44). Facts only; numbers stay with the engine. */
 export function characterSheet(state: GameState, lore: LoreBible): string[] {
   const c = state.character;
@@ -254,7 +267,7 @@ export function buildIntentPrompt(
     'certain: true only for a deliberate act fully in the character\'s control that nothing resists (letting go of a branch, jumping down, sitting down, giving up, surrendering). It then happens as written with no roll. Players declare actions, not outcomes: when a reply states an outcome ("I win", "I climb it easily", "I fall and hurt myself"), read it as an attempt at that aim with certain false, unless the act itself is the deliberate, certain kind. Never certain when someone or something resists.',
     `aims: what the reply is reaching for in the story, from this list only, at most two: ${STORY_AIMS.join(', ')} (befriend = wins someone over; find = looks for, picks up or takes something useful; discover = explores or goes somewhere to find a hidden place; learn = asks, reads or listens for knowledge; impress = shows off to be noticed). Set an aim whenever the reply plausibly reaches for it, even indirectly: looking around a room or checking a body is find, following a path or slipping off to look is discover, asking anyone a question is learn. Leave it empty only when the reply reaches for none of these. The game decides what they actually get.`,
     hintText(state, scene, lore)
-      ? `pursuesHint: true only when this reply asks about, looks into or follows up this topic that came up in the scene: "${hintText(state, scene, lore)}". Otherwise false. Do not count a question about something else.`
+      ? `pursuesHint: true when this reply asks about, looks into or follows up this topic that came up in the scene, even loosely (asking what someone meant by it, pressing them on it, looking into the thing it points at): "${hintText(state, scene, lore)}". Otherwise false. Do not count a question about something else.`
       : 'pursuesHint: false.',
     `situations: what kind of moment this is, from this list only, at most four (usually none or one). Judge the moment and what the character is doing in it, not the words they chose: ${lore.yearContent.seeds.situations.map((s) => `${s.id} = ${s.means}`).join('; ')}.`,
     'note: one short line explaining the judgement, in plain words for the player.',
@@ -278,6 +291,8 @@ export function buildBeatPrompt(
     sizes?: RewardFile['sizes'];
     knowledge?: string[];
     hint?: string | null;
+    /** Who would plausibly say the hint (D97); empty = it comes from the place itself. */
+    hintSources?: string[];
     /** What the scene is for: the option or lead step, so every beat works toward it. */
     goal?: string | null;
     /** Rewards still possible here (D56): one suggestion goes after one of them (D58). */
@@ -290,6 +305,11 @@ export function buildBeatPrompt(
     remembered?: string;
     /** The open story threads (D91), already formatted. */
     threads?: string;
+    /**
+     * The reply this moment answers (D97): the player's words, its outcome step and
+     * whether it asked or examined something. Missing for the opening and a walk-away.
+     */
+    lastReply?: { words: string; step: number; asks: boolean } | null;
   } = {},
 ): string {
   const c = state.character;
@@ -305,7 +325,8 @@ export function buildBeatPrompt(
     (!!last && (last.step === 0 || last.step === 4)) ||
     (!!scene.twist && scene.results.length === 0);
   const caps = extra.wordCaps ?? NO_WORD_CAPS;
-  const cap = big ? caps.big : caps.normal;
+  const reply = extra.lastReply ?? null;
+  const cap = big ? caps.big : reply?.asks ? answerCap(caps) : caps.normal;
   const [lo, hi] = capWords(extra.sizes?.[order[at]!].words ?? [150, 300], cap);
   const shape = hi <= 80 ? '1 short paragraph' : hi <= 140 ? '1-2 paragraphs' : '2-4 paragraphs';
   const history = scene.results
@@ -324,9 +345,13 @@ export function buildBeatPrompt(
     done
       ? 'The scene is over: narrate how it ended and where the scene goal now stands, following the outcome facts exactly. Return no suggestions.'
       : `First play out the result of the player's last reply, reacting to their exact words, with what the people there say and do. Then set up the next beat in the place and end on the scene itself, never with a question like "What do you do?".`,
+    reply ? answerRule(reply) : '',
     done
-      ? ''
-      : 'Move the story forward every beat: after the reply the situation must clearly change. Show ground gained toward the scene goal, a clue found, a new obstacle, someone stepping in, or a price paid. Never leave things where they were, circle the same problem, or repeat an obstacle already met. Each beat is the next stage, closer to the end of the goal.',
+      ? 'Pay off what the scene raised: anything that came up (a danger, a stranger, a strange sign, something learned) is dealt with or clearly left standing in the ending. Never let it vanish.'
+      : 'After the answer, move the story forward: an answer, a clue or something learned already counts as progress for this moment. Bring in a new obstacle only when the next beat calls for it, and never answer a success with a sudden disaster. Never circle the same problem or repeat an obstacle already met. Anything raised earlier in the scene (a danger, a stranger, a strange sign) stays in the story: deal with it or carry it, never drop it.',
+    /\blearned: /.test(facts)
+      ? 'The outcome facts say what the character learned: someone in the scene says it in their own words (or the character reads or works it out). Never leave it unsaid.'
+      : '',
     done
       ? ''
       : 'Return 2-3 suggested replies, each under 12 words: a concrete action the character takes right now toward the scene goal, saying what they do and to what or whom (like "Pry at the seal with my knife" or "Ask Mira who last opened it"). Each takes a different route forward. Never a manner or attitude alone (not "Be careful", "Go in hard" or "Try something clever").',
@@ -347,7 +372,7 @@ export function buildBeatPrompt(
       : '',
     history ? `So far:\n${history}` : 'The scene is just starting.',
     nextBeat
-      ? `Next beat ${scene.results.length + 1} of ${scene.plan.length}: ${nextBeat.label}${nextBeat.foe ? `, against ${nextBeat.foe}` : ''}.`
+      ? `Next beat ${scene.results.length + 1} of ${scene.plan.length}: ${nextBeat.label}${nextBeat.foe ? `, against ${nextBeat.foe}` : ''}. Set it up only after the answer.`
       : '',
     earlier.length
       ? `Story so far (continue from here, do not repeat it):\n${earlier.map((x) => x.slice(0, 1500)).join('\n---\n')}`
@@ -356,7 +381,22 @@ export function buildBeatPrompt(
       ? `The player tried something impossible here: "${impossible.slice(0, 200)}". No roll was made and nothing changes. In-world, show briefly why it cannot happen (such a thing does not exist here or is beyond them), then return to the same moment and stop on that same moment.`
       : '',
     extra.hint && !done
-      ? `A topic for this scene: "${extra.hint}". Unless it has already come up in the story so far, bring it up in this moment, naturally, as a remark, a rumour or a name dropped in passing, clearly enough that the player could ask about it, without explaining it or giving more than a hint. The character learns more only if they go after it.`
+      ? [
+          `A topic for this scene: "${extra.hint}". It must grow out of the scene, never drop in from nowhere: someone or something here has a reason to bring it up (what they are doing, something they found, a mark, a book, a fear).`,
+          extra.hintSources?.length
+            ? `Only someone who would know it says it: ${extra.hintSources.join('; ')}. One of them may be here or turn up; if none could be, let it come from an object or a sign in the place instead of a person.`
+            : 'Let it come from the place itself: something found, seen or overheard here.',
+          scene.results.length === 0
+            ? 'Bring it up in this moment or the next, whichever fits the scene better.'
+            : 'If it has not come up in the story so far, bring it up now.',
+          'Give only a hint, clearly enough that the player could ask about it, without explaining it. The character learns more only if they go after it.',
+        ].join(' ')
+      : '',
+    facts.includes(HINT_MISSED)
+      ? 'The player went after the topic that came up and learned nothing more. The person (or the trail) must react to being asked: show why nothing came of it (they clam up, are frightened, are interrupted, do not truly know, or want something first). Never ignore the question.'
+      : '',
+    facts.includes(HINT_GRUDGING)
+      ? 'The topic was answered, but grudgingly: give the answer with suspicion, a warning or a look that says they asked too much.'
       : '',
     !done &&
     extra.rewards &&
@@ -379,6 +419,27 @@ export function buildBeatPrompt(
   ]
     .filter(Boolean)
     .join('\n');
+}
+
+/**
+ * How the narrator must answer the reply it is narrating (D97): first, directly, sized
+ * to the roll. A question gets an answer from someone; an examine gets what was seen.
+ */
+export function answerRule(reply: { words: string; step: number; asks: boolean }): string {
+  const by: Record<number, string> = {
+    4: 'a full, specific answer or find, more than they hoped',
+    3: 'a real, specific answer or find',
+    2: 'part of it, or it comes at a cost (a warning, suspicion, a favour asked in words)',
+    1: 'no answer or nothing found, and show why (they clam up, are frightened, are interrupted, do not know, or want something first)',
+    0: 'nothing, and it goes wrong: offence taken, suspicion, a mistake noticed',
+  };
+  return [
+    `The player's last reply: "${reply.words.slice(0, 300)}" -> ${OUTCOME_STEPS[reply.step] ?? 'mixed'}.`,
+    'Answer it first, directly, before anything else happens: the people there react to these exact words.',
+    reply.asks
+      ? `It asks or examines something, so it gets ${by[reply.step] ?? by[2]}, in dialogue when a person answers.`
+      : `Show how well it went (${OUTCOME_STEPS[reply.step] ?? 'mixed'}) before moving on.`,
+  ].join(' ');
 }
 
 /** Offline mocks: intent from keywords, narration from the facts. */

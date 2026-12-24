@@ -91,10 +91,13 @@ export function startScene(
     }));
   }
   // Size (D46): how much is happening decides the number of beats. A quiet year
-  // can turn into something more. Arena bouts keep their count.
+  // can turn into something more; a quick year always plays itself, as its label
+  // says (Dave). Arena bouts keep their count.
   let size = sceneSize(content, option.id);
   let twist = false;
-  if ((size === 'instant' || size === 'quiet') && rng.next() < content.rewards.twistChance) {
+  // Drawn for quick years too, so the scene's other rolls stay where they were.
+  const twistRoll = size === 'instant' || size === 'quiet' ? rng.next() : 1;
+  if (size === 'quiet' && twistRoll < content.rewards.twistChance) {
     size = 'normal';
     twist = true;
   }
