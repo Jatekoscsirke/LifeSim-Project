@@ -13,7 +13,7 @@
  * been called live yet.
  */
 import OpenAI from 'openai';
-import type { AiProvider, ProviderRequest, ProviderResponse } from './types';
+import type { AiProvider, ProviderRequest, ProviderResponse, Thinking } from './types';
 
 export interface OpenAiCompatibleOptions {
   name: 'openai' | 'deepseek';
@@ -41,9 +41,16 @@ export function deepSeekOptions(apiKey: string): OpenAiCompatibleOptions {
   };
 }
 
+/** How each service is told how hard to think (D101). DeepSeek turns thinking off with a switch. */
+function thinkingParams(name: 'openai' | 'deepseek', thinking: Thinking | undefined): object {
+  if (!thinking) return {};
+  if (name === 'deepseek' && thinking === 'none') return { thinking: { type: 'disabled' } };
+  return { reasoning_effort: thinking };
+}
+
 /** Builds the request body. Exported so tests can check it without calling the API. */
 export function buildChatRequest(
-  opts: Pick<OpenAiCompatibleOptions, 'outputMode' | 'tokenParam'>,
+  opts: Pick<OpenAiCompatibleOptions, 'name' | 'outputMode' | 'tokenParam'>,
   req: ProviderRequest,
 ): OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming {
   const user =
@@ -57,6 +64,7 @@ export function buildChatRequest(
       { role: 'user', content: user },
     ],
     [opts.tokenParam]: req.maxOutputTokens,
+    ...thinkingParams(opts.name, req.thinking),
     response_format:
       opts.outputMode === 'json_schema'
         ? {
@@ -104,6 +112,7 @@ export class OpenAiCompatibleProvider implements AiProvider {
         cacheReadTokens: cached,
         cacheWriteTokens: 0,
         outputTokens: usage?.completion_tokens ?? 0,
+        thinkingTokens: usage?.completion_tokens_details?.reasoning_tokens,
       },
     };
   }

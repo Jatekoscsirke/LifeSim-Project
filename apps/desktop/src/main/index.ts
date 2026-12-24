@@ -307,6 +307,8 @@ function registerIpc(rt: Runtime): void {
         z.string().min(1).max(600).parse(text),
         z.boolean().default(true).parse(tell),
       ),
+    untold: (saveId: unknown) => rt.game.untold(SaveId.parse(saveId)),
+    retell: (saveId: unknown) => rt.game.retell(SaveId.parse(saveId)),
     cost: (saveId: unknown) => {
       const id = SaveId.parse(saveId);
       return { ...rt.game.cost(id), limitUsd: rt.game.load(id).meta.costLimitUsd };

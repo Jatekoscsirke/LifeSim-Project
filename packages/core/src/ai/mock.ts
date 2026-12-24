@@ -101,6 +101,8 @@ export class MockProvider implements AiProvider {
   private readonly generators = new Map<string, MockGenerator>();
   /** Test hook: the next N calls return broken JSON. */
   failNext = 0;
+  /** Test hook: the next N calls spend the whole limit on thinking and return nothing (D101). */
+  cutOffNext = 0;
   /** Test hook: every request the mock received. */
   readonly requests: ProviderRequest[] = [];
 
@@ -120,6 +122,11 @@ export class MockProvider implements AiProvider {
     if (this.failNext > 0) {
       this.failNext -= 1;
       return Promise.resolve({ text: '{"broken": ', usage, stopReason: 'end_turn' });
+    }
+    if (this.cutOffNext > 0) {
+      this.cutOffNext -= 1;
+      usage.outputTokens = req.maxOutputTokens;
+      return Promise.resolve({ text: '', usage, stopReason: 'max_tokens' });
     }
     const rng = new Rng(`mock|${req.schemaName}|${hashString(prefix)}|${req.prompt}`);
     const gen = this.generators.get(req.schemaName);

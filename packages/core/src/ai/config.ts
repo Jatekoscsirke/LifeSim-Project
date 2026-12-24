@@ -1,5 +1,5 @@
 import { DEFAULT_PRICES } from './pricing';
-import { AI_JOBS, type AiConfig, type AiJob, type JobConfig } from './types';
+import { AI_JOBS, type AiConfig, type AiJob, type JobConfig, type Thinking } from './types';
 
 /** The AI services a player can choose. `mock` is the free, offline default. */
 export const AI_PROVIDERS = ['mock', 'anthropic', 'openai', 'deepseek'] as const;
@@ -68,11 +68,35 @@ export interface ModelChoice {
   model: string;
 }
 
-const OUTPUT_TOKENS: Partial<Record<AiJob, number>> = {
-  year: 2500,
-  skill_creation: 2000,
-  major_moment: 2500,
-};
+/**
+ * The output limit of every job (D101). Hidden thinking counts against it, so it is set
+ * far above the longest reply: unused room costs nothing, a cut-off costs the whole story.
+ */
+export const OUTPUT_LIMIT = 4000;
+
+/**
+ * How hard each job thinks (D101, Dave). Writing the story is low: the engine has already
+ * decided what happens. Everything else, above all reading what the player typed, is medium.
+ */
+const LOW_THINKING: ReadonlySet<AiJob> = new Set<AiJob>([
+  'year',
+  'scene_narration',
+  'scene_closer_fallback',
+]);
+export function jobThinking(job: AiJob): Thinking {
+  return LOW_THINKING.has(job) ? 'low' : 'medium';
+}
+
+/** Models that can skip thinking altogether; every other listed model goes no lower than low. */
+const CAN_SKIP_THINKING: ReadonlySet<string> = new Set([
+  'gpt-6-luna',
+  'deepseek-flash',
+  'deepseek-v4-pro',
+]);
+/** The least thinking a model accepts: used when a reply was cut off at the limit (D101). */
+export function leastThinking(model: string): Thinking {
+  return CAN_SKIP_THINKING.has(model) ? 'none' : 'low';
+}
 
 /**
  * Every job on the service's cheapest model (Dave: nothing expensive unless he
@@ -82,7 +106,12 @@ export function budgetConfig(provider: RealProviderName): AiConfig {
   const base = mockConfig();
   const cheap = MODEL_CATALOG[provider][0]!.id;
   for (const j of AI_JOBS)
-    base.jobs[j] = { provider, model: cheap, maxOutputTokens: OUTPUT_TOKENS[j] ?? 1500 };
+    base.jobs[j] = {
+      provider,
+      model: cheap,
+      maxOutputTokens: OUTPUT_LIMIT,
+      thinking: jobThinking(j),
+    };
   return base;
 }
 

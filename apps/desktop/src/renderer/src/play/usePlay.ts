@@ -12,6 +12,7 @@ import type {
   RollResultView,
   SceneOddsView,
   SceneView,
+  UntoldView,
   YearCardView,
   YearOptionView,
   YearStoryView,
@@ -29,6 +30,8 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
   const [card, setCard] = useState<YearCardView | null>(null);
   const [cardOpen, setCardOpen] = useState(false);
   const [scene, setScene] = useState<SceneView | null>(null);
+  /** The latest moment when its story never arrived (D101): offers Try again. */
+  const [untold, setUntold] = useState<UntoldView | null>(null);
   const [reply, setReply] = useState('');
   /** The odds card for the reply about to be rolled, and the id that roll will use (D44). */
   const [odds, setOdds] = useState<{ id: string; view: SceneOddsView } | null>(null);
@@ -43,13 +46,14 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
   const [yearWarn, setYearWarn] = useState<{ text: string; go: () => void } | null>(null);
 
   const refresh = useCallback(async () => {
-    const [s, l, o, c, yc, sc] = await Promise.all([
+    const [s, l, o, c, yc, sc, un] = await Promise.all([
       api.load(saveId),
       api.eventLog(saveId),
       api.options(saveId),
       api.cost(saveId),
       api.yearCard(saveId),
       api.scene(saveId),
+      api.untold(saveId),
     ]);
     // A new year began (its last month spent, or the year let pass): its card opens on its own.
     const was = yearRef.current;
@@ -60,6 +64,7 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
     }
     setCard(yc);
     setScene(sc);
+    setUntold(un);
     setState(s);
     setLog(l);
     setOptions(o);
@@ -150,7 +155,7 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
       const v = await api.sceneReply(saveId, id, words);
       setReply('');
       rolled ??= [...(v?.entries ?? [])].reverse().find((e) => e.kind === 'reply')?.die ?? null;
-      if (v?.note) onError(`The narrator is unavailable (${v.note}); playing on plain text.`);
+      if (v?.note) onError(`The narrator had trouble: ${v.note}`);
       await refresh();
     });
     const got = rolled as RollResultView | null;
@@ -223,7 +228,7 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
         setCardOpen(false);
         await api.sceneOpen(saveId);
       }
-      if (r.note) onError(`The narrator is unavailable (${r.note}); playing on plain text.`);
+      if (r.note) onError(`The narrator had trouble: ${r.note}`);
       await refresh();
     });
 
@@ -311,6 +316,20 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
       await refresh();
     });
 
+  /** Asks again for the story that never arrived (D101). Nothing is rolled twice. */
+  const retell = () =>
+    busyWhile(async () => {
+      if (story?.source === 'plain') {
+        const again = await api.yearStory(saveId);
+        setStory(again);
+        if (again.source === 'plain') onError(`The narrator had trouble: ${again.note}`);
+      } else {
+        const why = await api.retell(saveId);
+        if (why) onError(`The narrator had trouble: ${why}`);
+      }
+      await refresh();
+    });
+
   const groups = useMemo(() => {
     const g = (name: YearOptionView['group']) => options.filter((o) => o.group === name);
     return { rest: g('rest'), work: g('work'), train: g('train'), travel: g('travel') };
@@ -345,6 +364,8 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
     doCustom,
     changeCustom,
     leaveScene,
+    untold,
+    retell,
     debugRun,
     debugVersion,
   };

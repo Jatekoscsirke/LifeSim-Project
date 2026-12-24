@@ -24,5 +24,6 @@ export * from './game/seeds';
 export * from './game/custom';
 export * from './game/length';
 export * from './game/memory';
+export * from './game/untold';
 export * from './game/threads';
 export * from './game/journal-view';

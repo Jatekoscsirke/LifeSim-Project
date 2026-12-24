@@ -51,6 +51,11 @@ function readable(text: string): string {
   }
 }
 
+/** A reply that used half its output limit or more: the early sign of cut-offs to come (D101). */
+export function nearLimit(t: Pick<AiCallTrace, 'outputTokens' | 'maxOutputTokens'>): boolean {
+  return t.maxOutputTokens > 0 && t.outputTokens * 2 >= t.maxOutputTokens;
+}
+
 /** One call as a block of plain text. */
 export function formatPromptEntry(t: AiCallTrace): string {
   const lines: string[] = [];
@@ -76,8 +81,15 @@ export function formatPromptEntry(t: AiCallTrace): string {
   lines.push('----- RESULT -----');
   lines.push(t.ok ? 'Accepted' : `Rejected: ${t.error ?? 'unknown error'}`);
   lines.push(
-    `Tokens: ${t.inputTokens} in (${t.cacheReadTokens} read from cache, ${t.cacheWriteTokens} written to cache), ${t.outputTokens} out  |  $${t.costUsd.toFixed(4)}  |  ${t.latencyMs} ms`,
+    `Tokens: ${t.inputTokens} in (${t.cacheReadTokens} read from cache, ${t.cacheWriteTokens} written to cache), ${t.outputTokens} out${t.thinkingTokens === undefined ? '' : ` (${t.thinkingTokens} of them thinking)`}  |  $${t.costUsd.toFixed(4)}  |  ${t.latencyMs} ms`,
   );
+  lines.push(
+    `Limit: ${t.maxOutputTokens} out  |  thinking: ${t.thinking ?? "the model's default"}`,
+  );
+  if (nearLimit(t))
+    lines.push(
+      `WARNING: this reply used ${Math.round((100 * t.outputTokens) / t.maxOutputTokens)}% of its limit. At 100% the story is cut off.`,
+    );
   lines.push('');
   lines.push('');
   return lines.join('\n');

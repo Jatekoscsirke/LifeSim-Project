@@ -549,7 +549,7 @@ export class CustomFlow {
         importance: 1,
         data: { job: 'custom_story', forAction: actionId, text: r.value.narration },
       });
-    if (deed) await this.closeDeed(saveId, state, actionId, closing);
+    if (deed) await this.closeDeed(saveId, state, actionId, closing, r.ok);
     return r.ok ? null : r.detail;
   }
 
@@ -565,6 +565,8 @@ export class CustomFlow {
     state: GameState,
     actionId: string,
     closing: StoryClosing | null | undefined,
+    /** False when the story itself never arrived: no second call, the engine's lines do (D101). */
+    told = true,
   ): Promise<void> {
     const store = this.deps.store;
     const log = store.eventLog(saveId);
@@ -574,7 +576,9 @@ export class CustomFlow {
     const opening = ids[0]!;
     const kept = store.memory(saveId, opening);
     // Already written for this action, or a later follow-up already covers it.
-    if (kept && kept.through && ids.indexOf(kept.through) >= ids.indexOf(actionId)) return;
+    // Only a story told at last replaces the engine's own lines (D101).
+    const late = kept?.through === actionId && kept.source === 'plain' && closing !== undefined;
+    if (kept?.through && !late && ids.indexOf(kept.through) >= ids.indexOf(actionId)) return;
     if (closing === undefined) {
       const recorded = store.recordedAiResponse(actionId, 'scene_narration');
       let parsed: unknown;
@@ -592,6 +596,10 @@ export class CustomFlow {
     });
     const facts = lines.map((e) => e.summary).join(' ');
     let source: 'closer' | 'fallback' | 'plain' = 'closer';
+    if (!closing && !told) {
+      closing = plainClosing(facts, String(run[0]!.data.text ?? 'an own deed'));
+      source = 'plain';
+    }
     if (!closing) {
       const story = run.map((e) => {
         const told = log.find(

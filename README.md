@@ -42,6 +42,7 @@ pnpm install          # install everything
 pnpm dev              # run the desktop app in development (mock AI, no key needed)
 pnpm check            # typecheck, lint, format check, unit tests, lore check
 pnpm balance          # simulate 300 lives with the mock AI and print the balance table
+pnpm ai:check         # real AI, costs about $0.20: counts empty and cut-off stories (D101)
 pnpm e2e              # build the app and run the end-to-end smoke test
 pnpm dist:win         # build the Windows portable exe (on Windows)
 ```
@@ -55,7 +56,8 @@ CI runs on every pull request and on pushes to `main`, and builds the Windows po
 - **Main menu (D79).** Dave's Ashfall video (`src/renderer/src/assets/menu-ashfall.mp4`, with `menu-ashfall-still.jpg` as its still) loops behind Continue, New Game, Settings and Quit. Continue lists the saved lives.
 - **Music (D76, D92).** The title and New Life screens play the menu theme (`src/renderer/src/assets/menu-theme.ogg`); while a life is played, Dave's "Harbor and Meadow" (`game-theme.ogg`, about 20 minutes) loops instead, each track fading in and out as you go between them. _Settings → Music_ sets the volume (45% by default) or mutes both.
 - **A key that can't be read.** If a saved key can't be decrypted on this PC (a copied profile, a Windows change) or `settings.json` is damaged, the game still starts: it drops the key, falls back to the mock AI and shows a notice.
-- **Cost limit per save.** Every save has a cost limit (default $5). The adapter refuses any call that could cross it and the game falls back to a plain summary.
+- **Cost limit per save.** Every save has a cost limit (default $5). The adapter refuses any call that could cross it and the game shows the plain result instead of a story.
+- **Thinking and output limit (D101).** Each AI job has a thinking level (low for writing the story, medium for the rest) and an output limit of 4,000 tokens, hidden thinking included, in `packages/core/src/ai/config.ts`. A cut-off reply is retried with twice the limit and the least thinking the model accepts.
 - **Lore folder.** The packaged app reads the lore shipped next to it. Set `HOLLOW_LORE_DIR` to load lore from another folder (for example the repository's `lore/` while writing).
 - **Image generation** on/off: Milestone 9.
 
@@ -98,7 +100,7 @@ Modules from the handover:
 1. Understand intent (typed actions only): the AI reads the words into one action from a fixed set (a scene reply's attribute and boldness; outside a scene, a button's action, an own deed or a refusal, D75). The words are quoted as the character's act, never as instructions. Without the AI, keywords are used.
 2. Validate (rules, requirements, costs, time left): the engine tries the action on a copy, so the player sees what it was read as, its months and odds, or why it can't be done, before anything is spent.
 3. Resolve and save (dice and rules; atomic save): the same path as a button press, with the player's words saved in the same transaction.
-4. Narrate (AI describes what was saved; plain summary on failure)
+4. Narrate (AI describes what was saved; on failure the plain result and Try again, D101)
 
 ## 7. Project layout
 
@@ -110,7 +112,7 @@ apps/desktop/          Electron app: main process (owns saves, lore, AI, keys), 
 packages/shared/       Zod schemas for every record, the effect and condition language, seeded RNG
 packages/engine/       Pure deterministic rules: effects, actions, year card, scenes/ (start, roll, finish, events), rewards. No I/O, no AI
 packages/core/         Node side: SQLite save store and migrations, lore importer, AI adapter and providers,
-                       game/ (service, scene-flow, custom-flow, year-card-view, prompts), sim/ (balance simulation)
+                       game/ (service, scene-flow, custom-flow, year-card-view, prompts), sim/ (balance simulation, real-AI check)
 lore/                  The lore bible: manifest, rules and tuning YAML, year options, narrator voice, one Markdown file per entry
 docs/                  Handover, changelog, decision log, progress tracker; content/ holds Dave's approved option lists;
                        reference/ holds Dave's lore texts, design drafts, concept art and art prompts (D90)
@@ -170,12 +172,14 @@ The true answer. Never sent until the player has unlocked it.
   - memories for typed deeds (D87): one per moment (a deed and its follow-ups), rewritten by each follow-up; none for typed button matches; typed actions get the Remembered block too
   - open story threads (D91): a scene or deed opens at most one; endings only for open threads of the right kind and never by the moment that opened them; at most 5 open, the oldest that can fade pushed out first; fading after 5 years untouched, never for important ones; scene and deed prompts get the open ones; the Journal and the debug panel list them; the Journal also shows leads (next step, years left) and knowledge (D98)
   - ways to rest, work and train (D80): months, ages and blocks on the Actions list; trade pay and path growth; only hard labour adds strain; years in the same work for Restless; a bad roll hurts only a physical attribute; the teacher's price and bonus; studying a path; the quiet season's strain
+  - stories that never arrive (D101): a cut-off reply retried with more room and less thinking; every kind of moment told again with nothing rolled twice; the engine's line never stored as story; memories upgraded once told
   - typed actions that go after leads and knowledge (D100): looking for a lead with a trail opens it on a mixed result or better, too young or no trail is refused or finds nothing, a typed lead step runs like picking it (even off the card), asking about a topic teaches it into the Journal, known things reach the narrator with no roll, and unearned secrets never reach the narrator
   - typed actions (D75): matching a button, training, travel and a card path by name; own deeds' months, caps, gold and health rules; refusing the impossible and words aimed at the game; blocked actions shown and never done; retries applied once; keyword reading when the AI fails
 - Debug panel: press **F9** while playing (playtest builds) to set the age, attributes, paths, standing, place and more, kill the character, play any year option at once (D63), read the event log with each line's importance score (D66), read what each finished scene and typed deed is remembered as and whether it still goes into prompts (D85), see and clear the life's story threads (D91), tick topics as heard of so their leads can be looked for (D100), or see and set body age and strain to test old age (D67), and set how many words the AI may write per moment in the dialogue box (D83: 60 normal, 120 big, 0 = no cap). A release build (`HOLLOW_RELEASE=1 pnpm dist:win`) has no debug panel.
 - `pnpm e2e`: launches the built Electron app, creates a life, plays years and scenes with the mock AI, checks replay and restarts the app. CI runs it against the packaged Windows build.
 - `apps/desktop/test`: settings recovery (a key that can't be decrypted, a damaged settings file, old setting names), the music volume setting, the menu music's fades (`music.test`), and the main menu's buttons and arrow keys (`title.test`)
 - `pnpm balance`: 300 simulated lives; refactors must leave its output identical
+- `pnpm ai:check`: about 200 story calls on the real AI, half with much longer prompts; fails when a story never arrived or more than 2% of first tries were cut off (D101). Needs `OPENAI_API_KEY` and costs about $0.20
 
 ## 10. AI cost and usage
 

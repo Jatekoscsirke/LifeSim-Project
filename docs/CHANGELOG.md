@@ -19,6 +19,27 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: no more empty AI stories (D101, audit problem 1)
+
+### Fixed
+- **About 1 AI story in 10 came back empty** and the player read the engine's raw line instead. The model's hidden thinking counts against the output limit (1,500 tokens) and often used all of it. Stories now think less, every job has a limit of 4,000, and a reply that is still cut off is asked again in the same words with 8,000 and the least thinking the model accepts.
+- **A reply with an impossible and a possible half** ("I turn into a dragon, then I ask about the sunken tower") often had its question ignored. The narrator is now told to answer the possible half: 107 of 108 test replies did, against 40 of 108 before.
+
+### Added
+- **"The story for this moment didn't arrive. Your result is saved. Try again"** in the dialogue box when every attempt fails (scene openings, replies, endings, walking away, typed actions and the birth). Try again asks for the same moment: nothing is rolled, spent or logged twice. It survives a restart, and is over once the player acts again.
+- `pnpm ai:check`: plays short lives on the real AI, half with much longer prompts, and counts empty stories, cut-offs and replies near the limit. Costs about $0.20 and stops at a budget.
+
+### Changed
+- When no story arrives, the engine's line is shown as a result and is no longer stored, or sent to later prompts, as if it were story. A finished scene or deed is still remembered by the engine's facts, and the told ending replaces them once it arrives.
+
+### AI
+- Thinking is set per job: low for the yearly story, scene and deed narration and the closing fallback; medium for everything else, above all reading what the player typed (Dave). Sent as `reasoning_effort` to ChatGPT and DeepSeek and as `effort` to Claude.
+- The prompt log (D96) shows how many tokens were thinking, the limit and the thinking level, and a WARNING line when a reply used half its limit or more.
+- Measured on GPT-6 Luna, 209 story calls (98 with today's prompts, 111 with prompts about 70% longer): none missing, no first try cut off, longest reply 726 tokens, 4 seconds on average. Of 165 readings one was cut off at 4,000 (the model thinking in circles) and the retry recovered it. The Claude and DeepSeek settings follow their documentation and were not called live.
+
+### Tests
+- New `untold.test`; new cases in `providers.test`, `prompt-log.test` and `scenes.test`; the end-to-end test plays against a stand-in service that cuts every reply off, then presses Try again.
+
 ## [Unreleased] — Milestone 2: documents brought in line with the game (audit step 1)
 
 ### Changed

@@ -220,7 +220,12 @@ export class SceneFlow {
             },
       ),
       suggestions: scene
-        ? ((last?.data.suggestions as string[] | undefined) ?? tpl?.suggestions ?? [])
+        ? // Suggestions of an earlier moment don't fit one whose story never arrived (D101).
+          ((last?.data.beat === scene.results.length
+            ? (last.data.suggestions as string[] | undefined)
+            : undefined) ??
+          tpl?.suggestions ??
+          [])
         : [],
       note,
     };
@@ -407,9 +412,13 @@ export class SceneFlow {
     // The engine's limits on the reading (B1): no certain acts against resistance.
     const intent: SceneIntent = fitIntent(scene, read.intent);
     const r = read.ok ? { ok: true as const } : { ok: false as const, detail: read.detail ?? '' };
+    // Already refused in the log, with only its story missing: a retry never rolls it (D101).
+    const refused = this.store
+      .eventLog(saveId)
+      .some((e) => e.data.replyId === actionId && e.data.outcome === 'not possible');
     // Impossible here (a phone, a rocket launcher, flying to the moon): refused in-story,
     // with no roll and no beat used up. The player answers the same moment again.
-    if (!intent.possible) {
+    if (!intent.possible || refused) {
       // Nothing is rolled or saved for the impossible: the telling call refuses it.
       if (!tell) return this.scene(saveId);
       const log = this.store.eventLog(saveId);
@@ -571,7 +580,11 @@ export class SceneFlow {
     return this.scene(saveId, note);
   }
 
-  /** Narrates the current beat (or the end) and stores it. Returns a note when plain text was used. */
+  /**
+   * Narrates the current beat (or the end) and stores it. When no story arrives nothing is
+   * stored as story, so the engine's line is never read or remembered as narration and the
+   * same action can be told again (D101); returns why.
+   */
   private async narrateBeat(
     saveId: string,
     state: GameState,
@@ -652,11 +665,19 @@ export class SceneFlow {
         { ...input, schemaName: SCENE_BEAT_SCHEMA_NAME, schema: SceneNarrationSchema },
         ctx,
       ));
-    const beat = scene?.plan[scene.results.length];
-    const plain = done
-      ? facts
-      : `${facts ? `${facts} ` : ''}${beat?.label ?? ''}${beat?.foe ? `: ${beat.foe}` : ''}.`;
-    const narration = r.ok ? r.value.narration : plain;
+    if (!r.ok) {
+      // The scene is over either way: later years remember the engine's facts until it is told.
+      if (done)
+        this.rememberScene(
+          saveId,
+          actionId,
+          optionId,
+          plainClosing(facts, o?.name ?? optionId),
+          'plain',
+        );
+      return r.detail;
+    }
+    const narration = r.value.narration;
     this.store.appendEvent(saveId, {
       year: state.meta.currentYear,
       age: state.character.age,
@@ -671,16 +692,12 @@ export class SceneFlow {
         text: narration,
         optionId,
         beat: scene ? scene.results.length : 'end',
-        suggestions: done
-          ? []
-          : r.ok && r.value.suggestions.length
-            ? r.value.suggestions
-            : tpl.suggestions,
+        suggestions: done ? [] : r.value.suggestions.length ? r.value.suggestions : tpl.suggestions,
       },
     });
     if (done)
       await this.closeScene(saveId, state, actionId, closed?.ok ? closed.value.closing : null);
-    return r.ok ? null : r.detail;
+    return null;
   }
 
   /**
@@ -695,7 +712,9 @@ export class SceneFlow {
     actionId: string,
     closing: StoryClosing | null | undefined,
   ): Promise<void> {
-    if (this.store.hasMemory(saveId, actionId)) return;
+    // Only a story told at last replaces the engine's own line (D101).
+    const kept = this.store.memory(saveId, actionId);
+    if (kept && !(kept.source === 'plain' && closing !== undefined)) return;
     const log = this.store.eventLog(saveId);
     const endAt = log.findIndex((e) => e.data.forAction === actionId && e.data.beat === 'end');
     if (endAt < 0) return;
@@ -745,7 +764,23 @@ export class SceneFlow {
       closing = r.ok ? r.value : plainClosing(facts, optionName);
       source = r.ok ? 'fallback' : 'plain';
     }
-    const age = line?.age ?? end.age;
+    this.rememberScene(saveId, actionId, optionId, closing, source);
+  }
+
+  /** Saves a finished scene's memory and loose ends under the action that ended it. */
+  private rememberScene(
+    saveId: string,
+    actionId: string,
+    optionId: string,
+    closing: StoryClosing,
+    source: 'closer' | 'fallback' | 'plain',
+  ): void {
+    const line = this.store
+      .eventLog(saveId)
+      .find((e) => e.actionId === actionId && e.kind === 'action');
+    const state = line ? null : this.store.loadState(saveId);
+    const year = line?.year ?? state!.meta.currentYear;
+    const age = line?.age ?? state!.character.age;
     // The engine's score for the action that ended the scene (D66), never the AI's.
     const importance = line?.importance ?? this.lore.rules.importance.default;
     // Loose ends first (D91): safe to repeat, so a crash before the memory loses nothing.
@@ -756,7 +791,7 @@ export class SceneFlow {
       { openedBy: actionId, closedBy: actionId, from: 'scene', optionId, year, age, importance },
       this.lore.rules.threads,
     );
-    this.store.addMemory(saveId, {
+    this.store.putMemory(saveId, {
       ...closing,
       actionId,
       year,
