@@ -48,6 +48,10 @@ export function applyDebugSet(
   if (set.seeds && content)
     for (const id of set.seeds)
       if (!content.seeds.seeds.some((s) => s.id === id)) return `There is no seed "${id}".`;
+  if (set.heard && content)
+    for (const id of set.heard)
+      if (!content.rewards.knowledge.some((k) => k.id === id))
+        return `There is no knowledge "${id}".`;
   if (set.age !== undefined && set.age - c().age > MAX_QUIET_YEARS)
     return `Skip at most ${MAX_QUIET_YEARS} years at once.`;
 
@@ -166,6 +170,11 @@ export function applyDebugSet(
     record('character.seeds', c().seeds.join(', '), set.seeds.join(', '));
     c().seeds = [...set.seeds];
     done.push('seeds set');
+  }
+  if (set.heard) {
+    record('character.heard', (c().heard ?? []).join(', '), set.heard.join(', '));
+    c().heard = set.heard.filter((id) => !c().knowledge.includes(id));
+    done.push('heard topics set');
   }
   if (set.seedGrowth) {
     for (const [id, points] of Object.entries(set.seedGrowth)) {

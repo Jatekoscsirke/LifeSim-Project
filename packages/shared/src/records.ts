@@ -154,6 +154,8 @@ export const CharacterSchema = BeingCoreSchema.extend({
   leads: z.array(OpenLeadSchema).default([]),
   /** Lead ids finished or faded, so they don't come back. */
   leadsDone: z.array(z.string()).default([]),
+  /** Knowledge ids that came up as a scene's topic (D97) without being learned yet (D100). */
+  heard: z.array(z.string()).default([]),
   // --- Death and epitaph, step 2 (D65, D67). Defaults keep older saves loading. ---
   /** How worn the body is. Null until the first Age Up tracks it (then it starts at the age). */
   body: BodyStateSchema.nullable().default(null),

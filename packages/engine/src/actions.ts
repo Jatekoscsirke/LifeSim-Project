@@ -19,7 +19,8 @@ import { ageOneYear, endLife, heavyHit, takeToDeathbed } from './ageing';
 import { applyDebugSet } from './debug';
 import { applyEffects, passiveModifier } from './effects';
 import { beatEvents, finishScene, fitIntent, hintNote, resolveBeat, startScene } from './scenes';
-import { fadeLeads, findOption, leadForCard } from './rewards';
+import { fadeLeads, findOption, leadForCard, parseLeadOption } from './rewards';
+import { hearHint, pursuitProblem, pursuitRolls, pursuits, realizePursuit } from './pursuits';
 import { buildYearCard, fadePaths, growPath, ineligibleReason, pathRank } from './yearcard';
 import { growSeeds, seedMonths, seedRest, seedWorkPay } from './seeds';
 import { deedGains, deedGrowthBeat, deedScene, deedSceneIntent } from './deeds';
@@ -481,8 +482,19 @@ export function resolveAction(
       const card = state.character.yearCard;
       if (!content || !card || card.year !== state.meta.currentYear)
         return reject(state, action, 'There is no year card this year.');
-      if (card.pickedId) return reject(state, action, 'You have already chosen this year.');
-      if (!card.optionIds.includes(action.optionId))
+      if (card.pickedId) {
+        const lead = parseLeadOption(content, action.optionId)?.lead;
+        return reject(
+          state,
+          action,
+          lead
+            ? `You have already chosen this year's path. Follow ${lead.name} from next year's card.`
+            : 'You have already chosen this year.',
+        );
+      }
+      // Any open lead's next step can be picked, on the card or not (D100: typed in words).
+      const leadStep = pursuits(state, content).leads.some((l) => l.optionId === action.optionId);
+      if (!card.optionIds.includes(action.optionId) && !leadStep)
         return reject(state, action, "That option is not on this year's card.");
       const o = findOption(content, action.optionId);
       if (!o) return reject(state, action, 'That option no longer exists.');
@@ -491,6 +503,7 @@ export function resolveAction(
       const begun = beginPick(state, content, rules, o, rng, changes, rolls);
       if (!begun) return reject(state, action, 'That option has no scene yet.');
       ({ state: next, summary, result } = begun);
+      hearHint(next, changes);
       break;
     }
     case 'scene_reply': {
@@ -568,10 +581,15 @@ export function resolveAction(
       if (!content) return reject(state, action, 'There is no year content.');
       if (state.character.scene)
         return reject(state, action, "Finish this year's scene first, or walk away from it.");
+      // Leads and topics (D100): only what the engine lists, and finding or learning always rolls.
+      const problem = pursuitProblem(state, content, action);
+      if (problem) return reject(state, action, problem);
       next = structuredClone(state);
       const scene = deedScene(state, rules);
       const beat = scene.plan[0]!;
-      const intent = deedSceneIntent(action.intent);
+      const must = pursuitRolls(state, content, action);
+      const deedIntent = must === null ? action.intent : { ...action.intent, roll: must };
+      const intent = deedSceneIntent(deedIntent);
       const r = resolveBeat(state, content, rules, scene, action.text, intent, rng);
       // A deed that needs no roll just happens (Dave: roll only for what needs it).
       if (r.roll !== null)
@@ -591,7 +609,7 @@ export function resolveAction(
         changes,
       );
       // A follow-up in the same moment gives nothing new; a risky one can still hurt.
-      const full = deedGains(state, content, rules, action.size, action.intent, r.step);
+      const full = deedGains(state, content, rules, action.size, deedIntent, r.step);
       const g = action.continues ? { ...full, stats: 0, gold: 0 } : full;
       const parts: string[] = [];
       if (g.stats > 0) {
@@ -631,7 +649,8 @@ export function resolveAction(
         r.roll === null
           ? `${what}, no roll needed: it happens as they wrote it.`
           : `${what}: ${word}.`;
-      summary = `${head}${parts.length ? ` ${parts.join(', ')}.` : ''}`;
+      const found = realizePursuit(state, next, content, action, r.step, rng, changes);
+      summary = `${head}${parts.length ? ` ${parts.join(', ')}.` : ''}${found.length ? ` ${found.join(' ')}` : ''}`;
       break;
     }
     case 'rest': {

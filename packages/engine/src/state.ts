@@ -80,6 +80,7 @@ export function createInitialState(input: NewLifeInput, rules: Ruleset): GameSta
       discoveries: [],
       leads: [],
       leadsDone: [],
+      heard: [],
       body: null,
       deathbed: false,
       death: null,

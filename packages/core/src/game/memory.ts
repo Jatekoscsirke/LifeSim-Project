@@ -17,6 +17,7 @@ export const CLOSING_RULES = [
   'Also return "closing", what later years should remember of this scene, all in third person, past tense, using the character\'s name:',
   '- summary: 1-2 sentences on what happened and how it ended, following the outcome facts.',
   '- facts: 0-3 short lines (under 20 words each) worth remembering years later: who was met, what was promised, found, learned, won, lost or left unfinished. Only what this scene showed. Never numbers, health or gold.',
+  '- Anything found or learned (a lead, a clue, a place, a piece of lore) only when the outcome facts say so (D100): never from the story text alone.',
   '- people: 0-3 people who appeared by name, each with a role of a few words (like "the miller\'s son, a rival").',
 ].join('\n');
 

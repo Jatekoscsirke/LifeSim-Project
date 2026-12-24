@@ -4,7 +4,13 @@
  * (the engine tries the action on a copy), resolve and save (the same path as a
  * button press), narrate. The AI never changes the game.
  */
-import { deedScene, deedSceneIntent, resolveAction } from '@hollow/engine';
+import {
+  deedScene,
+  deedSceneIntent,
+  pursuitRolls,
+  resolveAction,
+  SEEK_UNKNOWN,
+} from '@hollow/engine';
 import {
   CustomReadSchema,
   OUTCOME_STEPS,
@@ -33,6 +39,7 @@ import {
   CustomStorySchema,
   customTargets,
   guessCustom,
+  matchTopic,
   type MomentLine,
 } from './custom';
 import {
@@ -90,7 +97,7 @@ export class CustomFlow {
     saveId: string,
     year: number,
     exclude: string | null = null,
-  ): { lines: MomentLine[]; followUps: number; ids: string[] } {
+  ): { lines: MomentLine[]; followUps: number; ids: string[]; topics: string[] } {
     const log = this.deps.store.eventLog(saveId);
     const tail: EventLogEntry[] = [];
     for (let i = log.length - 1; i >= 0; i--) {
@@ -118,7 +125,13 @@ export class CustomFlow {
     }));
     let followUps = 0;
     for (let i = said.length - 1; i >= 0 && said[i]!.data.continues === true; i--) followUps++;
-    return { lines, followUps, ids: said.map((e) => String(e.data.forAction)) };
+    return {
+      lines,
+      followUps,
+      ids: said.map((e) => String(e.data.forAction)),
+      // Topics already asked about in this moment (D100): asking again gives nothing more.
+      topics: said.flatMap((e) => (typeof e.data.topic === 'string' ? [e.data.topic] : [])),
+    };
   }
 
   /**
@@ -236,6 +249,18 @@ export class CustomFlow {
             };
           break;
         }
+        case 'lead': {
+          const l = targets.pursuits.leads.find(
+            (x) => x.id === target || x.name.toLowerCase() === target,
+          );
+          if (l)
+            return {
+              kind: 'match',
+              action: { id, kind: 'year_pick', optionId: l.optionId },
+              label: `Lead: ${l.name}, ${l.next}`,
+            };
+          break;
+        }
         case 'year_option': {
           const o = byKeyOrName(targets.options, (x) => x.id);
           if (o)
@@ -251,28 +276,56 @@ export class CustomFlow {
     const known = rules.stats.some((s) => s.key === read.attribute);
     // A follow-up only counts while a moment is going on, and only so many in a row.
     const m = this.moment(saveId, state.meta.currentYear);
-    const continues = read.continues && m.lines.length > 0 && m.followUps < rules.deeds.followUps;
+    // Leads and topics (D100): only ids the engine listed; anything else is dropped.
+    const ps = targets.pursuits;
+    const seekId = read.seek.trim().toLowerCase();
+    const seek =
+      seekId === SEEK_UNKNOWN ? SEEK_UNKNOWN : (ps.seek.find((s) => s.id === seekId) ?? null);
+    // The engine's keyword match backs up a reading that missed a listed topic (Dave's playtest).
+    const topicId = read.topic.trim().toLowerCase() || (matchTopic(words, ps)?.id ?? '');
+    const learn = ps.topics.find((t) => t.id === topicId) ?? null;
+    const topic = learn?.id ?? ps.known.find((k) => k.id === topicId)?.id ?? null;
+    // Looking for a lead is a deed of its own, never part of a moment.
+    const continues =
+      read.continues &&
+      !(seek && seek !== SEEK_UNKNOWN) &&
+      m.lines.length > 0 &&
+      m.followUps < rules.deeds.followUps;
+    const again = Boolean(learn && continues && m.topics.includes(learn.id));
+    const action = {
+      id,
+      kind: 'own_deed' as const,
+      text: words,
+      size: read.size,
+      continues,
+      seek: seek === SEEK_UNKNOWN ? SEEK_UNKNOWN : (seek?.id ?? null),
+      topic,
+      again,
+      intent: {
+        attribute: known ? read.attribute : rules.stats[0]!.key,
+        boldness: read.boldness,
+        shift: read.shift,
+        note: read.note,
+        traits: read.traits,
+        situations: read.situations,
+        earns: read.earns,
+        risky: read.risky,
+        roll: read.roll,
+      },
+    };
+    // Finding a lead or learning something new always rolls: the odds card shows it too.
+    const must = pursuitRolls(state, this.lore.yearContent, action);
+    if (must !== null) action.intent.roll = must;
+    const what =
+      seek && seek !== SEEK_UNKNOWN
+        ? `, looking for ${seek.name}`
+        : learn
+          ? `, asking about ${learn.about ?? 'what they know'}`
+          : '';
     return {
       kind: 'deed',
-      action: {
-        id,
-        kind: 'own_deed',
-        text: words,
-        size: read.size,
-        intent: {
-          attribute: known ? read.attribute : rules.stats[0]!.key,
-          boldness: read.boldness,
-          shift: read.shift,
-          note: read.note,
-          traits: read.traits,
-          situations: read.situations,
-          earns: read.earns,
-          risky: read.risky,
-          roll: read.roll,
-        },
-        continues,
-      },
-      label: continues ? 'In the same moment' : `Own deed, ${rules.deeds.sizes[read.size].name}`,
+      action,
+      label: `${continues ? 'In the same moment' : `Own deed, ${rules.deeds.sizes[read.size].name}`}${what}`,
     };
   }
 
@@ -401,6 +454,7 @@ export class CustomFlow {
           text: words,
           read: p.label,
           continues: p.action.kind === 'own_deed' && p.action.continues,
+          topic: p.action.kind === 'own_deed' ? p.action.topic : null,
           ...this.rollData(outcome, p.action, odds),
         },
       },
@@ -466,6 +520,7 @@ export class CustomFlow {
           ),
           threads: this.threadsFor(saveId, year, run[0] ? String(run[0].data.forAction) : actionId),
           closing: deed ? `${DEED_CLOSING_RULES}\n${THREAD_RULES}` : undefined,
+          knowledge: this.lore.yearContent.rewards.knowledge,
         },
       ),
     };

@@ -19,7 +19,26 @@ Section types used in each release:
 
 ---
 
-## [Unreleased] — Milestone 2: the die lands as soon as it is rolled (D99)
+## [Unreleased] — Milestone 2: typed actions follow leads and knowledge (D100)
+
+### Added
+- **Typed actions can go after leads and knowledge** (Dave's playtest: he found the old hermit and learned about the sunken tower in words, but no lead moved, the Journal stayed empty, and the narrator made up the tower's story). The engine now lists what a typed action can go after: the character's open leads with their next step, the leads they have a trail to (a topic they know or that came up in a scene, a place found, a map carried), the topics they could learn by asking, and what they already know. The reader only picks ids from these lists; the engine checks every one.
+- **Looking for a lead** ("I try to find the old hermit") is an own deed that always rolls. A mixed result or better finds the place (into Places found) and opens the lead; worse finds no trace. Without a trail there is nothing to find. A lead the character is too young for is refused on the card ("You can follow The hermit's cave from age 10"). A search is a deed of its own, never a free follow-up.
+- **An open lead's next step typed in words** ("I visit the hermit") runs exactly like picking it on the year card, with its scene, and works for any open lead, not only the one on the card. Once this year's path is chosen, the card says to follow it from next year's card.
+- **Asking about a topic** ("I ask him about the sunken tower") rolls when it is something new: a mixed result or better learns the topic's real text into the Journal (grudgingly on a mixed result), and opens the lead it points to; worse learns nothing. Asking again in the same moment gives nothing more. A lead's own entries are only learned in its own scenes (D46), never by asking around. Asking about something already known needs no roll.
+- Debug panel (F9): **Heard of**, to tick a topic as if it came up in a scene, so its lead can be looked for.
+
+### AI
+- **The narrator never invents lore**, in typed actions and scenes: what a named place, ruin, wonder or person of legend is, where it lies or what happened there comes only from the prompt's facts. Asked about something the facts don't answer, people don't know, won't say or repeat a vague rumour; looked for and not found, it isn't found. The typed action narrator gets the learned or known text as the only truth, and story notes for a missed, grudging or repeated question and for a search that found nothing. Unlearned topic texts never go to the narrator.
+- The typed action reading gets the lead and topic lists and returns `seek` and `topic`, and can match `lead`. Asking around counts as asking someone who would know (Dave's playtest: "I ask around about the sunken tower" was not read as the topic), and the narrator may never say a lead, clue or useful answer was found unless the outcome facts say so. Asking again about something already known is matched by the engine's own keywords when the reading misses it, needs no roll, and gives the narrator everything known about it plus the open lead's next step; a moment's memory records something found or learned only when the outcome facts say so.
+
+### Save format
+- Characters remember topics that came up in a scene without being learned (`heard`, empty for older saves). Engine rules version 4: a picked scene now records its topic as heard.
+
+### Tests
+- `pursuits.test.ts`: Dave's hermit and sunken tower case end to end on the mock AI, trails, refusals, known topics, repeated questions, and no unearned secret in the narrator's prompt.
+
+ as soon as it is rolled (D99)
 
 ### Changed
 - **The roll window no longer waits for the story** (Dave: "it rolls for so long"). Pressing Roll now only rolls and saves, which is pure engine and takes no time, so the die lands after its short tumble (1.3 s, or at once with a click) and the result shows straight away. The story is written after that, while you look at the result, and appears once you press Continue. Scene replies and own deeds both work this way. "Roll at once" and certain acts are unchanged.
