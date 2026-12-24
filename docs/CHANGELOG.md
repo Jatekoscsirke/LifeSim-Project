@@ -19,6 +19,13 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: audit problems that wait are on the roadmap
+
+### Changed
+- **PROGRESS only, no game changes** (Dave, 2026-12-24). The twelve audit problems that a later milestone solves are now noted in that milestone's row: NPC records, NPC memory and lore per scene (2.5), teachers who really teach (3, new row), economy and illness (4), returning consequences (5b), repetition and a full rebalance (6, new row), and in Milestone 2 the settlement tables, the starting region and layered summaries.
+
+---
+
 ## [Unreleased] — Milestone 2: documents brought in line with the game (audit step 1)
 
 ### Changed
