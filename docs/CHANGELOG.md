@@ -86,6 +86,7 @@ Section types used in each release:
 ### Changed
 - A year labelled "Quick, plays itself" now always plays itself. The 1-in-10 twist only turns a "One moment" year into a longer scene (Dave's playtest, changes D46).
 - When a "One moment" year twists, the dialogue box's name plate says "A twist", so the size on the button is never silently wrong.
+- Follow-up choices on the year card get their own muted teal (icon, diamond and "Follow-up" label), like the violet of "A different road"; both keep their colour when hovered (Dave).
 
 ### Tests
 - A quick year never opens a scene (40 seeds); a quiet year can still twist into a normal scene.
