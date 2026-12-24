@@ -524,6 +524,7 @@ Split from Milestone 5 (D68, Dave 2026-12-17) so World pressure doesn't hold fiv
 | Licence check for Meshy and art tools | ⬜ | | |
 | Final title, world map and regions (O1) | ⛔ | | Waiting on Dave, before release |
 | Game-style play screen (pulled forward from this milestone) | 🟦 | moment.test, hud.test, e2e | Dave, 2026-12-18: the play screen feels like a plain UI with too much text, not a game; he picked the concept in `main-menu/gameplay-concept/game-style-concept.png` and asked to make it work. Slot: built after the Actions tab rework is merged (Dave). Plan and steps below, approved by Dave on 2026-12-18 (step 1 as written). Steps 1 to 4 built (D81, D82; Dave asked for the whole concept at once on 2026-12-18), playtested and approved by Dave on 2026-12-18 (PR 34). Step 5 (shorter AI text) built (D83), playtested and approved by Dave on 2026-12-18 (PR 36). Step 6, the face-off view, parked by Dave (a maybe for much later) |
+| Immersion pass for the play screen (later) | ⏸ | | Dave, 2026-12-18: brainstormed and parked for a later stage, after the game-style play screen steps are done. Ideas and concept pictures below. Pick up again in the "Make an immersive play screen concept" thread |
 
 ### Game-style play screen (Dave, 2026-12-18)
 
@@ -551,6 +552,31 @@ The concept: the place's art fills the screen with its name banner; a dialogue b
 - **Shorter text means less story per moment.** Paging (step 1) keeps everything the AI writes; the cap in step 5 (60 words, 120 for big moments) also cuts AI cost a little. A flat cap would have erased the size difference between quiet and big moments (D46), so it is dynamic. The full text always stays in the Chronicle.
 - **Numbers move, they don't vanish.** Odds, modifiers and the "read as" line go behind a hover or the Chronicle, so the odds card (D41) and debug panel keep working.
 - **Two layouts for a while.** Until step 2, the new box and buttons sit inside today's frame. That is on purpose: step 1 can be played and judged on its own.
+
+### Immersion pass for the play screen (parked, Dave 2026-12-18)
+
+Not planned or approved yet: a list of ideas to choose from later, after the game-style play screen steps above are done. Back to the "Make an immersive play screen concept" thread when it starts. Concept pictures only, nothing built (in the project files, `main-menu/gameplay-concept/`):
+
+- `immersive-play-concept.png` and `-annotated.png`: today's screen with the ideas painted in.
+- `play-screen-cinematic-concept.png`: no boxes; the story sits on a dark fade at the bottom like a book page, choices as numbered lines, the NPC unframed and lit from the dark.
+- `play-screen-journal-concept.png`: the story is written on a parchment page beside the scene; ink sketch of the NPC, a wax seal for Let the year pass.
+- `play-screen-theatre-concept.png`: the town dimmed like a stage, player and NPC face each other, choices as three cards.
+
+Ideas, cheap first:
+
+1. Ambient motion: banners sway, chimney smoke, leaves or embers, the bell swings now and then.
+2. Ambient sound: town murmur, anvil, wind; a real toll when the text says the bell tolls.
+3. Words instead of odds ("Safe", "Risky, he might notice") with the exact number on hover. Open point: the odds card (D41) showed odds on purpose, and "Risky" alone hides 15% vs 45%, so keep the number on hover or use a three-step scale.
+4. Gains told in the story (a coin clinks into the purse) in place of floating chips.
+5. Reactive NPC portraits: blinks, a few expressions, a glance when you go for something risky.
+6. Typewriter text with a soft voice sound; a click finishes the line.
+7. Season and time-of-day tint (cold blue with snow in winter).
+8. A candle that burns down one notch a month in place of the 12 month diamonds.
+9. Letting the year pass becomes a moment: sand falls, the scene fades through the seasons.
+10. The icon rail hides until the mouse reaches the edge.
+11. Health shown on the portrait (wound tint, red edge), the bar only on hover.
+
+A possible mix from the brainstorm: the cinematic layout as the default, the theatre layout when an NPC speaks, and the journal look for the life log or the epitaph screen. Every idea and its wording still goes to Dave first.
 
 ## Acceptance checks
 

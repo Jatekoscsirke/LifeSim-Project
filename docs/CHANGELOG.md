@@ -27,6 +27,7 @@ Section types used in each release:
 - **PROGRESS:** header date and merged pull requests brought up to date; 🟨 now means "built and tests pass, waiting for Dave's playtest or approval"; Character creation, Option dependency checks, Death and epitaph set to their true state; the Event log row split into the built log and the unbuilt layered summaries; test counts updated (431 unit tests, 122 end-to-end checks).
 - **DECISIONS:** eleven older decisions (D3, D14, D28, D30, D31, D43, D44, D46, D57, D65, D67) now name the later decision that changed them; D93 and D94 noted as never used; D96 moved into order; D76 names `useMusic.ts`.
 - **Design docs:** death and epitaph says step 3 is built and lists the death screen's real buttons; lifespan and ageing says only hard labour adds strain (D80) and marks two lines as under review; the reference index no longer calls open threads "in design" or the icon unused.
+- **PROGRESS, parked ideas:** the immersion pass for the play screen (Dave's brainstorm of 2026-12-18, concept pictures and eleven ideas) is on the roadmap as parked, taken over from the older pull request 35.
 - **Code comments:** five stale comments corrected (`openai-compatible.ts`, `records.ts`, `config.ts`, `App.tsx`, `balance.ts`). Comments only.
 
 ## [Unreleased] — Milestone 2: typed actions follow leads and knowledge (D100)
