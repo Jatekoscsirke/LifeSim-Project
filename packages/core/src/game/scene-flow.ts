@@ -375,16 +375,31 @@ export class SceneFlow {
     });
   }
 
-  /** One reply in the scene. Two calls with the same id at once share one run. */
-  sceneReply(saveId: string, actionId: string, text: string): Promise<SceneView | null> {
-    return once(this.running, `act:${actionId}`, () => this.reply(saveId, actionId, text));
+  /**
+   * One reply in the scene. Two calls with the same id at once share one run.
+   * With `tell` false (D99) it only rolls and saves, so the roll window can land at
+   * once; the same call again with `tell` true then writes the story.
+   */
+  sceneReply(
+    saveId: string,
+    actionId: string,
+    text: string,
+    tell = true,
+  ): Promise<SceneView | null> {
+    return once(this.running, `act:${actionId}`, () => this.reply(saveId, actionId, text, tell));
   }
 
-  private async reply(saveId: string, actionId: string, text: string): Promise<SceneView | null> {
+  private async reply(
+    saveId: string,
+    actionId: string,
+    text: string,
+    tell: boolean,
+  ): Promise<SceneView | null> {
     const words = text.trim().slice(0, 600);
     if (!words) throw new Error('Write what you do.');
     // A retry of a reply that was already applied: finish the story if a crash cut it off.
-    if (this.store.getAction(actionId)) return this.finishNarration(saveId, actionId);
+    if (this.store.getAction(actionId))
+      return tell ? this.finishNarration(saveId, actionId) : this.scene(saveId);
     const state = this.store.loadState(saveId);
     const scene = state.character.scene;
     if (!scene) return this.scene(saveId);
@@ -395,6 +410,8 @@ export class SceneFlow {
     // Impossible here (a phone, a rocket launcher, flying to the moon): refused in-story,
     // with no roll and no beat used up. The player answers the same moment again.
     if (!intent.possible) {
+      // Nothing is rolled or saved for the impossible: the telling call refuses it.
+      if (!tell) return this.scene(saveId);
       const log = this.store.eventLog(saveId);
       // Retried with the same id: the refusal is already in the story, so it isn't told twice.
       if (!log.some((e) => e.data.replyId === actionId))
@@ -456,6 +473,8 @@ export class SceneFlow {
       },
     );
     if (done.outcome.result === 'rejected') throw new Error(done.outcome.reason ?? 'Rejected');
+    // Rolled and saved: the story is written by the next call (D99).
+    if (!tell) return this.scene(saveId);
     const note = await this.narrateBeat(
       saveId,
       done.state,

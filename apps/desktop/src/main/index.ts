@@ -272,11 +272,12 @@ function registerIpc(rt: Runtime): void {
         SaveId.parse(saveId),
         z.array(z.string().min(1).max(600)).max(3).parse(texts),
       ),
-    sceneReply: (saveId: unknown, actionId: unknown, text: unknown) =>
+    sceneReply: (saveId: unknown, actionId: unknown, text: unknown, tell?: unknown) =>
       rt.game.sceneReply(
         SaveId.parse(saveId),
         z.uuid().parse(actionId),
         z.string().min(1).max(600).parse(text),
+        z.boolean().default(true).parse(tell),
       ),
     sceneLeave: (saveId: unknown, actionId: unknown) =>
       rt.game.sceneLeave(SaveId.parse(saveId), z.uuid().parse(actionId)),
@@ -286,11 +287,12 @@ function registerIpc(rt: Runtime): void {
         z.uuid().parse(actionId),
         z.string().min(1).max(600).parse(text),
       ),
-    customAction: (saveId: unknown, actionId: unknown, text: unknown) =>
+    customAction: (saveId: unknown, actionId: unknown, text: unknown, tell?: unknown) =>
       rt.game.customAction(
         SaveId.parse(saveId),
         z.uuid().parse(actionId),
         z.string().min(1).max(600).parse(text),
+        z.boolean().default(true).parse(tell),
       ),
     cost: (saveId: unknown) => {
       const id = SaveId.parse(saveId);

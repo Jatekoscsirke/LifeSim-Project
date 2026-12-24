@@ -443,9 +443,17 @@ export class GameService {
     return this.scenes.suggestionOdds(saveId, texts);
   }
 
-  /** One reply in the scene: the AI reads the intent, the engine rolls, the AI narrates. */
-  sceneReply(saveId: string, actionId: string, text: string): Promise<SceneView | null> {
-    return this.scenes.sceneReply(saveId, actionId, text);
+  /**
+   * One reply in the scene: the AI reads the intent, the engine rolls, the AI narrates.
+   * `tell` false rolls only; call again with true for the story (D99).
+   */
+  sceneReply(
+    saveId: string,
+    actionId: string,
+    text: string,
+    tell = true,
+  ): Promise<SceneView | null> {
+    return this.scenes.sceneReply(saveId, actionId, text, tell);
   }
 
   /** Walk away from the scene: it ends with what was done so far. */
@@ -461,8 +469,13 @@ export class GameService {
   }
 
   /** Does what the typed words were read as, by the same rules as the buttons, and narrates it. */
-  customAction(saveId: string, actionId: string, text: string): Promise<CustomDoneView> {
-    return this.custom.act(saveId, actionId, text);
+  customAction(
+    saveId: string,
+    actionId: string,
+    text: string,
+    tell = true,
+  ): Promise<CustomDoneView> {
+    return this.custom.act(saveId, actionId, text, tell);
   }
 
   /** This year's card and the character's paths and standing, ready to show. */

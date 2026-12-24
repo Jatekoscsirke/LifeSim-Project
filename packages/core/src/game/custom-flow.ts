@@ -356,16 +356,29 @@ export class CustomFlow {
   }
 
   /** Does what the typed words were read as. Two calls with the same id share one run. */
-  act(saveId: string, actionId: string, text: string): Promise<CustomDoneView> {
-    return once(this.running, `custom:${actionId}`, () => this.run(saveId, actionId, text));
+  act(saveId: string, actionId: string, text: string, tell = true): Promise<CustomDoneView> {
+    return once(this.running, `custom:${actionId}`, () => this.run(saveId, actionId, text, tell));
   }
 
-  private async run(saveId: string, actionId: string, text: string): Promise<CustomDoneView> {
+  /**
+   * With `tell` false (D99) the action is only done and saved, so the roll window can
+   * land at once; the same call again with `tell` true then writes the story.
+   */
+  private async run(
+    saveId: string,
+    actionId: string,
+    text: string,
+    tell: boolean,
+  ): Promise<CustomDoneView> {
     const words = text.trim().slice(0, 600);
     if (!words) throw new Error('Write what you do.');
     const store = this.deps.store;
     // A retry of an action already saved: only tell the story if a crash cut it off.
-    if (store.getAction(actionId)) return this.finish(saveId, actionId);
+    if (store.getAction(actionId)) {
+      if (tell) return this.finish(saveId, actionId);
+      const stored = store.getAction(actionId)!.outcome;
+      return { refused: null, opensScene: false, note: null, rolled: rollResult(stored) };
+    }
     const state = store.loadState(saveId);
     if (state.character.scene) throw new Error("This year's scene is open: answer it there.");
     const { read } = await this.read(saveId, actionId, state, words);
@@ -396,6 +409,8 @@ export class CustomFlow {
     // A card path picked in words opens its scene, which tells its own story.
     if (p.action.kind === 'year_pick')
       return { refused: null, opensScene: true, note: null, rolled: null };
+    if (!tell)
+      return { refused: null, opensScene: false, note: null, rolled: rollResult(done.outcome) };
     const note = await this.narrate(saveId, done.state, actionId, words, p.label, done.outcome);
     return { refused: null, opensScene: false, note, rolled: rollResult(done.outcome) };
   }
