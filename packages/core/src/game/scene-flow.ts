@@ -438,6 +438,9 @@ export class SceneFlow {
       actionId,
       this.replyFacts(done.outcome, intent),
       scene,
+      false,
+      null,
+      replyToAnswer(words, done.outcome.beatStep, intent),
     );
     return this.scene(saveId, r.ok ? note : (note ?? r.detail));
   }
@@ -479,6 +482,10 @@ export class SceneFlow {
       facts,
       scene,
       action.kind === 'scene_leave',
+      null,
+      action.kind === 'scene_reply'
+        ? replyToAnswer(action.text, stored.beatStep, action.intent)
+        : null,
     );
     return this.scene(saveId, note);
   }
@@ -530,6 +537,7 @@ export class SceneFlow {
     ended?: SceneState,
     left = false,
     impossible: string | null = null,
+    lastReply: { words: string; step: number; asks: boolean } | null = null,
   ): Promise<string | null> {
     const content = this.lore.yearContent;
     const scene = state.character.scene;
@@ -577,6 +585,7 @@ export class SceneFlow {
             : null,
           nature: seedLine(state, this.lore),
           wordCaps: this.deps.wordCaps(),
+          lastReply,
           remembered: rememberedBlock(
             rememberedMemories(this.store.memories(saveId), view.year, this.lore.rules.memory),
           ),
@@ -720,4 +729,17 @@ export class SceneFlow {
   private threadsFor(saveId: string, year: number): string {
     return threadsBlock(openThreads(this.store.threads(saveId), year, this.lore.rules.threads));
   }
+}
+
+/** The reply a narrated moment must answer first (D97); null without a rolled step. */
+function replyToAnswer(
+  words: string,
+  step: number | undefined,
+  intent: Pick<SceneIntent, 'aims' | 'pursuesHint'>,
+): { words: string; step: number; asks: boolean } | null {
+  if (step === undefined) return null;
+  const asks =
+    intent.pursuesHint ||
+    (intent.aims ?? []).some((a) => a === 'learn' || a === 'discover' || a === 'find');
+  return { words, step, asks };
 }

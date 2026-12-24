@@ -13,6 +13,7 @@ import {
 } from '@hollow/engine';
 import { type ActionRequest, type GameState, Rng, type SceneIntent } from '@hollow/shared';
 import {
+  answerCap,
   buildBeatPrompt,
   buildIntentPrompt,
   buildYearPrompt,
@@ -528,9 +529,10 @@ describe('scene replies move the story forward (playtest, Dave)', () => {
     expect(p).toContain('Scene goal: Find a way through the sealed door (The sealed door).');
     expect(p).toMatch(/play every beat as a step toward this goal/);
   });
-  it('requires every beat to change the situation', () => {
-    expect(beatPrompt(false, 'x')).toMatch(/Move the story forward every beat/);
-    expect(beatPrompt(false, 'x')).toMatch(/Never leave things where they were/);
+  it('requires every beat to move forward, with an answer counting as progress (D97)', () => {
+    expect(beatPrompt(false, 'x')).toMatch(/After the answer, move the story forward/);
+    expect(beatPrompt(false, 'x')).toMatch(/counts as progress for this moment/);
+    expect(beatPrompt(false, 'x')).toMatch(/Never circle the same problem/);
   });
   it('asks for concrete actions toward the goal, not manners', () => {
     const p = beatPrompt(false, 'x');
@@ -692,5 +694,79 @@ describe("the narrator's voice (playtest, Dave)", () => {
     const t = setup();
     expect(t.lore.narrator).toContain('First person, past tense');
     expect(buildFixedPrefix(t.lore).join('\n')).toContain("Narrator's voice:");
+  });
+});
+
+describe('replies get answered first (D97, playtest, Dave)', () => {
+  function setupScene() {
+    const { s, run, lore } = at(20, 'drill_with_the_watch');
+    const st = run(s, { id: uid(), kind: 'year_pick', optionId: 'drill_with_the_watch' }).state;
+    const scene = st.character.scene!;
+    const tpl = lore.yearContent.scenes.templates.find((x) => x.id === scene.templateId)!;
+    return { st, scene, tpl };
+  }
+  const caps = { normal: 60, big: 120 };
+  it('puts the last reply first and sizes the answer to the roll', () => {
+    const { st, scene, tpl } = setupScene();
+    const ask = (step: number) =>
+      buildBeatPrompt(st, scene, 'Drill', tpl, [], 'x', false, [], null, {
+        lastReply: { words: 'Ask Nera what she meant', step, asks: true },
+      });
+    expect(ask(4)).toMatch(/The player's last reply: "Ask Nera what she meant" -> triumph/);
+    expect(ask(4)).toMatch(/Answer it first, directly/);
+    expect(ask(3)).toMatch(/a real, specific answer/);
+    expect(ask(2)).toMatch(/part of it, or it comes at a cost/);
+    expect(ask(1)).toMatch(/no answer or nothing found, and show why/);
+    const act = buildBeatPrompt(st, scene, 'Drill', tpl, [], 'x', false, [], null, {
+      lastReply: { words: 'I climb the wall', step: 3, asks: false },
+    });
+    expect(act).toMatch(/Show how well it went \(success\)/);
+    expect(buildBeatPrompt(st, scene, 'Drill', tpl, [], 'x', false)).not.toMatch(/last reply: "/);
+  });
+  it('answers the final reply too, and pays off what the scene raised', () => {
+    const { st, scene, tpl } = setupScene();
+    const p = buildBeatPrompt(st, scene, 'Drill', tpl, [], 'x', true, [], null, {
+      lastReply: { words: 'Examine the sun-mark', step: 3, asks: true },
+    });
+    expect(p).toMatch(/The player's last reply: "Examine the sun-mark" -> success/);
+    expect(p).toMatch(/Pay off what the scene raised/);
+  });
+  it('has someone say what was learned', () => {
+    const { st, scene, tpl } = setupScene();
+    const p = buildBeatPrompt(
+      st,
+      scene,
+      'Drill',
+      tpl,
+      [],
+      'The road: triumph. learned: Old works went wrong.',
+      false,
+    );
+    expect(p).toMatch(/someone in the scene says it in their own words/);
+    expect(buildBeatPrompt(st, scene, 'Drill', tpl, [], 'x', false)).not.toMatch(/own words \(or/);
+  });
+  it('gives a question or examine 80 words instead of 60, never more than the big cap', () => {
+    expect(answerCap(caps)).toBe(80);
+    expect(answerCap({ normal: 0, big: 0 })).toBe(0);
+    expect(answerCap({ normal: 100, big: 110 })).toBe(110);
+    const { st, scene, tpl } = setupScene();
+    const p = (asks: boolean) =>
+      buildBeatPrompt(
+        st,
+        { ...scene, size: 'normal', twist: false },
+        'Drill',
+        tpl,
+        [],
+        'x',
+        false,
+        [],
+        null,
+        {
+          wordCaps: caps,
+          lastReply: { words: 'x', step: 2, asks },
+        },
+      );
+    expect(p(true)).toMatch(/at most 80 words/);
+    expect(p(false)).toMatch(/at most 60 words/);
   });
 });

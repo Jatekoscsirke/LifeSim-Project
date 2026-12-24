@@ -26,7 +26,7 @@ import {
 } from '@hollow/engine';
 import type { MockProvider } from '../ai/mock';
 import type { LoreBible } from '../lore/importer';
-import { capWords, NO_WORD_CAPS, wordCapLine, type WordCaps } from './length';
+import { answerCap, capWords, NO_WORD_CAPS, wordCapLine, type WordCaps } from './length';
 import { CLOSING_RULES, registerMockMemory } from './memory';
 import { THREAD_RULES } from './threads';
 import { PLAYER_VOICE_RULE } from './voice';
@@ -305,6 +305,11 @@ export function buildBeatPrompt(
     remembered?: string;
     /** The open story threads (D91), already formatted. */
     threads?: string;
+    /**
+     * The reply this moment answers (D97): the player's words, its outcome step and
+     * whether it asked or examined something. Missing for the opening and a walk-away.
+     */
+    lastReply?: { words: string; step: number; asks: boolean } | null;
   } = {},
 ): string {
   const c = state.character;
@@ -320,7 +325,8 @@ export function buildBeatPrompt(
     (!!last && (last.step === 0 || last.step === 4)) ||
     (!!scene.twist && scene.results.length === 0);
   const caps = extra.wordCaps ?? NO_WORD_CAPS;
-  const cap = big ? caps.big : caps.normal;
+  const reply = extra.lastReply ?? null;
+  const cap = big ? caps.big : reply?.asks ? answerCap(caps) : caps.normal;
   const [lo, hi] = capWords(extra.sizes?.[order[at]!].words ?? [150, 300], cap);
   const shape = hi <= 80 ? '1 short paragraph' : hi <= 140 ? '1-2 paragraphs' : '2-4 paragraphs';
   const history = scene.results
@@ -339,9 +345,13 @@ export function buildBeatPrompt(
     done
       ? 'The scene is over: narrate how it ended and where the scene goal now stands, following the outcome facts exactly. Return no suggestions.'
       : `First play out the result of the player's last reply, reacting to their exact words, with what the people there say and do. Then set up the next beat in the place and end on the scene itself, never with a question like "What do you do?".`,
+    reply ? answerRule(reply) : '',
     done
-      ? ''
-      : 'Move the story forward every beat: after the reply the situation must clearly change. Show ground gained toward the scene goal, a clue found, a new obstacle, someone stepping in, or a price paid. Never leave things where they were, circle the same problem, or repeat an obstacle already met. Each beat is the next stage, closer to the end of the goal.',
+      ? 'Pay off what the scene raised: anything that came up (a danger, a stranger, a strange sign, something learned) is dealt with or clearly left standing in the ending. Never let it vanish.'
+      : 'After the answer, move the story forward: an answer, a clue or something learned already counts as progress for this moment. Bring in a new obstacle only when the next beat calls for it, and never answer a success with a sudden disaster. Never circle the same problem or repeat an obstacle already met. Anything raised earlier in the scene (a danger, a stranger, a strange sign) stays in the story: deal with it or carry it, never drop it.',
+    /\blearned: /.test(facts)
+      ? 'The outcome facts say what the character learned: someone in the scene says it in their own words (or the character reads or works it out). Never leave it unsaid.'
+      : '',
     done
       ? ''
       : 'Return 2-3 suggested replies, each under 12 words: a concrete action the character takes right now toward the scene goal, saying what they do and to what or whom (like "Pry at the seal with my knife" or "Ask Mira who last opened it"). Each takes a different route forward. Never a manner or attitude alone (not "Be careful", "Go in hard" or "Try something clever").',
@@ -362,7 +372,7 @@ export function buildBeatPrompt(
       : '',
     history ? `So far:\n${history}` : 'The scene is just starting.',
     nextBeat
-      ? `Next beat ${scene.results.length + 1} of ${scene.plan.length}: ${nextBeat.label}${nextBeat.foe ? `, against ${nextBeat.foe}` : ''}.`
+      ? `Next beat ${scene.results.length + 1} of ${scene.plan.length}: ${nextBeat.label}${nextBeat.foe ? `, against ${nextBeat.foe}` : ''}. Set it up only after the answer.`
       : '',
     earlier.length
       ? `Story so far (continue from here, do not repeat it):\n${earlier.map((x) => x.slice(0, 1500)).join('\n---\n')}`
@@ -409,6 +419,27 @@ export function buildBeatPrompt(
   ]
     .filter(Boolean)
     .join('\n');
+}
+
+/**
+ * How the narrator must answer the reply it is narrating (D97): first, directly, sized
+ * to the roll. A question gets an answer from someone; an examine gets what was seen.
+ */
+export function answerRule(reply: { words: string; step: number; asks: boolean }): string {
+  const by: Record<number, string> = {
+    4: 'a full, specific answer or find, more than they hoped',
+    3: 'a real, specific answer or find',
+    2: 'part of it, or it comes at a cost (a warning, suspicion, a favour asked in words)',
+    1: 'no answer or nothing found, and show why (they clam up, are frightened, are interrupted, do not know, or want something first)',
+    0: 'nothing, and it goes wrong: offence taken, suspicion, a mistake noticed',
+  };
+  return [
+    `The player's last reply: "${reply.words.slice(0, 300)}" -> ${OUTCOME_STEPS[reply.step] ?? 'mixed'}.`,
+    'Answer it first, directly, before anything else happens: the people there react to these exact words.',
+    reply.asks
+      ? `It asks or examines something, so it gets ${by[reply.step] ?? by[2]}, in dialogue when a person answers.`
+      : `Show how well it went (${OUTCOME_STEPS[reply.step] ?? 'mixed'}) before moving on.`,
+  ].join(' ');
 }
 
 /** Offline mocks: intent from keywords, narration from the facts. */
