@@ -269,7 +269,7 @@ Dave, playtest 2026-12-19: a woman scavenging the rubbish heaps brought up "magi
 
 | Deliverable | Status | Tests | Notes |
 |---|---|---|---|
-| Each knowledge entry for ordinary scenes names who would know it (`knownBy`); the narrator uses one of them or an object, with a reason from the scene | 🟨 | scenes.test | The 12 `knownBy` lists are Claude's draft, waiting for Dave's OK |
+| Each knowledge entry for ordinary scenes names who would know it (`knownBy`); the narrator uses one of them or an object, with a reason from the scene | 🟩 | scenes.test | The 12 `knownBy` lists: Claude's draft, approved by Dave 2026-12-24 |
 | The topic comes up in the first or second moment, whichever fits | 🟩 | scenes.test | |
 | A failed question about the topic gets a reaction in the story; a mixed result answers grudgingly | 🟩 | scenes.test | Story words only, no new game cost |
 | The scene's own hint is not blocked by the 3-rewards-per-scene cap | 🟩 | scenes.test | |

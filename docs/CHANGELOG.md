@@ -34,7 +34,7 @@ Section types used in each release:
 - A mixed result on asking about the topic teaches it, but grudgingly.
 
 ### Lore
-- Each knowledge entry open to ordinary scenes has a `knownBy` list: who would plausibly say it (draft, Dave to approve).
+- Each knowledge entry open to ordinary scenes has a `knownBy` list: who would plausibly say it (Claude's draft, approved by Dave).
 
 ### AI
 - Beat prompt: topic source and reason rules, a rule for a failed or grudging answer. Reply reader: loose follow-ups count as going after the topic.
