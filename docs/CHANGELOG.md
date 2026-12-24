@@ -19,6 +19,11 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: main menu video loops seamlessly (D79 fix)
+
+### Fixed
+- **The clouds in the main menu video no longer jump.** In Dave's Ashfall clip the cloud layers drift slowly left and snapped about 23 px back to the right at the 6-second mark, which showed on every loop. The clouds now blend into their after-snap position over the 2 seconds before it, only in the sky, so the drift runs on without a jump. Nothing else in the picture changed; the loop seam itself was already clean. Re-encoded as H.264 (CRF 14), 4.9 MB instead of 9.7 MB, same 1080p, 30 fps, 8 seconds, no sound.
+
 ## [Unreleased] — Milestone 2: every game document in the repository (D90)
 
 ### Added
