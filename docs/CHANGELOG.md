@@ -30,7 +30,7 @@ Section types used in each release:
 
 ### AI
 - **The narrator never invents lore**, in typed actions and scenes: what a named place, ruin, wonder or person of legend is, where it lies or what happened there comes only from the prompt's facts. Asked about something the facts don't answer, people don't know, won't say or repeat a vague rumour; looked for and not found, it isn't found. The typed action narrator gets the learned or known text as the only truth, and story notes for a missed, grudging or repeated question and for a search that found nothing. Unlearned topic texts never go to the narrator.
-- The typed action reading gets the lead and topic lists and returns `seek` and `topic`, and can match `lead`.
+- The typed action reading gets the lead and topic lists and returns `seek` and `topic`, and can match `lead`. Asking around counts as asking someone who would know (Dave's playtest: "I ask around about the sunken tower" was not read as the topic), and the narrator may never say a lead, clue or useful answer was found unless the outcome facts say so.
 
 ### Save format
 - Characters remember topics that came up in a scene without being learned (`heard`, empty for older saves). Engine rules version 4: a picked scene now records its topic as heard.

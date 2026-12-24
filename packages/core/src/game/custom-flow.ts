@@ -517,6 +517,7 @@ export class CustomFlow {
           ),
           threads: this.threadsFor(saveId, year, run[0] ? String(run[0].data.forAction) : actionId),
           closing: deed ? `${DEED_CLOSING_RULES}\n${THREAD_RULES}` : undefined,
+          knowledge: this.lore.yearContent.rewards.knowledge,
         },
       ),
     };
