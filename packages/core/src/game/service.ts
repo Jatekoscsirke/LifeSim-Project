@@ -35,6 +35,7 @@ import {
   type SceneOddsView,
   type SceneView,
   type YearCardView,
+  type JournalView,
   type YearStoryView,
 } from '@hollow/shared';
 import type { AiAdapter, AiResult } from '../ai/adapter';
@@ -43,6 +44,7 @@ import { once } from './once';
 import { SceneFlow } from './scene-flow';
 import { CustomFlow } from './custom-flow';
 import { buildYearCardView } from './year-card-view';
+import { buildJournalView } from './journal-view';
 import { buildDebugInfo } from './debug-view';
 import {
   buildDeathFacts,
@@ -468,9 +470,26 @@ export class GameService {
     return buildYearCardView(this.store.loadState(saveId), this.lore);
   }
 
+  /** The Journal (D91): open story threads and how the closed ones ended. */
+  journal(saveId: string): JournalView {
+    const state = this.store.loadState(saveId);
+    return buildJournalView(
+      this.store.threads(saveId),
+      this.store.memories(saveId),
+      state,
+      this.lore,
+    );
+  }
+
   /** Whether this build accepts debug actions (playtest builds, D63). */
   get debugAllowed(): boolean {
     return this.opts.allowDebugActions;
+  }
+
+  /** Debug panel (F9): forgets every story thread of a life (D91). Refused when debug is off. */
+  debugClearThreads(saveId: string): void {
+    if (!this.opts.allowDebugActions) throw new Error('Debug is disabled in this build.');
+    this.store.clearThreads(saveId);
   }
 
   /** The debug panel's values and lists (D63). Refused when debug is off. */
@@ -481,6 +500,7 @@ export class GameService {
       this.lore,
       this.store.eventLog(saveId),
       this.store.memories(saveId),
+      this.store.threads(saveId),
     );
   }
 

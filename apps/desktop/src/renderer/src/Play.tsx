@@ -18,6 +18,7 @@ import { Chronicle } from './play/Chronicle';
 import { DeathScreen } from './play/DeathScreen';
 import { DebugPanel } from './play/DebugPanel';
 import { Hourglass, HudWindow, IconRail, PlaceBanner, PlayerBadge, type Tab } from './play/Hud';
+import { Journal } from './play/Journal';
 import { LastMoment } from './play/LastMoment';
 import { LifeLog } from './play/LifeLog';
 import { SaveCheck } from './play/SaveCheck';
@@ -25,7 +26,7 @@ import { carryShown } from './play/hudText';
 import { usePlay } from './play/usePlay';
 
 /** The windows the icon rail opens over the scene. */
-type View = 'play' | 'character' | 'inventory' | 'log';
+type View = 'play' | 'character' | 'inventory' | 'log' | 'journal';
 
 export function Play(props: {
   saveId: string;
@@ -138,6 +139,13 @@ export function Play(props: {
           },
           { id: 'relationships', icon: 'people', label: 'Relationships', later: 'Milestone 2.5' },
           {
+            id: 'journal',
+            icon: 'book',
+            label: 'Journal',
+            active: view === 'journal',
+            onClick: () => toggleView('journal'),
+          },
+          {
             id: 'travel',
             icon: 'map',
             label: 'Travel',
@@ -187,6 +195,9 @@ export function Play(props: {
         <HudWindow title="Inventory" testid="window-inventory" onClose={() => setView('play')}>
           <Belongings profile={card.profile} />
         </HudWindow>
+      )}
+      {view === 'journal' && (
+        <Journal saveId={saveId} version={state} onClose={() => setView('play')} />
       )}
       {view === 'log' && (
         <HudWindow title="Life Log" testid="window-log" onClose={() => setView('play')}>

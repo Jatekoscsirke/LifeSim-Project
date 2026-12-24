@@ -1,7 +1,7 @@
 import type { YearCardView } from '../../../shared/api';
 import { Ribbon, SectionTitle } from '../ui';
 
-/** What the character carries, knows, has found and can follow up (D46). */
+/** What the character carries and the places found (D46). Leads and knowledge are in the Journal (D98). */
 export function Belongings(props: { profile: YearCardView['profile'] }) {
   const p = props.profile;
   return (
@@ -26,22 +26,6 @@ export function Belongings(props: { profile: YearCardView['profile'] }) {
           ))}
         </ul>
       )}
-      <SectionTitle icon="compass">Leads</SectionTitle>
-      {p.leads.length === 0 ? (
-        <p className="quiet small">No leads to follow. Scenes can open them.</p>
-      ) : (
-        <ul className="belongings">
-          {p.leads.map((l) => (
-            <li key={l.name}>
-              <b>{l.name}</b>: {l.next}
-              <small className="quiet">
-                {' '}
-                ({l.yearsLeft} year{l.yearsLeft === 1 ? '' : 's'} before it fades)
-              </small>
-            </li>
-          ))}
-        </ul>
-      )}
       <SectionTitle icon="pin">Places found</SectionTitle>
       {p.discoveries.length === 0 ? (
         <p className="quiet small">None yet.</p>
@@ -49,18 +33,6 @@ export function Belongings(props: { profile: YearCardView['profile'] }) {
         <ul className="belongings">
           {p.discoveries.map((d) => (
             <li key={d}>{d}</li>
-          ))}
-        </ul>
-      )}
-      <SectionTitle icon="book">Knowledge</SectionTitle>
-      {p.knowledge.length === 0 ? (
-        <p className="quiet small">Nothing learned yet.</p>
-      ) : (
-        <ul className="belongings">
-          {p.knowledge.map((k) => (
-            <li key={k.text}>
-              <span className="chip">{k.kind}</span> {k.text}
-            </li>
           ))}
         </ul>
       )}

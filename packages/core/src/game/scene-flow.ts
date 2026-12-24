@@ -18,9 +18,9 @@ import {
 } from '@hollow/engine';
 import {
   OUTCOME_STEPS,
-  SceneClosingSchema,
+  StoryClosingSchema,
   SceneIntentSchema,
-  type SceneClosing,
+  type StoryClosing,
   type SceneIntent,
   type SceneState,
   type ActionOutcome,
@@ -55,7 +55,7 @@ import {
   SCENE_CLOSING_SCHEMA_NAME,
   SCENE_END_SCHEMA_NAME,
 } from './memory';
-
+import { applyThreads, openThreads, threadsBlock } from './threads';
 import { once } from './once';
 import type { ActionResponse } from './service';
 
@@ -578,6 +578,7 @@ export class SceneFlow {
           remembered: rememberedBlock(
             rememberedMemories(this.store.memories(saveId), view.year, this.lore.rules.memory),
           ),
+          threads: this.threadsFor(saveId, view.year),
         },
       ),
     };
@@ -638,7 +639,7 @@ export class SceneFlow {
     saveId: string,
     state: GameState,
     actionId: string,
-    closing: SceneClosing | null | undefined,
+    closing: StoryClosing | null | undefined,
   ): Promise<void> {
     if (this.store.hasMemory(saveId, actionId)) return;
     const log = this.store.eventLog(saveId);
@@ -649,6 +650,7 @@ export class SceneFlow {
     const line = log.find((e) => e.actionId === actionId && e.kind === 'action');
     const facts = line?.summary ?? '';
     const optionName = findOption(this.lore.yearContent, optionId)?.name ?? optionId;
+    const year = line?.year ?? end.year;
     if (closing === undefined) {
       const recorded = this.store.recordedAiResponse(actionId, 'scene_narration');
       let parsed: unknown;
@@ -674,25 +676,46 @@ export class SceneFlow {
         'scene_closer_fallback',
         {
           cachedPrefix: buildFixedPrefix(this.lore),
-          prompt: buildClosingPrompt(state.character.name, optionName, facts, story),
+          prompt: buildClosingPrompt(
+            state.character.name,
+            optionName,
+            facts,
+            story,
+            this.threadsFor(saveId, year),
+          ),
           schemaName: SCENE_CLOSING_SCHEMA_NAME,
-          schema: SceneClosingSchema,
+          schema: StoryClosingSchema,
         },
         { saveId, actionId, costLimitUsd: state.meta.costLimitUsd },
       );
       closing = r.ok ? r.value : plainClosing(facts, optionName);
       source = r.ok ? 'fallback' : 'plain';
     }
+    const age = line?.age ?? end.age;
+    // The engine's score for the action that ended the scene (D66), never the AI's.
+    const importance = line?.importance ?? this.lore.rules.importance.default;
+    // Loose ends first (D91): safe to repeat, so a crash before the memory loses nothing.
+    applyThreads(
+      this.store,
+      saveId,
+      closing,
+      { openedBy: actionId, closedBy: actionId, from: 'scene', optionId, year, age, importance },
+      this.lore.rules.threads,
+    );
     this.store.addMemory(saveId, {
       ...closing,
       actionId,
-      year: line?.year ?? end.year,
-      age: line?.age ?? end.age,
+      year,
+      age,
       optionId,
-      // The engine's score for the action that ended the scene (D66), never the AI's.
-      importance: line?.importance ?? this.lore.rules.importance.default,
+      importance,
       source,
       known: 'player',
     });
+  }
+
+  /** The "Open threads" block for this life's prompts in a year (D91). */
+  private threadsFor(saveId: string, year: number): string {
+    return threadsBlock(openThreads(this.store.threads(saveId), year, this.lore.rules.threads));
   }
 }
