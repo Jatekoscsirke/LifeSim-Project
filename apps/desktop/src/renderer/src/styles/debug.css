@@ -117,3 +117,20 @@
   text-align: right;
   color: var(--gold);
 }
+
+/* Heard-of topics (D100): one long line each. */
+.dbg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.dbg-list .dbg-field span {
+  white-space: normal;
+}
+.dbg-list .dbg-field {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 6px;
+}

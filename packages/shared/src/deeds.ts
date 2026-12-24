@@ -76,7 +76,14 @@ export const DeedIntentSchema = z.object({
 export type DeedIntent = z.infer<typeof DeedIntentSchema>;
 
 /** Button actions a typed action can match. */
-export const CUSTOM_MATCHES = ['rest', 'work', 'train_stat', 'travel', 'year_option'] as const;
+export const CUSTOM_MATCHES = [
+  'rest',
+  'work',
+  'train_stat',
+  'travel',
+  'year_option',
+  'lead',
+] as const;
 
 /**
  * The AI's whole reading of a typed action. It never changes the game: the
@@ -102,5 +109,9 @@ export const CustomReadSchema = z.object({
   roll: z.boolean(),
   /** The words carry on the moment just told (answer someone, the next line of a talk). */
   continues: z.boolean(),
+  /** D100: a lead id from the list the engine offered, 'unknown', or '' (see the own_deed action). */
+  seek: z.string().max(80).default(''),
+  /** D100: an id from the topics the engine offered ('k:', 'd:' or 'l:'), or ''. */
+  topic: z.string().max(80).default(''),
 });
 export type CustomRead = z.infer<typeof CustomReadSchema>;

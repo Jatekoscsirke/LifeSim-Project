@@ -282,6 +282,34 @@ export function DebugPanel(props: {
         </section>
 
         <section>
+          <h4>Heard of</h4>
+          <div className="dbg-list" data-testid="dbg-heard">
+            {info.knowledge.map((k) => (
+              <label key={k.id} className="dbg-field" title={k.id}>
+                <input
+                  type="checkbox"
+                  data-testid={`dbg-heard-${k.id}`}
+                  checked={k.heard || k.known}
+                  disabled={k.known}
+                  onChange={() =>
+                    void set({
+                      heard: k.heard
+                        ? info.knowledge.filter((x) => x.heard && x.id !== k.id).map((x) => x.id)
+                        : [...info.knowledge.filter((x) => x.heard).map((x) => x.id), k.id],
+                    })
+                  }
+                />
+                <span>{k.text}</span>
+              </label>
+            ))}
+          </div>
+          <small className="quiet">
+            Tick a topic as if it came up in a scene without being learned (greyed: already known).
+            A lead it points to can then be looked for in the write-your-own box.
+          </small>
+        </section>
+
+        <section>
           <h4>Paths</h4>
           <div className="dbg-grid">
             {info.paths.map((p) => (

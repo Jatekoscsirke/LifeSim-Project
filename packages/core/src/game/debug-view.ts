@@ -98,6 +98,12 @@ export function buildDebugInfo(
       points: c.seedGrowth[s.id]?.points ?? 0,
       last: c.seedGrowth[s.id]?.last ?? null,
     })),
+    knowledge: lore.yearContent.rewards.knowledge.map((k) => ({
+      id: k.id,
+      text: k.text,
+      known: c.knowledge.includes(k.id),
+      heard: (c.heard ?? []).includes(k.id),
+    })),
     events: [...log].reverse().map((e) => ({
       seq: e.seq,
       year: e.year,

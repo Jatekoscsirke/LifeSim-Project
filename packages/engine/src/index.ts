@@ -18,3 +18,4 @@ export * from './seeds';
 export * from './deeds';
 export * from './attributes';
 export * from './ways';
+export * from './pursuits';

@@ -197,6 +197,8 @@ export interface DebugInfoView {
   body: { age: number; strain: number; condition: string; risk: number; rate: number };
   /** Seed traits (D73): every seed, whether the character has it, and its growth. */
   seeds: { id: string; name: string; has: boolean; points: number; last: string | null }[];
+  /** D100: every knowledge entry, and whether it is known or only heard of (came up in a scene). */
+  knowledge: { id: string; text: string; known: boolean; heard: boolean }[];
   /** The event log, newest first: each line's importance (1-10) and why. */
   events: {
     seq: number;

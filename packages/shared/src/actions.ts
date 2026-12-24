@@ -41,6 +41,8 @@ export const DebugSetSchema = z.object({
   /** Seed traits (D73): the full new list of seed ids, and growth points by seed id. */
   seeds: z.array(z.string().min(1)).max(4).optional(),
   seedGrowth: z.record(z.string(), z.number().int().min(0)).optional(),
+  /** D100: the full list of knowledge ids that came up in a scene (heard of, not learned). */
+  heard: z.array(z.string().min(1)).max(40).optional(),
 });
 export type DebugSet = z.infer<typeof DebugSetSchema>;
 
@@ -100,6 +102,19 @@ export const ActionRequestSchema = z.discriminatedUnion('kind', [
     intent: DeedIntentSchema,
     /** Carries on the moment just told: no months, no gains (the service checks it may). */
     continues: z.boolean().default(false),
+    /**
+     * A lead the words set out to find (D100): its id, 'unknown' for some particular place or
+     * person the character has no trail to, or null. The engine checks it may be found.
+     */
+    seek: z.string().max(80).nullable().default(null),
+    /**
+     * What the words ask about or look into (D100): 'k:<knowledge id>', 'd:<discovery id>' or
+     * 'l:<lead id>'. Unknown knowledge is learned on a mixed result or better; known things
+     * only give the narrator their true text. The engine checks every id.
+     */
+    topic: z.string().max(80).nullable().default(null),
+    /** The same topic already went nowhere in this moment: nothing more comes of asking now. */
+    again: z.boolean().default(false),
   }),
   /** Walk away from the year's scene; it ends with what was done so far. */
   z.object({ id: ActionIdSchema, kind: z.literal('scene_leave') }),
