@@ -281,6 +281,85 @@ export const SceneClosingSchema = z.object({
 });
 export type SceneClosing = z.infer<typeof SceneClosingSchema>;
 
+/**
+ * Open story threads (D91): loose ends a scene or typed deed leaves behind. The AI
+ * writes the line; the engine numbers it, keeps at most a few open, fades old ones and
+ * accepts an ending only for a thread it sent. Text only: no rule reads a thread.
+ */
+export const ThreadKindSchema = z.enum(['promise', 'debt', 'mystery', 'grudge']);
+export type ThreadKind = z.infer<typeof ThreadKindSchema>;
+
+/** How a thread ended: kept or broken (promise), paid or broken (debt), solved, settled. */
+export const ThreadOutcomeSchema = z.enum(['kept', 'paid', 'solved', 'settled', 'broken']);
+export type ThreadOutcome = z.infer<typeof ThreadOutcomeSchema>;
+
+/** The endings each kind allows; any other ending the AI names is ignored. */
+export const THREAD_OUTCOMES: Record<ThreadKind, ThreadOutcome[]> = {
+  promise: ['kept', 'broken'],
+  debt: ['paid', 'broken'],
+  mystery: ['solved'],
+  grudge: ['settled'],
+};
+
+/** A new thread as the AI writes it in a closing. */
+export const NewThreadSchema = z.object({
+  kind: ThreadKindSchema,
+  /** One line, third person, past tense, using the character's name. */
+  text: z.string().min(1).max(160),
+  /** The one person it is owed to or about, if any. */
+  person: MemoryPersonSchema.nullable(),
+});
+export type NewThread = z.infer<typeof NewThreadSchema>;
+
+/** An open thread the moment settled, by the id the prompt gave it. */
+export const ThreadEndingSchema = z.object({
+  id: z.string().min(1).max(12),
+  outcome: ThreadOutcomeSchema,
+});
+export type ThreadEnding = z.infer<typeof ThreadEndingSchema>;
+
+/**
+ * A closing as the AI returns it (D85, D87) plus its thread notes (D91). Broken thread
+ * notes never fail the closing: they become "none".
+ */
+export const StoryClosingSchema = SceneClosingSchema.extend({
+  /** At most one new loose end. */
+  thread: NewThreadSchema.nullable().catch(null).default(null),
+  /** Open threads this moment settled. */
+  ended: z.array(ThreadEndingSchema).max(3).catch([]).default([]),
+  /** Open threads that came up but stay open: their fading starts over. */
+  touched: z.array(z.string().min(1).max(12)).max(3).catch([]).default([]),
+});
+export type StoryClosing = z.infer<typeof StoryClosingSchema>;
+
+/** A thread as the game keeps it (D91). */
+export const StoryThreadSchema = z.object({
+  /** Short id the prompts use, like "t3". */
+  id: z.string().min(1).max(12),
+  kind: ThreadKindSchema,
+  text: z.string().min(1).max(160),
+  person: MemoryPersonSchema.nullable(),
+  /** Open, ended with an outcome, or faded (pushed out or untouched too long). */
+  status: z.union([z.literal('open'), z.literal('faded'), ThreadOutcomeSchema]),
+  /** The action whose memory opened it (a scene's last action or a deed's first). */
+  openedBy: ActionIdSchema,
+  from: z.enum(['scene', 'deed']),
+  /** The year option that opened it (own_deed for a deed). */
+  optionId: z.string(),
+  year: z.number().int(),
+  age: z.number().int(),
+  /** The engine's score of the moment that opened it (D66): high ones never fade. */
+  importance: z.number().int().min(1).max(10),
+  /** The last year it was opened or came up; fading counts from here. */
+  touched: z.number().int(),
+  closedYear: z.number().int().nullable(),
+  /** The action whose memory ended it; null when it faded. */
+  closedBy: ActionIdSchema.nullable(),
+  /** Knowledge layer: what the player's character knows. */
+  known: z.literal('player').default('player'),
+});
+export type StoryThread = z.infer<typeof StoryThreadSchema>;
+
 export const SceneMemorySchema = SceneClosingSchema.extend({
   /**
    * The action the memory is keyed by: for a scene, the one that ended it (the last

@@ -473,12 +473,13 @@ try {
   check(!(await win.isVisible('[data-testid=scene-bar]')), 'the scene ends after its last beat');
   await win.click('[data-testid=rail-inventory]');
   await win.waitForSelector('[data-testid=belongings]');
-  check(
-    /Carried[\s\S]*Leads[\s\S]*Places found[\s\S]*Knowledge/.test(
-      (await win.textContent('[data-testid=belongings]')) ?? '',
-    ),
-    'the Inventory tab shows what you carry, your leads, places found and knowledge',
-  );
+  {
+    const inv = (await win.textContent('[data-testid=belongings]')) ?? '';
+    check(
+      /Carried[\s\S]*Places found/.test(inv) && !/Leads|Knowledge/.test(inv),
+      'the Inventory tab shows what you carry and places found; leads and knowledge are in the Journal',
+    );
+  }
   await win.waitForTimeout(300);
   if (shots) await win.screenshot({ path: join(shots, 'm2-inventory.png') });
   await win.click('[data-testid=rail-inventory]');
@@ -562,7 +563,10 @@ try {
     state: 'attached',
   });
   check(true, 'the typed action is done and shown in the story with what it was read as');
-  await win.fill('[data-testid=scene-input]', 'I spend the season gathering herbs to sell');
+  await win.fill(
+    '[data-testid=scene-input]',
+    'I spend the season gathering herbs to sell, as I promised Mira',
+  );
   await win.click('[data-testid=scene-send]');
   await win.waitForSelector('[data-testid=custom-card][data-kind=deed]');
   check(
@@ -586,6 +590,34 @@ try {
     state: 'attached',
   });
   check(true, 'an own deed is rolled and told in the story');
+  // Open story threads (D91): the deed's promise is written in the Journal.
+  await win.click('[data-testid=rail-journal]');
+  await win.waitForSelector('[data-testid=window-journal] [data-testid=journal-row-t1]');
+  check(
+    /Promise/.test((await win.textContent('[data-testid=journal-detail]')) ?? ''),
+    'a promise made in a deed shows in the Journal',
+  );
+  await win.click('[data-testid=journal-filter-closed]');
+  await win.waitForSelector('[data-testid=journal-empty]');
+  check(true, 'the Journal filters by kind and closed threads');
+  await win.click('[data-testid=journal-filter-all]');
+  await win.waitForTimeout(300);
+  if (shots) await win.screenshot({ path: join(shots, 'm2-journal.png') });
+  // Leads and knowledge moved here from the inventory (D98).
+  await win.click('[data-testid=journal-section-leads]');
+  await win.waitForSelector(
+    '[data-testid=window-journal] :is([data-testid^=journal-lead-], [data-testid=journal-empty])',
+  );
+  await win.click('[data-testid=journal-section-knowledge]');
+  await win.waitForSelector(
+    '[data-testid=window-journal] :is([data-testid^=journal-lore-row-], [data-testid=journal-empty])',
+  );
+  check(true, 'the Journal shows leads and knowledge in their own sections');
+  if (shots) await win.screenshot({ path: join(shots, 'm2-journal-knowledge.png') });
+  await win.click('[data-testid=journal-section-threads]');
+  await win.keyboard.press('Escape');
+  await win.waitForSelector('[data-testid=window-journal]', { state: 'detached' });
+  check(true, 'Escape closes the Journal');
   await win.fill('[data-testid=scene-input]', 'I take out my phone and film it');
   await win.click('[data-testid=scene-send]');
   await win.waitForSelector('[data-testid=custom-card][data-kind=refused]');

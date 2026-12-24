@@ -259,6 +259,18 @@ export const RulesetSchema = z.object({
       keepMax: z.number().int().min(0).max(20),
     })
     .default({ recentYears: 3, keepFrom: 6, keepMax: 5 }),
+  /**
+   * Open story threads (D91): at most `maxOpen` open (a new one pushes the oldest that
+   * can fade out); a thread fades after `fadeYears` years without coming up, unless the
+   * moment that opened it scored at least `keepFrom` (D66).
+   */
+  threads: z
+    .object({
+      maxOpen: z.number().int().min(1).max(20),
+      fadeYears: z.number().int().min(1).max(50),
+      keepFrom: z.number().int().min(1).max(11),
+    })
+    .default({ maxOpen: 5, fadeYears: 5, keepFrom: 6 }),
   /** Ageing and death (D65, D67). Every number and line is Dave's to tune. */
   ageing: AgeingRulesSchema.default(DEFAULT_AGEING),
   /** Own deeds typed in the "write your own" box (D75): months and caps by size. */

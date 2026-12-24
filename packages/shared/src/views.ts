@@ -218,6 +218,20 @@ export interface DebugInfoView {
     facts: string[];
     people: string[];
   }[];
+  /** Every open story thread and how the closed ones ended (D91), newest first. Debug only. */
+  threads: {
+    id: string;
+    kind: string;
+    status: string;
+    year: number;
+    importance: number;
+    /** Years before it fades; null when it never fades or is closed. */
+    yearsLeft: number | null;
+    /** Whether the next scene or deed prompt would include it. */
+    sent: boolean;
+    text: string;
+    person: string | null;
+  }[];
 }
 
 /** The death screen (D70): the headstone, the epitaph and the facts of a finished life. */
@@ -275,4 +289,61 @@ export interface AttributeGuideBook {
   everyAttribute: string[];
   /** bonusSteps[i] is the smallest value whose roll bonus is i + 1. */
   bonusSteps: number[];
+}
+
+/** One thread in the Journal (D91). */
+export interface JournalThreadView {
+  id: string;
+  kind: 'promise' | 'debt' | 'mystery' | 'grudge';
+  text: string;
+  person: { name: string; role: string } | null;
+  /** Open, faded, or how it ended. */
+  status: 'open' | 'faded' | 'kept' | 'paid' | 'solved' | 'settled' | 'broken';
+  year: number;
+  age: number;
+  closedYear: number | null;
+  /** Years before an open thread fades; null when it never fades or is closed. */
+  yearsLeft: number | null;
+  /** The year option that opened it, or "A deed of your own". */
+  from: string;
+  /** A scene's portrait key (year and option, as the scene used it); null for deeds. */
+  portraitKey: string | null;
+  /** What the game remembers of the moment that opened it. */
+  remembered: string | null;
+}
+
+/** One open lead in the Journal (D46, shown here since D98). */
+export interface JournalLeadView {
+  id: string;
+  name: string;
+  /** The step to play next, as the year card names it. */
+  next: string;
+  /** 1-based number of the next step, and how many steps the lead has. */
+  step: number;
+  steps: number;
+  opened: number;
+  yearsLeft: number;
+}
+
+/** One thing the character has learned (D46, shown here since D98). Knowledge never fades. */
+export interface JournalKnowledgeView {
+  id: string;
+  text: string;
+  kind: 'lore' | 'politics' | 'rumour' | 'opportunity' | 'secret';
+  /** The lead this knowledge opens, if any. */
+  lead: string | null;
+}
+
+/** The Journal (D91): open threads first (oldest first), then closed ones (newest first). */
+export interface JournalView {
+  open: JournalThreadView[];
+  closed: JournalThreadView[];
+  maxOpen: number;
+  /** Years a thread lasts without coming up, for the pips. */
+  fadeYears: number;
+  /** Leads and knowledge (D98): moved here from the inventory. */
+  leads: JournalLeadView[];
+  maxLeads: number;
+  leadFadeYears: number;
+  knowledge: JournalKnowledgeView[];
 }

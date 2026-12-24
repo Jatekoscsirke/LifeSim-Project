@@ -271,6 +271,7 @@ function registerIpc(rt: Runtime): void {
     options: (saveId: unknown) => rt.game.options(SaveId.parse(saveId)),
     yearStory: (saveId: unknown) => rt.game.yearStory(SaveId.parse(saveId)),
     yearCard: (saveId: unknown) => rt.game.yearCard(SaveId.parse(saveId)),
+    journal: (saveId: unknown) => rt.game.journal(SaveId.parse(saveId)),
     scene: (saveId: unknown) => rt.game.scene(SaveId.parse(saveId)),
     sceneOpen: (saveId: unknown) => rt.game.sceneOpen(SaveId.parse(saveId)),
     sceneOdds: (saveId: unknown, actionId: unknown, text: unknown) =>
@@ -310,6 +311,7 @@ function registerIpc(rt: Runtime): void {
     },
     verifyReplay: (saveId: unknown) => rt.game.verifyReplay(SaveId.parse(saveId)),
     debugInfo: (saveId: unknown) => rt.game.debugInfo(SaveId.parse(saveId)),
+    debugClearThreads: (saveId: unknown) => rt.game.debugClearThreads(SaveId.parse(saveId)),
     deathView: (saveId: unknown) => rt.game.deathView(SaveId.parse(saveId)),
     setApiKey: (provider: unknown, key: unknown) => {
       rt.settings.setKey(

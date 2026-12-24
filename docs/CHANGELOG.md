@@ -29,6 +29,52 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: open story threads and the Journal (D91)
+
+### Added
+- Open story threads: a year scene or an own deed can leave one loose end, a promise, debt, mystery or grudge, written by the AI in one line with the person it is about. Later scenes and deeds see the open ones and can bring them back, and a later scene or deed can end one: a promise kept or broken, a debt paid or broken, a mystery solved, a grudge settled. "I borrow knives from Hella" opens a promise; "I give Hella her knives back" keeps it (Dave).
+- The Journal, a new button on the left rail (Dave picked the clean ledger concept): filters for all, each kind and closed; each thread as a row like the year choices, with diamond pips for the years left; the chosen thread's person (the scene's portrait), line, when it began, where it came from, when it fades and what the game remembers of that moment; closed threads with how they ended.
+- Debug panel (F9): a Story threads list (id, kind, status, years left, whether prompts get it) and a Clear threads button.
+
+### Changed
+- `rules.yaml` has a new `threads` block: at most 5 open, fading after 5 years without coming up, never for a moment scoring 6 or more (approved by Dave).
+
+### AI
+- The scene end (`scene_end`), the own deed story (`custom_deed_story`) and the fallback (`scene_closing`) closings also return `thread` (at most one new), `ended` (by id, with an outcome) and `touched`. Broken notes never fail a closing; they count as none.
+- Scene and deed prompts get an "Open threads" block (ids, kinds, lines, people), at most 5 lines.
+
+### Save format
+- Database migration 5: a `story_threads` table, one row per thread, a unique opening action so a retry never adds a thread twice. Old saves load with no threads. New sample save `2026-12-m2-threads.sqlite`.
+
+### Tests
+- threads.test: the knives promise opened by one deed and kept by another, scene prompts with the open threads and the thread rules, wrong-kind endings, unknown ids and same-moment endings ignored, one thread per moment and deed rewrites, the cap of 5 pushing out the oldest that can fade, fading after 5 years and never for important ones, the prompt block, broken notes, the Journal view and the debug list and clear. End-to-end: a promise typed in a deed shows in the Journal, the filters, Escape closes it.
+
+---
+
+## [Unreleased] — Milestone 2: leads and knowledge in the Journal (D98)
+
+### Changed
+- The Journal has three sections across the top: Threads (the promise, debt, mystery, grudge and closed filters as before), Leads and Knowledge (Dave's playtest: they belong in the Journal, not the inventory).
+- Leads show their next step, which step of how many, the year they opened and diamonds for the years before they fade. Knowledge shows its kind (filters for the kinds you have), "Never fades", and the lead it opens, if any.
+- Journal rows show their full arrow tip and outline (the tip was cut off by the row's clip).
+- The inventory shows only what is carried and places found. How leads and knowledge are gained, followed and faded is unchanged, and existing saves show theirs in the Journal straight away.
+
+### Tests
+- threads.test: the Journal lists a lead's next step, step count and years left, and known knowledge with its lead. e2e: the inventory no longer lists leads or knowledge; the Journal's Leads and Knowledge sections open.
+
+---
+
+## [Unreleased] — Milestone 2: app icon and music during play (D92)
+
+### Added
+- The game has its own icon: Dave's eclipse on a dark grey-black square, on the exe, the window and the taskbar. The smallest sizes (32 and 16 px) leave out the star and the cracks so they stay readable.
+
+### Changed
+- Game music: while a life is played, Dave's "Harbor and Meadow" loops instead of the menu theme (Dave). The menu theme stays on the menus; going between them fades one out and the other in. Volume and mute work the same for both; the Settings slider is now called Music.
+- New file `game-theme.ogg`: "Harbor and Meadow - Continuous Mix" (about 20 minutes), converted from Dave's 215 MB WAV to Vorbis at about 105 kbit/s (15 MB).
+
+---
+
 ## [Unreleased] — Milestone 2: every game document in the repository (D90)
 
 ### Added

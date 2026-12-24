@@ -15,3 +15,4 @@ copy of each one, upgrades it, runs the integrity check and plays one more year
 | `2026-12-m2-death.sqlite`        | The save fix build (D72)                                        | database v3, save v1 |
 | `2026-12-m2-seeds.sqlite`        | The seed traits build (D73), lives with rolled seeds            | database v3, save v1 |
 | `2026-12-m2-memories.sqlite`     | The scene closer build (D85), database with scene memories      | database v4, save v1 |
+| `2026-12-m2-threads.sqlite`      | The open story threads build (D91), lives with story threads    | database v5, save v1 |
