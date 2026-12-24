@@ -64,21 +64,65 @@
 }
 
 /* --- the filter bar --- */
+.jr-head {
+  border-bottom: 1px solid rgba(184, 144, 74, 0.35);
+}
+/* --- the three sections (D98): threads, leads, knowledge --- */
+.jr-secs {
+  display: flex;
+  align-items: flex-end;
+  gap: 34px;
+  padding: 34px 30px 0;
+  border-bottom: 1px solid rgba(184, 144, 74, 0.2);
+}
+.jr-sec {
+  padding: 0 2px 10px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: #a89a84;
+  font-family: 'Cinzel', var(--display);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.jr-sec b {
+  font-weight: 400;
+  margin-left: 6px;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 17px;
+  letter-spacing: 0.04em;
+  color: #8a7c68;
+}
+.jr-sec:hover,
+.jr-sec:focus-visible {
+  color: #f6e3b8;
+}
+.jr-sec.on {
+  color: #f6e3b8;
+  border-bottom-color: #e8be6e;
+}
+.jr-sec.on b {
+  color: #c9a560;
+}
+
+/* --- the filter bar --- */
 .jr-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  padding: 30px 30px 14px;
-  border-bottom: 1px solid rgba(184, 144, 74, 0.35);
+  min-height: 32px;
+  padding: 12px 30px 14px;
 }
-.jr-count {
-  font-family: 'Cinzel', var(--display);
-  font-size: 13px;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: #c9a560;
-  margin-right: 10px;
+.jr-hint {
+  font-family: 'EB Garamond', serif;
+  font-style: italic;
+  font-size: 16px;
+  color: #a89a84;
 }
 .jr-tag {
   display: flex;
@@ -119,6 +163,7 @@
 }
 .jr-close {
   margin-left: auto;
+  align-self: center;
   border: none;
   background: none;
   color: #c9a560;

@@ -75,6 +75,18 @@ Section types used in each release:
 
 ---
 
+## [Unreleased] — Milestone 2: leads and knowledge in the Journal (D98)
+
+### Changed
+- The Journal has three sections across the top: Threads (the promise, debt, mystery, grudge and closed filters as before), Leads and Knowledge (Dave's playtest: they belong in the Journal, not the inventory).
+- Leads show their next step, which step of how many, the year they opened and diamonds for the years before they fade. Knowledge shows its kind (filters for the kinds you have), "Never fades", and the lead it opens, if any.
+- The inventory shows only what is carried and places found. How leads and knowledge are gained, followed and faded is unchanged, and existing saves show theirs in the Journal straight away.
+
+### Tests
+- threads.test: the Journal lists a lead's next step, step count and years left, and known knowledge with its lead. e2e: the inventory no longer lists leads or knowledge; the Journal's Leads and Knowledge sections open.
+
+---
+
 ## [Unreleased] — Milestone 2: app icon and music during play (D92)
 
 ### Added
