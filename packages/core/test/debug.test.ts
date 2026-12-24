@@ -1,6 +1,7 @@
 /** The debug panel's actions (D63): playtest builds only, logged, replayable. */
 import { describe, expect, it } from 'vitest';
 import { AiAdapter, GameService, MockProvider, mockConfig } from '../src';
+import { sceneSize } from '@hollow/engine';
 import { setup, uid } from './helpers';
 
 function life(seed = 'debug-1') {
@@ -164,6 +165,53 @@ describe('debug panel actions', () => {
     expect(t.game.verifyReplay(t.id).ok).toBe(true);
   });
 
+  it('gives a forced option its own opening, even after a pick and twice in one year', async () => {
+    const t = life('debug-force-open');
+    t.game.performPlayerAction(t.id, { id: uid(), kind: 'debug_set', set: { age: 20 } });
+    const content = t.lore.yearContent;
+    const scened = (id: string) => !!content.scenes.options[id];
+    const card = t.game.load(t.id).character.yearCard!;
+    const first = card.optionIds.find((id) => scened(id) && sceneSizeOf(t, id) !== 'instant')!;
+    const pick = t.game.performPlayerAction(t.id, {
+      id: uid(),
+      kind: 'year_pick',
+      optionId: first,
+    });
+    expect(pick.outcome.result).not.toBe('rejected');
+    const a = await t.game.sceneOpen(t.id);
+    expect(a!.optionId).toBe(first);
+    const others = content.options.filter(
+      (o) => o.id !== first && sceneSizeOf(t, o.id) !== 'instant' && content.scenes.options[o.id],
+    );
+    const openings = new Set([a!.entries[0]!.text]);
+    for (const o of others.slice(0, 2)) {
+      const before = t.game.cost(t.id).calls;
+      const forceId = uid();
+      t.game.performPlayerAction(t.id, { id: forceId, kind: 'debug_force_option', optionId: o.id });
+      const v = await t.game.sceneOpen(t.id);
+      expect(v!.optionId).toBe(o.id);
+      expect(v!.open).toBe(true);
+      // Only this scene's own opening, narrated for the forced action, with a new AI call.
+      expect(v!.entries).toHaveLength(1);
+      expect(t.game.cost(t.id).calls).toBe(before + 1);
+      const told = t.store.eventLog(t.id).filter((e) => e.data.forAction === forceId);
+      expect(told).toHaveLength(1);
+      expect(v!.entries[0]!.text).toBe(told[0]!.data.text);
+      openings.add(v!.entries[0]!.text);
+      // Opening again (a retry, or after a restart) shows the same story with no new call.
+      const again = await t.game.sceneOpen(t.id);
+      expect(again!.entries).toEqual(v!.entries);
+      expect(t.game.cost(t.id).calls).toBe(before + 1);
+      const restarted = new GameService(t.store, t.lore, t.game['ai'] as AiAdapter, {
+        allowDebugActions: true,
+        defaultCostLimitUsd: 1,
+      });
+      expect((await restarted.sceneOpen(t.id))!.entries).toEqual(v!.entries);
+      expect(t.game.cost(t.id).calls).toBe(before + 1);
+    }
+    expect(openings.size).toBe(3);
+  });
+
   it('is refused when debug is off (release builds)', () => {
     const t = life();
     const game = new GameService(
@@ -184,3 +232,7 @@ describe('debug panel actions', () => {
     expect(game.load(t.id).character.age).toBe(0);
   });
 });
+
+function sceneSizeOf(t: ReturnType<typeof life>, id: string) {
+  return sceneSize(t.lore.yearContent, id);
+}

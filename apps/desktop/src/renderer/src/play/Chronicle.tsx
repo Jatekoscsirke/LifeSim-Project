@@ -327,7 +327,7 @@ export function Chronicle(props: {
         <DialogueBox
           name={
             scene?.open
-              ? `${scene.optionName} · ${scene.beat} of ${scene.beats}`
+              ? `${scene.optionName}${scene.twist ? ' · A twist' : ''} · ${scene.beat} of ${scene.beats}`
               : (here?.name ?? 'Unknown')
           }
           m={m}

@@ -40,6 +40,17 @@ export function cleanWordCaps(v: unknown): WordCaps {
   };
 }
 
+/**
+ * The cap for a moment that answers a question or an examine (D97): a third more
+ * than the normal cap (60 -> 80), so the answer fits before the story moves on.
+ * Never above the big cap; 0 stays 0 (no cap).
+ */
+export function answerCap(caps: Readonly<WordCaps>): number {
+  if (!caps.normal) return 0;
+  const up = Math.round((caps.normal * 4) / 3);
+  return caps.big ? Math.min(caps.big, up) : up;
+}
+
 /** A word range under the cap: the top comes down to the cap, the bottom to 60% of it. */
 export function capWords(range: readonly [number, number], cap: number): [number, number] {
   const [lo, hi] = range;

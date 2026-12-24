@@ -219,15 +219,29 @@ describe('scene package: sizes', () => {
     const before = s.character.stats.endurance ?? 0;
     const r = run(s, { id: uid(), kind: 'year_pick', optionId: 'help_at_home' });
     expect(r.outcome.result).not.toBe('rejected');
-    const scene = r.state.character.scene;
-    // A twist (1 in 10) turns it into a normal scene instead.
-    if (scene) {
-      expect(scene.twist).toBe(true);
-      expect(scene.size).toBe('normal');
-    } else {
-      expect(r.state.character.yearCard!.pickedId).toBe('help_at_home');
-      expect(r.state.character.stats.endurance ?? 0).toBeGreaterThanOrEqual(before);
+    expect(r.state.character.scene).toBeNull();
+    expect(r.state.character.yearCard!.pickedId).toBe('help_at_home');
+    expect(r.state.character.stats.endurance ?? 0).toBeGreaterThanOrEqual(before);
+  });
+  it('never turns a quick year into a twist: it plays itself, as its label says (Dave)', () => {
+    for (let i = 0; i < 40; i++) {
+      const { s, run } = at(8, 'help_at_home', 'home', `quick${i}`);
+      const r = run(s, { id: uid(), kind: 'year_pick', optionId: 'help_at_home' });
+      expect(r.state.character.scene).toBeNull();
     }
+  });
+  it('lets a quiet year still turn into a twist (D46)', () => {
+    let seen = false;
+    for (let i = 0; i < 60 && !seen; i++) {
+      const q = at(8, 'make_a_friend', 'town', `tw${i}`);
+      const sq = q.run(q.s, { id: uid(), kind: 'year_pick', optionId: 'make_a_friend' }).state
+        .character.scene!;
+      if (sq.twist) {
+        seen = true;
+        expect(sq.size).toBe('normal');
+      }
+    }
+    expect(seen).toBe(true);
   });
   it('gives a quiet year one beat and a big year three to five', () => {
     for (let i = 0; i < 8; i++) {
@@ -557,7 +571,7 @@ describe('scene package: the service', () => {
     expect(picked).toBeTruthy();
     t.game.perform(id, { id: uid(), kind: 'year_pick', optionId: picked! });
     const st = t.game.load(id);
-    if (st.character.scene) return; // the year turned into a twist; covered above
+    expect(st.character.scene).toBeNull(); // a quick year never twists (Dave)
     const v = await t.game.sceneOpen(id);
     expect(v!.open).toBe(false);
     expect(v!.entries).toHaveLength(1);

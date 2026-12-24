@@ -11,7 +11,7 @@ sizes:
 # Default size by how much the option changes a life; options can override it in year-scenes.yaml.
 sizeByImpact: { trivial: instant, light: quiet, normal: normal, serious: big, defining: big }
 
-twistChance: 0.1 # an instant or quiet year turns into a normal one with a surprise
+twistChance: 0.1 # a quiet year turns into a normal one with a surprise; quick (instant) years never do (D95)
 usedShare: 0.6 # share of stat gains that goes to the attributes you actually used
 momentum: [-2, -1, 0, 1, 2] # added to the next roll after a disaster..triumph
 eventsPerScene: 3
@@ -194,6 +194,9 @@ discoveries:
       fits: [journey, service],
     }
 
+# knownBy (D97): who would plausibly say the topic. The narrator gives the line to one of
+# them, or to an object or sign in the place; a lead's own entries come from the place.
+# Drafted by Claude, approved by Dave (2026-12-24).
 knowledge:
   - {
       id: wonders_went_wrong,
@@ -201,18 +204,21 @@ knowledge:
       text: "Many of today's wonders were built in the Age of Wonders, and some of those works went wrong in ways nobody recorded.",
       lead: sunken_tower,
       fits: [study, journey],
+      knownBy: ['an old scholar', 'a travelling tinker', 'a ruin-picker'],
     }
   - {
       id: magic_is_everywhere,
       kind: lore,
       text: "Magic doesn't come from the gods. It is everywhere, like air, and anyone can learn it.",
       fits: [study, quiet, service],
+      knownBy: ['a hedge mage', 'a disgraced scholar', 'an old woman who once knew a mage'],
     }
   - {
       id: catalyst_marks,
       kind: lore,
       text: 'Mages carry their catalysts as tattoos, rings or ritual marks on the hands and arms.',
       fits: [study, social],
+      knownBy: ['a tattooist', "a mage's servant", 'a fence who has handled rings'],
     }
   - {
       id: valdren_council,
@@ -220,6 +226,7 @@ knowledge:
       minAge: 12,
       text: "Valdren's knightly orders and its civilian council argue more than they admit.",
       fits: [social, service],
+      knownBy: ['a clerk', "a knight's squire", 'a tavern gossip near the barracks'],
     }
   - {
       id: valdren_veyrath,
@@ -227,6 +234,7 @@ knowledge:
       minAge: 12,
       text: 'Valdren and Veyrath are tense, and border towns feel it first.',
       fits: [journey, social, service],
+      knownBy: ['a border merchant', 'a soldier home on leave', 'a refugee'],
     }
   - {
       id: river_smugglers,
@@ -235,6 +243,7 @@ knowledge:
       text: 'Smugglers move goods past the river tolls at night.',
       lead: smugglers_cove,
       fits: [shadow, work, journey],
+      knownBy: ['a ferryman', 'a dock hand', 'a toll guard who looks away'],
     }
   - {
       id: hermit_was_mage,
@@ -242,6 +251,7 @@ knowledge:
       text: 'The old hermit was a court mage once, and left in disgrace.',
       lead: hermit_cave,
       fits: [social, journey, hunt],
+      knownBy: ['a hunter', 'an old servant from the capital', 'a village elder'],
     }
   - {
       id: grave_digging,
@@ -250,6 +260,7 @@ knowledge:
       text: 'Someone has been digging in the old graveyard.',
       lead: fresh_grave,
       fits: [shadow, service, quiet],
+      knownBy: ['a gravedigger', 'a night watchman', 'a child who sneaks out'],
     }
   - {
       id: manor_vanished,
@@ -258,6 +269,7 @@ knowledge:
       text: "The empty manor's family didn't leave; they vanished.",
       lead: empty_manor,
       fits: [social, shadow],
+      knownBy: ['a former maid', 'a nosy neighbour', 'a carter who used to deliver there'],
     }
   - {
       id: smith_trial,
@@ -266,6 +278,7 @@ knowledge:
       text: 'A master smith in the capital takes one apprentice a year, by trial.',
       lead: smith_trial,
       fits: [work],
+      knownBy: ["a smith's apprentice", 'a merchant who buys blades', 'a failed candidate'],
     }
   - {
       id: fixed_bouts,
@@ -274,6 +287,7 @@ knowledge:
       text: 'The arena master fixes a bout now and then for the right price.',
       lead: fixed_bout,
       fits: [contest, shadow],
+      knownBy: ['a bookmaker', 'a beaten fighter', 'an arena sweeper'],
     }
   - {
       id: locked_room,
@@ -282,6 +296,7 @@ knowledge:
       text: 'The temple keeps a locked room that even acolytes may not enter.',
       lead: locked_room,
       fits: [service, shadow],
+      knownBy: ['an acolyte', 'a temple cleaner', 'a pilgrim turned away'],
     }
   # What a lead's own scenes teach (DRAFT for Dave, D18): only that lead's scenes give these.
   - {
