@@ -46,6 +46,7 @@ Section types used in each release:
 ## [Unreleased] — Milestone 2: audit problems that wait are on the roadmap
 
 ### Changed
+- **Planned rows that already cover an audit problem** (Dave's catch, 2026-12-24): the context builder, the scheduler and yearly chronicle, the tension value, personal ambitions, rank-gated options, the second-person lines, ageing speeds, the epitaph review, the cost limit, the "AI can't grant items" acceptance check and two 2.5f rows now name the audit findings they solve, so those are built as planned rows and not as separate patches.
 - **PROGRESS only, no game changes** (Dave, 2026-12-24). The twelve audit problems that a later milestone solves are now noted in that milestone's row: NPC records, NPC memory and lore per scene (2.5), teachers who really teach (3, new row), economy and illness (4), returning consequences (5b), repetition and a full rebalance (6, new row), and in Milestone 2 the settlement tables, the starting region and layered summaries.
 
 ---
