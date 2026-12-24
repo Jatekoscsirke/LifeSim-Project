@@ -476,7 +476,7 @@ export class GameService {
     return buildJournalView(
       this.store.threads(saveId),
       this.store.memories(saveId),
-      state.meta.currentYear,
+      state,
       this.lore,
     );
   }

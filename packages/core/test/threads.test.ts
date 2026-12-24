@@ -17,6 +17,7 @@ import {
   threadAt,
   threadsBlock,
   yearsLeft,
+  buildJournalView,
   type ThreadMoment,
 } from '../src';
 import { setup, uid } from './helpers';
@@ -234,5 +235,32 @@ describe('open story threads (D91)', () => {
     expect(t.game.debugInfo(t.id).threads[0]).toMatchObject({ id: 't1', status: 'kept' });
     t.game.debugClearThreads(t.id);
     expect(t.game.journal(t.id).closed).toHaveLength(0);
+  });
+
+  it('show leads and knowledge in the Journal, moved from the inventory (D98, Dave)', () => {
+    const t = life();
+    const state = t.store.loadState(t.id);
+    const year = state.meta.currentYear;
+    state.character.leads = [{ id: 'ruined_shrine', step: 1, opened: year - 2, touched: year - 1 }];
+    state.character.knowledge = ['wonders_went_wrong', 'not_a_real_id'];
+    const j = buildJournalView([], [], state, t.lore);
+    expect(j.leads).toEqual([
+      {
+        id: 'ruined_shrine',
+        name: 'The ruined shrine',
+        next: 'Read the old inscription',
+        step: 2,
+        steps: 2,
+        opened: year - 2,
+        yearsLeft: 4,
+      },
+    ]);
+    expect(j).toMatchObject({ maxLeads: 2, leadFadeYears: 5 });
+    // Unknown ids are left out; knowledge names the lead it opens.
+    expect(j.knowledge).toHaveLength(1);
+    expect(j.knowledge[0]).toMatchObject({ id: 'wonders_went_wrong', kind: 'lore' });
+    expect(j.knowledge[0]!.lead).toBeTruthy();
+    // A new life has none, and the service sends them too.
+    expect(t.game.journal(t.id)).toMatchObject({ leads: [], knowledge: [] });
   });
 });

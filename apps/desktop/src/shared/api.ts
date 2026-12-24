@@ -26,6 +26,8 @@ export type {
   CustomPreviewView,
   DeathView,
   DebugInfoView,
+  JournalKnowledgeView,
+  JournalLeadView,
   JournalThreadView,
   JournalView,
   RollResultView,

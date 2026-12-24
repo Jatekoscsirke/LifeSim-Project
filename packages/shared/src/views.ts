@@ -312,6 +312,28 @@ export interface JournalThreadView {
   remembered: string | null;
 }
 
+/** One open lead in the Journal (D46, shown here since D98). */
+export interface JournalLeadView {
+  id: string;
+  name: string;
+  /** The step to play next, as the year card names it. */
+  next: string;
+  /** 1-based number of the next step, and how many steps the lead has. */
+  step: number;
+  steps: number;
+  opened: number;
+  yearsLeft: number;
+}
+
+/** One thing the character has learned (D46, shown here since D98). Knowledge never fades. */
+export interface JournalKnowledgeView {
+  id: string;
+  text: string;
+  kind: 'lore' | 'politics' | 'rumour' | 'opportunity' | 'secret';
+  /** The lead this knowledge opens, if any. */
+  lead: string | null;
+}
+
 /** The Journal (D91): open threads first (oldest first), then closed ones (newest first). */
 export interface JournalView {
   open: JournalThreadView[];
@@ -319,4 +341,9 @@ export interface JournalView {
   maxOpen: number;
   /** Years a thread lasts without coming up, for the pips. */
   fadeYears: number;
+  /** Leads and knowledge (D98): moved here from the inventory. */
+  leads: JournalLeadView[];
+  maxLeads: number;
+  leadFadeYears: number;
+  knowledge: JournalKnowledgeView[];
 }
