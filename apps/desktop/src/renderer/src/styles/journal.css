@@ -192,6 +192,25 @@
   padding: 10px 8px 8px;
 }
 .jr-row {
+  /* The arrow tip is drawn like the year choices' pennants: a filled shape and a 1px
+     ring on two layers, because a clip-path cuts a plain border off the tip. */
+  --jr-tip: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
+  --jr-ring: polygon(
+    0 0,
+    calc(100% - 14px) 0,
+    100% 50%,
+    calc(100% - 14px) 100%,
+    0 100%,
+    0 0,
+    1px 1px,
+    1px calc(100% - 1px),
+    calc(100% - 14.4px) calc(100% - 1px),
+    calc(100% - 1.2px) 50%,
+    calc(100% - 14.4px) 1px,
+    1px 1px
+  );
+  position: relative;
+  isolation: isolate;
   width: 100%;
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr) auto;
@@ -203,17 +222,35 @@
   color: inherit;
   font: inherit;
   cursor: pointer;
+  background: none;
+  border: none;
+  clip-path: var(--jr-tip);
+}
+.jr-row::before,
+.jr-row::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.jr-row::before {
+  clip-path: var(--jr-tip);
   background: rgba(30, 20, 38, 0.9);
-  border: 1px solid rgba(184, 144, 74, 0.28);
-  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
 }
-.jr-row:hover,
-.jr-row:focus-visible {
-  border-color: rgba(232, 190, 110, 0.7);
+.jr-row::after {
+  clip-path: var(--jr-ring);
+  background: rgba(184, 144, 74, 0.28);
 }
-.jr-row.sel {
-  border-color: #e8be6e;
+.jr-row:hover::after,
+.jr-row:focus-visible::after {
+  background: rgba(232, 190, 110, 0.7);
+}
+.jr-row.sel::before {
   background: linear-gradient(90deg, rgba(232, 190, 110, 0.16), rgba(30, 20, 38, 0.9));
+}
+.jr-row.sel::after {
+  background: #e8be6e;
 }
 .jr-row.done {
   opacity: 0.72;

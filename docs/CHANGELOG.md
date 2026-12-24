@@ -46,6 +46,7 @@ Section types used in each release:
 ### Changed
 - The Journal has three sections across the top: Threads (the promise, debt, mystery, grudge and closed filters as before), Leads and Knowledge (Dave's playtest: they belong in the Journal, not the inventory).
 - Leads show their next step, which step of how many, the year they opened and diamonds for the years before they fade. Knowledge shows its kind (filters for the kinds you have), "Never fades", and the lead it opens, if any.
+- Journal rows show their full arrow tip and outline (the tip was cut off by the row's clip).
 - The inventory shows only what is carried and places found. How leads and knowledge are gained, followed and faded is unchanged, and existing saves show theirs in the Journal straight away.
 
 ### Tests
