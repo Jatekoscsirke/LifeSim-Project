@@ -17,11 +17,11 @@ Everything from the project's shared files that the game's design, lore and art 
 | `traits/` | Traits: seeds, evolution and the gods (the doc export, Dave's saved .docx, and a Markdown conversion of the .docx), plus the traits audit | Design brainstorm; only seed traits and evolution are planned now (PROGRESS build order, point 4) |
 | `planning-docs/` | Design docs and drafts from the project's Claude Docs (list below) | Mixed: see each doc's own status line |
 | `boss-art/` | Three boss concepts (Crimson Elf, Marble Colossus, Sovereign of Glass): full body, portrait, idle stills, backgrounds, image prompts, idle animation scripts (`idle.cjs`), and the Blender source for Sovereign of Glass | Art reference; bosses are Milestone 4 |
-| `art/` | Village night background (with its generator script), the eclipse game icon and emblem, a UI mockup, a UI texture atlas | Reference; none of these files is in the app's assets yet |
+| `art/` | Village night background (with its generator script), the eclipse game icon and emblem, a UI mockup, a UI texture atlas | Reference. The eclipse icon is the app icon since D92; the other files are not in the app's assets |
 | `main-menu/` | Ashfall menu mockup, six font options, gameplay and play-screen concepts | Concepts; the chosen menu is in the game (D79) |
 | `play-screen/ui-art-brief.md` | Brief for the play screen's UI art | Reference for D81, D82 |
 | `dice-window/` | Roll window concepts A, A2 and B, and stills of the 3D die | Concept A and A2 were chosen (D88) |
-| `open-threads/` | Concepts for the open story threads journal (book, ledger, letters) | Concepts for a feature still in design |
+| `open-threads/` | Concepts for the open story threads journal (book, ledger, letters) | Concepts from the design stage; the feature is built (D91, the Journal D98) |
 | `screenshots/` | Screenshots of the play screen and year card during Milestone 2b | Reference |
 
 ### Planning docs

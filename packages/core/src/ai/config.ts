@@ -113,7 +113,7 @@ export function applyModelChoices(
   return out;
 }
 
-/** Kept for existing callers. */
+/** The cheapest Anthropic model for every function. Nothing calls this today. */
 export function anthropicBudgetConfig(): AiConfig {
   return budgetConfig('anthropic');
 }

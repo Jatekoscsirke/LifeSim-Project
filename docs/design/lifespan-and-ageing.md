@@ -73,7 +73,9 @@ The game's balance sim plays many lives per archetype and checks each median and
 
 ## As built (D67)
 
-- Modifiers in play now: comfort for Gentry and above, poverty for Outcasts, labour in any year with Work, arena wear in a year with an arena scene, lasting wounds, Vitality (capped at 10% faster or 6% slower, because attributes grow far past 10 over a life). Healers come later. Drink and other options: `ageing.optionStrain`, filled by Dave.
+> **Under review (audit, 2026-12-24).** Two lines in this document do not match the game today and wait for Dave's decision: the arena brawler target (36–59, median 51; the game's own lives give a median near 69), and "old-age death is telegraphed" (about 1 deathbed in 8 comes without a warning).
+
+- Modifiers in play now: comfort for Gentry and above, poverty for Outcasts, hard labour (since D80 the only work that adds strain), arena wear in a year with an arena scene, lasting wounds, Vitality (capped at 10% faster or 6% slower, because attributes grow far past 10 over a life). Healers come later. Drink and other options: `ageing.optionStrain`, filled by Dave.
 - No flat background risk before 16, so childhood deaths stay rare.
 - Arena deaths come from the arena scenes' own injuries, not an extra yearly risk.
 - Conditions also go by the yearly risk of dying: Worn from 1.5%, Failing from 3%, Dying from 20% (playtest fix).

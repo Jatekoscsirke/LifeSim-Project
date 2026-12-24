@@ -2,8 +2,10 @@
 
 The one planning document (D62). Every piece of work, idea, known issue and thing waiting on Dave sits in its milestone's table with a status square (D69). Anything waiting on Dave is marked ⛔ with what it waits for. The original plan is kept at the end as reference. Source: handover v0.2, "Milestones and acceptance checks". Build in order. A milestone does not start until the owner has played the previous one and approved it.
 
-**Last updated:** 2026-12-23
-**Current milestone:** 2 — Life loop (2a approved 2026-12-15; 2b in progress, PRs 3–18 merged; Milestone 1 approved 2026-12-14).
+**Last updated:** 2026-12-24
+**Current milestone:** 2 — Life loop (2a approved 2026-12-15; 2b in progress, pull requests up to 52 merged; Milestone 1 approved 2026-12-14).
+
+**Tests no row names yet** (all pass; audit 2026-12-24): `die3d`, `roll-window` (core and desktop), `length`, `odds`, `package`, `providers`, `yearcard`, `bloodline`, `effects`.
 
 ### Status key
 
@@ -11,7 +13,7 @@ The one planning document (D62). Every piece of work, idea, known issue and thin
 | --- | --- |
 | ⬜ Not started | No work yet |
 | 🟦 In progress | Being built |
-| 🟨 Built, testing | Code written, tests not all passing yet |
+| 🟨 Built, testing | Built and tests pass; waiting for Dave's playtest or approval |
 | 🟩 Done | Implemented and tests pass |
 | 🟪 Awaiting playtest | Milestone complete, waiting for the owner |
 | ✅ Approved | Owner played it and signed off |
@@ -43,7 +45,7 @@ The one planning document (D62). Every piece of work, idea, known issue and thin
 
 | # | Milestone | Status | Started | Built | Owner playtest | Approved | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Setup | ✅ Approved | 2026-12-14 | 2026-12-14 | 2026-12-14 | 2026-12-14 | 63 unit tests, 9 end-to-end checks |
+| 1 | Setup | ✅ Approved | 2026-12-14 | 2026-12-14 | 2026-12-14 | 2026-12-14 | 63 unit tests and 9 end-to-end checks at approval (431 and 122 on 2026-12-24) |
 | 2 | Life loop (text only) | 🟦 In progress | 2026-12-14 | | | | 2a, 2b interface, year card, scenes, childhood and realm options, reward icons, the foundation audit and youth and adult options merged |
 | 2.5 | NPCs and relationships | ⬜ Design for review | | | | | NPCs, family, relationships, NPC memory, living world, People tab (D37) |
 | 3 | Skills | ⬜ Not started | | | | | Needs schools of magic from owner |
@@ -83,7 +85,7 @@ Goal: a 15–20 minute life that feels alive.
 
 | Deliverable | Status | Tests | Notes |
 | --- | --- | --- | --- |
-| Character creation: pick from lists or Random | 🟨 | life.test, m2.test, e2e | Realm and attributes (points or roll); bloodline and background rolled at birth. Starting age 0 (D19), stats decided (D22–D24), 33 backgrounds rolled at birth (D27) |
+| Character creation: pick from lists or Random | ✅ | life.test, m2.test, e2e | Realm and attributes (points or roll); bloodline and background rolled at birth. Starting age 0 (D19), stats decided (D22–D24), 33 backgrounds rolled at birth (D27) |
 | Background odds, rolled or chosen, The Sleeping Heir start, Last Disciple playstyle (O16) | ⛔ | | Waiting on Dave: backgrounds are rolled at birth with even odds until then |
 | Bloodline details: rewording of overlapping pairs, Unmarked perk, Mythical extra perks, inheritance rule (O15) | ⛔ | | Waiting on Dave |
 | Character creation: free description to bloodline, background, 2–4 traits | ⬜ | | |
@@ -106,12 +108,13 @@ Goal: a 15–20 minute life that feels alive.
 | Main menu: video background and new layout | ✅ | title.test, e2e | D79: Dave's Ashfall video loops muted behind the menu, with its still while loading or if it fails. Left side: the logo in flat gold Cinzel, then Continue, New Game, Settings, Quit in Cormorant Garamond with the gold diamond on the hovered or focused button (Dave picked the font mockup). Continue opens every saved life (with Delete) on the same side and is hidden with no saves; Quit closes the game; arrow keys, Enter and Escape work. Playtested and approved by Dave, 2026-12-18. 2026-12-24: the clouds' snap at 6 s is smoothed so the video loops without a jump (Dave) |
 | Years pass naturally: no Age Up button | 🟩 | actions.test, yearpass.test, e2e | D77, step 1 of "Time model: years pass naturally" below. When the last month is spent the year ends on its own (after a warning) and the new year card opens; a small "Let the year pass" button turns unused months into one quiet rest (1d6+2 health plus 1 per 3 unused months, Dave). Playtested and approved by Dave, 2026-12-17 |
 | Activities that cross into the next year | ✅ | actions.test, m2.test, yearpass.test, custom.test, hud.test, e2e | D84, step 3 of the time model below; plan approved by Dave, 2026-12-18. An action longer than the months left starts anyway: results land at once, the months still owed come out of next year (Dave). The `carry` commitment record (kind, label, months, year started) is what prison (5a) and the academy or army (M7) reuse; the loop for whole years inside one commitment comes with them. Playtested and approved by Dave, 2026-12-18 |
-| Option dependency checks and refresh | 🟨 | m2.test | Age and time checks |
+| Option dependency checks and refresh | 🟩 | m2.test | Age and time checks |
 | Scene closer (summary, facts, threads, importance) | ✅ | memory.test, store.test, e2e | D85, plan approved by Dave, 2026-12-18. The end narration also returns a summary, up to 3 facts and up to 3 named people; a cheap fallback call, then the engine's line, if it doesn't. Saved once per scene with the engine's importance (D66, Dave). Later scenes get a "Remembered" block (`memory` in `rules.yaml`, placeholders). Hidden from the player; debug panel only (Dave). Threads are the "Open threads" row. Relationship changes moved to Milestone 2.5. Playtested and approved by Dave, 2026-12-18 |
 | Memories for typed deeds | ✅ | deed-memory.test, custom.test | D87, plan approved by Dave, 2026-12-18. Playtested and approved by Dave, 2026-12-19. An own deed typed in the box leaves a memory like a scene (D85): one per moment, a deed and its follow-ups together, rewritten by each follow-up (Dave). Typed lines that only match a button leave none (Dave). Typed actions now get the "Remembered" block too, and scenes see deed memories. Hidden from the player; debug panel only. Built before Open threads so threads can open and close from deeds (Dave) |
 | NPC records, relationships, NPC memories, generated regional NPCs | ➡️ | | Moved to Milestone 2.5 |
 | Place records (key and generated) | 🟩 | m2.test, life.test | Capitals from lore, settlements generated per run (D20) |
-| Event log (append-only) and layered summaries | 🟨 | importance.test, debug.test, e2e | Every action's line is scored 1–10 by the engine with its reasons (D66), shown in the debug panel. Layered summaries are not built |
+| Event log (append-only) | ✅ | importance.test, debug.test, e2e | Every action's line is scored 1–10 by the engine with its reasons (D66), shown in the debug panel |
+| Layered summaries of old years | ⬜ | | Not built. The "Summaries" model setting exists but nothing calls it yet (audit 2026-12-24) |
 | Open threads | 🟩 | threads.test, store.test, save-library.test, e2e | D91, plan approved by Dave, 2026-12-18. A scene or own deed leaves at most one promise, debt, mystery or grudge (one line by the AI, the person it is about); later scenes and deeds see the open ones and can end them (kept, paid, solved, settled, broken), checked by the engine. At most 5 open, fading after 5 years untouched unless the moment scored 6+ (`threads` in `rules.yaml`, Dave). Player-visible in the new Journal on the left rail (Dave picked the clean ledger concept); leads and knowledge moved from the inventory into its own Leads and Knowledge sections (D98, Dave's playtest); debug panel lists and clears them. Text only: no rule reads them. Making them come back as card options is Returning consequences (5b). Waiting on Dave's playtest |
 | Context builder with token budget and prompt-cache ordering | ⬜ | | |
 | Minimal world scheduler and yearly chronicle | ⬜ | | Uses the data shape of the full Milestone 5b scheduler |
@@ -119,7 +122,7 @@ Goal: a 15–20 minute life that feels alive.
 | 3–5 dated world events for the starting region | ⛔ | | Waiting on Dave (open question from the roadmap). The bigger world-events system is in Milestone 5b |
 | Personal ambitions (steps ticked only by saved facts) | ⬜ | | |
 | Save and load | 🟩 | store.test, e2e | Every action saves at once; the title screen lists saved lives to continue |
-| Death and epitaph | 🟨 | ageing.test, importance.test, actions.test, debug.test, e2e | Designed with Dave (D65). Step 1, event log importance (D66), and step 2, ageing and the life ending for good (D67), merged. Step 3, the last moment, the death screen and the epitaph (D70), merged |
+| Death and epitaph | ✅ | ageing.test, importance.test, actions.test, debug.test, e2e | Designed with Dave (D65). Step 1, event log importance (D66), and step 2, ageing and the life ending for good (D67), merged. Step 3, the last moment, the death screen and the epitaph (D70), merged |
 | Debug panel for playtesting (F9) | 🟩 | debug.test, e2e | D63: set age (quiet years), health, gold, months, attributes, path ranks, standing, place, flags, conditions; kill; play any option now; reveal mode. Playtest builds only; marks the life "debug used" |
 | AI prompt log for playtesting | ✅ | prompt-log.test | D96: every AI call written to a text file per life in `Documents\The Hollow Age\AI prompts` (full prompt, reply, tokens, cost). Playtest builds only. Plan approved by Dave, 2026-12-19. Playtested and approved by Dave, 2026-12-24 |
 | One starting region with its key locations (capitals, starting region) | ⛔ | | Waiting on Dave's lore. Reminder (Dave, 2026-12-16): remind Dave before this step starts. Key NPCs for it are in Milestone 2.5a |
@@ -300,7 +303,7 @@ Design: `docs/design/lifespan-and-ageing.md` and `docs/design/death-and-epitaph.
 | Step | Status | Tests | Notes |
 |---|---|---|---|
 | 1. Event log importance: each line scored 1–10 by rules in `rules.yaml`, with reasons; Event log section in the debug panel | 🟩 | importance.test, debug.test, e2e | D66. Merged in PR 14 |
-| 2. Death: body age and strain, lifespan modifiers, old-age warnings, the life really ends, the death record | 🟨 | ageing.test, actions.test, debug.test, e2e | D67. Merged in PR 16. Bloodline ageing speeds wait for Dave (row below). Real-play balance sim (150 lives, working every year from 10): deaths at 61 / 68 / 73. Playtest round 1 fixes: earlier warnings, frailty |
+| 2. Death: body age and strain, lifespan modifiers, old-age warnings, the life really ends, the death record | 🟩 | ageing.test, actions.test, debug.test, e2e | D67. Merged in PR 16. Bloodline ageing speeds wait for Dave (row below). Real-play balance sim (150 lives, working every year from 10): deaths at 61 / 68 / 73. Playtest round 1 fixes: earlier warnings, frailty |
 | Ageing speed per bloodline and which options add strain | ⛔ | | Waiting on Dave, before long playtest lives and step 3 at the latest. Set `ageing.bloodlines` in `lore/rules.yaml` (1 = normal, 0.6 = about 140 years). Claude's suggestions: Everlasting Spring 0.6, Unbroken Giant 0.8, Forgotten Genesis 0.8, Perfect Vessel 0.8; maybe a dark price for Devourer or Last Ember. Also which year options add strain (drink, hard trades: `ageing.optionStrain`). Every bloodline ages normally until then (D67) |
 | 3. Death screen and epitaph: headstone line, epithet, chronicle paragraph, hidden traits revealed, facts panel, deathbed scene, no-AI fallback | 🟩 | epitaph.test, ageing.test, e2e | D70. Merged in PR 20. Content approved by Dave as drafted; all texts in `lore/epitaph.yaml` |
 | Review the epitaph texts | ⛔ | | Reminder (Dave, 2026-12-17): when Milestone 2 is finishing, go over `lore/epitaph.yaml`: the epithets and their rules, the last-moment choices and closing lines, the AI's tone line and the no-AI template. Each field is explained in `docs/design/death-and-epitaph.md`, "Where to change the epitaph". The drafted texts are in use until then (D70) |

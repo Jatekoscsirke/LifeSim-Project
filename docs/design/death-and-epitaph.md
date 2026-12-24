@@ -1,6 +1,6 @@
 # Death and epitaph (design note)
 
-Status: agreed with Dave on 2026-12-16 (D65). Step 1, event log importance, is built (D66); step 2, death and ageing, is built (D67); step 3 is not. Lifespan and ageing are in `lifespan-and-ageing.md`.
+Status: agreed with Dave on 2026-12-16 (D65). Step 1, event log importance, is built (D66); step 2, death and ageing, is built (D67); step 3, the last moment, the death screen and the epitaph, is built (D70). Lifespan and ageing are in `lifespan-and-ageing.md`.
 
 ## Decisions so far
 
@@ -8,7 +8,7 @@ Status: agreed with Dave on 2026-12-16 (D65). Step 1, event log importance, is b
 - Child deaths stay rare (under 1% before 15).
 - The epitaph judges the life a little, not much, and only from engine facts.
 - Epithets earned from deeds: yes. Dave writes the deed-to-title table later.
-- Hidden bloodline and traits are revealed at death.
+- Hidden bloodline and traits are revealed at death. (As built on 2026-12-24: the bloodline is shown all life in the Character window, so only hidden traits are left to reveal. Whether the bloodline should be hidden again is Dave's call.)
 - The event log is part of this work.
 - Every death leaves a permanent world record, so later systems (heirs, graves, rumours, a new character in the same world) can react to it. Those reactions are roadmap items, not this work.
 
@@ -25,7 +25,7 @@ All causes go through one engine function that ends the life, records the cause 
 - **Chronicle paragraph:** third person, obituary order: who they were and how they died, then the 3 to 5 most important events from the event log, then survivors (slot ready for when NPCs exist). Judges a little.
 - **What they never knew:** hidden bloodline and traits revealed.
 - **Facts panel:** age, body age, cause, paths, standing, gold, wounds, a short timeline of key events.
-- **Buttons:** Back to title, New life. "New character in the same world" plugs in here later.
+- **Buttons:** as built, "Read the life log" and "Main menu". A "New life" button was planned here and is not built. "New character in the same world" plugs in here later.
 
 ## Engine and AI split
 

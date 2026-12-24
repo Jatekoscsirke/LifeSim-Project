@@ -1,6 +1,7 @@
 /**
- * The game window, styled after Dave's mockup (decision D28): crimson and gold,
- * ornate frames, a left menu, the story in the centre, the character on the right.
+ * The game window, in the crimson and gold of Dave's mockup (D28). The play screen is the
+ * game-style layout of D81 and D82: full-screen place art, the dialogue box at the bottom,
+ * the icon rail on the right.
  * Screens: the main menu (D79: video, Continue lists the saves), new life, and play. Settings open as an overlay.
  * The menu theme plays on the menus (D76) and "Harbor and Meadow" while a life is played (D92).
  */

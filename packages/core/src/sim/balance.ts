@@ -7,7 +7,7 @@
  *   pnpm balance 1000 60          1000 lives, ages 0-60
  *   pnpm balance 300 50 arena     fighters: live in a capital from 16 and take the arena
  *
- * Each year: Age Up, then pick from the card (mostly the top match, sometimes
+ * Each year: age up (the engine action; the Age Up button went in D77), then pick from the card (mostly the top match, sometimes
  * the wildcard or a random option), then play the scene with a steady reply
  * on the beat's first attribute and a random judgement shift (-1, 0, +1).
  * From age 10 the months go to Work twice and Rest once each year.
