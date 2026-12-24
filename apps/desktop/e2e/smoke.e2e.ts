@@ -883,8 +883,50 @@ try {
   await w2.keyboard.press('Escape');
   await w2.waitForSelector('nav[aria-label="Main menu"]');
   check(true, 'Escape goes back from the saves to the menu');
+  /** Makes one game call fail, as a damaged save does, until it is mended. */
+  const breakCall = (name: string, broken: boolean) =>
+    again.evaluate(
+      ({ ipcMain }, [channel, on]) => {
+        type Handler = (...a: unknown[]) => unknown;
+        const g = globalThis as unknown as { real?: Record<string, Handler> };
+        const all = (ipcMain as unknown as { _invokeHandlers: Map<string, Handler> })
+          ._invokeHandlers;
+        g.real ??= {};
+        g.real[channel] ??= all.get(channel)!;
+        // No named function here: tsx would wrap it in a helper the app doesn't have.
+        all.set(
+          channel,
+          on ? () => Promise.reject(new Error('this save is damaged')) : g.real[channel],
+        );
+      },
+      [`hollow:${name}`, broken] as [string, boolean],
+    );
+  await breakCall('load', true);
   await w2.click('button:has-text("Continue")');
   await ilse.locator('.title-save').click();
+  await w2.waitForSelector('[data-testid=load-failed] >> text=this save is damaged');
+  check(true, 'a life that cannot be opened says why instead of loading forever');
+  if (shots) await w2.screenshot({ path: join(shots, 'load-failed.png') });
+  await w2.click('[data-testid=load-menu]');
+  await w2.waitForSelector('nav[aria-label="Main menu"]');
+  check(true, 'it can be left for the main menu');
+  await w2.click('button:has-text("Continue")');
+  await ilse.locator('.title-save').click();
+  await w2.waitForSelector('[data-testid=load-failed]');
+  await breakCall('load', false);
+  await breakCall('deathView', true);
+  await w2.click('[data-testid=load-again]');
+  await w2.waitForSelector('[data-testid=epitaph-failed] >> text=this save is damaged');
+  check(true, 'Try again opens the life; a failed epitaph says so on the death screen');
+  if (shots) await w2.screenshot({ path: join(shots, 'epitaph-failed.png') });
+  await w2.click('[data-testid=death-menu]');
+  await w2.waitForSelector('nav[aria-label="Main menu"]');
+  check(true, 'the death screen can be left without its epitaph');
+  await w2.click('button:has-text("Continue")');
+  await ilse.locator('.title-save').click();
+  await w2.waitForSelector('[data-testid=epitaph-failed]');
+  await breakCall('deathView', false);
+  await w2.click('[data-testid=epitaph-again]');
   await w2.waitForSelector('[data-testid=death-screen] [data-testid=epitaph]');
   check(true, 'the save survives a restart: a finished life opens on its death screen');
   await again.close();

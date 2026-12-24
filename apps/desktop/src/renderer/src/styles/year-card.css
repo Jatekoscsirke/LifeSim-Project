@@ -213,6 +213,13 @@
 .death {
   width: min(1040px, 94vw);
 }
+.load-failed {
+  width: min(560px, 94vw);
+}
+.load-failed,
+.epitaph-failed {
+  text-align: center;
+}
 .headstone {
   text-align: center;
   padding: 10px 0 14px;

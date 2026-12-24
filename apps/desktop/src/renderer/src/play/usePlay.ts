@@ -17,7 +17,7 @@ import type {
   YearOptionView,
   YearStoryView,
 } from '../../../shared/api';
-import { api } from '../ui';
+import { api, errorText } from '../ui';
 import type { DieState } from './RollWindow';
 
 export function usePlay(saveId: string, status: AppStatus | null, onError: (m: string) => void) {
@@ -27,6 +27,8 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
   const [story, setStory] = useState<YearStoryView | null>(null);
   const [cost, setCost] = useState<CostSummary | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Why this life could not be opened, or null. */
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [card, setCard] = useState<YearCardView | null>(null);
   const [cardOpen, setCardOpen] = useState(false);
   const [scene, setScene] = useState<SceneView | null>(null);
@@ -78,9 +80,19 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
     await refresh();
   }, [saveId, refresh]);
 
-  useEffect(() => {
-    void narrate();
+  /** Opens the life. A damaged or newer save fails here: the screen says why. */
+  const open = useCallback(async () => {
+    setLoadError(null);
+    try {
+      await narrate();
+    } catch (err) {
+      setLoadError(errorText(err));
+    }
   }, [narrate]);
+
+  useEffect(() => {
+    void open();
+  }, [open]);
 
   /** Runs one step with the busy flag set, and reports any error. */
   const busyWhile = async (fn: () => Promise<void>) => {
@@ -344,6 +356,8 @@ export function usePlay(saveId: string, status: AppStatus | null, onError: (m: s
   }, [options]);
 
   return {
+    loadError,
+    reopen: open,
     state,
     log,
     story,

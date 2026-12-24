@@ -3,7 +3,7 @@
 The one planning document (D62). Every piece of work, idea, known issue and thing waiting on Dave sits in its milestone's table with a status square (D69). Anything waiting on Dave is marked ⛔ with what it waits for. The original plan is kept at the end as reference. Source: handover v0.2, "Milestones and acceptance checks". Build in order. A milestone does not start until the owner has played the previous one and approved it.
 
 **Last updated:** 2026-12-24
-**Current milestone:** 2 — Life loop (2a approved 2026-12-15; 2b in progress, pull requests up to 53 merged; Milestone 1 approved 2026-12-14).
+**Current milestone:** 2 — Life loop (2a approved 2026-12-15; 2b in progress, pull requests up to 55 merged; Milestone 1 approved 2026-12-14).
 
 **Tests no row names yet** (all pass; audit 2026-12-24): `die3d`, `roll-window` (core and desktop), `length`, `odds`, `package`, `providers`, `yearcard`, `bloodline`, `effects`.
 
@@ -101,7 +101,8 @@ Goal: a 15–20 minute life that feels alive.
 | Action pipeline: intent, validate, resolve and save, narrate | ✅ | custom.test, scenes.test | D75: typed actions go read, check on a copy, resolve and save with the words in one transaction, narrate (plain line if the AI fails). Scene replies already did (D34, D44). Approved by Dave, 2026-12-17 |
 | Action ids so retries never apply twice | 🟩 | store.test | From M1 |
 | Plain-summary fallback when AI fails | 🟩 | life.test, untold.test | Since D101 the engine's line shows as a result, with Try again, never as story |
-| No empty AI stories: thinking per job, a 4,000 limit, a roomier retry, Try again | 🟨 | untold.test, providers.test, prompt-log.test, scenes.test, e2e | D101, audit problem 1, plan approved by Dave, 2026-12-24. 209 real story calls, half with prompts about 70% longer: none empty. `pnpm ai:check` repeats the measurement; run it when prompts, rules or models change. Waiting for Dave's playtest |
+| No empty AI stories: thinking per job, a 4,000 limit, a roomier retry, Try again | ✅ | untold.test, providers.test, prompt-log.test, scenes.test, e2e | D101, audit problem 1, plan approved by Dave, 2026-12-24. 209 real story calls, half with prompts about 70% longer: none empty. `pnpm ai:check` repeats the measurement; run it when prompts, rules or models change. Playtested and approved by Dave, 2026-12-24 |
+| A life that can't be opened, or an epitaph that can't be read, says why and offers Try again or a way out | 🟨 | e2e | Audit d1 and d2, asked for on 2026-12-24. Waiting for Dave's yes |
 | Settings: Close is out of reach in a small window when a real AI is chosen (the model list pushes it above the top) | ⬜ | | Found while testing D101, 2026-12-24. Clicking beside the panel closes it |
 | Monthly time budget (12 months, diminishing returns) | 🟩 | actions.test, e2e | |
 | Main menu music | ✅ | music.test, settings.test, e2e | D76: Dave's "Empire of Ashes" on the title and New Life screens, fade in, looped with a dip at the seam, fade out when a life starts; volume (45% default) and mute in Settings. Playtested and approved by Dave, 2026-12-18 |

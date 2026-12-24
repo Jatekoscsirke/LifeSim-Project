@@ -1,29 +1,36 @@
 /** The death screen (D70): the headstone, the epitaph, the key moments and the facts of a life. */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { DeathView } from '../../../shared/api';
-import { api } from '../ui';
+import { api, errorText } from '../ui';
 
-export function DeathScreen(props: {
-  saveId: string;
-  onLog: () => void;
-  onMenu: () => void;
-  onError: (m: string) => void;
-}) {
+export function DeathScreen(props: { saveId: string; onLog: () => void; onMenu: () => void }) {
   const [view, setView] = useState<DeathView | null>(null);
-  const { saveId, onError } = props;
-  useEffect(() => {
+  /** Why the epitaph could not be read, or null. */
+  const [failed, setFailed] = useState<string | null>(null);
+  const { saveId } = props;
+  const read = useCallback(() => {
+    setFailed(null);
     api
       .deathView(saveId)
       .then(setView)
-      .catch((e: unknown) => onError(String(e)));
-  }, [saveId, onError]);
+      .catch((e: unknown) => setFailed(errorText(e)));
+  }, [saveId]);
+  useEffect(read, [read]);
 
   return (
     <div className="yc-backdrop death-backdrop" role="dialog" aria-modal="true" aria-label="Death">
       <div className="yc frame death" data-testid="death-screen">
-        {!view ? (
-          <p className="quiet">The chronicler writes…</p>
-        ) : (
+        {!view && failed === null && <p className="quiet">The chronicler writes…</p>}
+        {!view && failed !== null && (
+          <div className="epitaph-failed" data-testid="epitaph-failed">
+            <p>The epitaph could not be read. The life itself is saved.</p>
+            <p className="quiet small">{failed}</p>
+            <button className="primary" data-testid="epitaph-again" onClick={read}>
+              Try again
+            </button>
+          </div>
+        )}
+        {view && (
           <>
             <header className="headstone" data-testid="headstone">
               <small>Here lies</small>
@@ -79,19 +86,20 @@ export function DeathScreen(props: {
               </section>
             </div>
 
-            <div className="row death-buttons">
-              <button className="ghost" data-testid="death-log" onClick={props.onLog}>
-                Read the life log
-              </button>
-              <button className="primary" data-testid="death-menu" onClick={props.onMenu}>
-                Main menu
-              </button>
-            </div>
             {view.source === 'plain' && (
               <small className="quiet">Written without the AI. It will try again next time.</small>
             )}
           </>
         )}
+        {/* Always there, so a finished life can be left even while its epitaph is missing. */}
+        <div className="row death-buttons">
+          <button className="ghost" data-testid="death-log" onClick={props.onLog}>
+            Read the life log
+          </button>
+          <button className="primary" data-testid="death-menu" onClick={props.onMenu}>
+            Main menu
+          </button>
+        </div>
       </div>
     </div>
   );
