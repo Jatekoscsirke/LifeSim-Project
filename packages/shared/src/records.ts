@@ -145,7 +145,7 @@ export const CharacterSchema = BeingCoreSchema.extend({
   /** People met and legendary turns, kept for Milestone 2.5. */
   hooks: z.array(StoryHookSchema).default([]),
   // --- Scene package (D46). Defaults keep older saves loading. ---
-  /** What the character carries. Equipping and item effects arrive in Milestone 3. */
+  /** What the character carries. Equipping and item effects arrive in Milestone 4. */
   items: z.array(CarriedItemSchema).default([]),
   /** Knowledge and discovery ids the character has. */
   knowledge: z.array(z.string()).default([]),

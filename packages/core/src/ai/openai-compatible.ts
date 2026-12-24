@@ -9,7 +9,8 @@
  * Both providers cache a repeated prompt start automatically, so the fixed prefix
  * goes first, unchanged, as the system message.
  *
- * Not yet exercised against the live APIs: the model bake-off is the first real call.
+ * Used live with OpenAI since the December 2026 playtests. The DeepSeek path has not
+ * been called live yet.
  */
 import OpenAI from 'openai';
 import type { AiProvider, ProviderRequest, ProviderResponse } from './types';
