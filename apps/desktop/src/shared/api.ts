@@ -7,6 +7,7 @@ import type {
   ActionOutcome,
   AttributeGuideBook,
   CustomDoneView,
+  UntoldView,
   CustomPreviewView,
   DeathView,
   DebugInfoView,
@@ -23,6 +24,7 @@ import type {
 
 export type {
   CustomDoneView,
+  UntoldView,
   CustomPreviewView,
   DeathView,
   DebugInfoView,
@@ -201,6 +203,10 @@ export interface HollowApi {
     text: string,
     tell?: boolean,
   ): Promise<CustomDoneView>;
+  /** The latest moment when its story never arrived (D101), or null. */
+  untold(saveId: string): Promise<UntoldView | null>;
+  /** Asks for that story again; why it failed, or null once it is told. */
+  retell(saveId: string): Promise<string | null>;
   eventLog(saveId: string): Promise<EventLogEntry[]>;
   cost(saveId: string): Promise<CostSummary>;
   verifyReplay(saveId: string): Promise<ReplayCheck>;
@@ -246,6 +252,8 @@ export const CHANNELS = [
   'sceneLeave',
   'customPreview',
   'customAction',
+  'untold',
+  'retell',
   'eventLog',
   'cost',
   'verifyReplay',

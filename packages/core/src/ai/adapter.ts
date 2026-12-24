@@ -11,8 +11,9 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { SaveStore } from '../db/store';
 import { estimateTokens } from '../lore/tokens';
+import { leastThinking } from './config';
 import { costUsd, estimateCostUsd } from './pricing';
-import type { AiConfig, AiJob, AiProvider } from './types';
+import type { AiConfig, AiJob, AiProvider, ProviderUsage, Thinking } from './types';
 import { findUnknownIds, type IdCheckOptions } from './validator';
 
 export interface AiCallContext {
@@ -56,6 +57,11 @@ export interface AiCallTrace {
   cacheReadTokens: number;
   cacheWriteTokens: number;
   outputTokens: number;
+  /** The part of the output that was hidden thinking, when the provider reports it (D101). */
+  thinkingTokens?: number;
+  /** The output limit and thinking this attempt was sent with (D101). */
+  maxOutputTokens: number;
+  thinking?: Thinking;
   costUsd: number;
   latencyMs: number;
   at: Date;
@@ -128,16 +134,16 @@ export class AiAdapter {
       .digest('hex');
     let prompt = input.prompt;
     let lastError = '';
+    // A cut-off reply changes these for the next attempt (D101).
+    let maxOutputTokens = jobCfg.maxOutputTokens;
+    let thinking = jobCfg.thinking;
 
     for (let attempt = 1; attempt <= this.config.maxAttempts; attempt++) {
       // 2. Cost limit: refuse a call that could push the save over its limit.
       if (ctx.saveId) {
         const spent = this.store.costForSave(ctx.saveId).usd;
         const inputTokens = estimateTokens(input.cachedPrefix.join('\n') + prompt);
-        if (
-          spent + estimateCostUsd(inputTokens, jobCfg.maxOutputTokens, price) >
-          ctx.costLimitUsd
-        ) {
+        if (spent + estimateCostUsd(inputTokens, maxOutputTokens, price) > ctx.costLimitUsd) {
           return {
             ok: false,
             reason: 'cost_limit',
@@ -149,8 +155,14 @@ export class AiAdapter {
 
       const started = Date.now();
       let text: string | null = null;
-      let usage = { inputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: 0 };
+      let usage: ProviderUsage = {
+        inputTokens: 0,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+        outputTokens: 0,
+      };
       let error: string | null = null;
+      let cutOff = false;
       try {
         const res = await provider.complete({
           model: jobCfg.model,
@@ -158,13 +170,16 @@ export class AiAdapter {
           prompt,
           schemaName: input.schemaName,
           jsonSchema,
-          maxOutputTokens: jobCfg.maxOutputTokens,
+          maxOutputTokens,
+          ...(thinking ? { thinking } : {}),
         });
         text = res.text;
         usage = res.usage;
         if (res.stopReason === 'refusal') error = 'The model declined this request.';
-        else if (res.stopReason === 'max_tokens')
+        else if (res.stopReason === 'max_tokens') {
+          cutOff = true;
           error = 'The response was cut off at the token limit.';
+        }
       } catch (err) {
         error = `Provider error: ${(err as Error).message}`;
       }
@@ -207,6 +222,8 @@ export class AiAdapter {
             ok: result?.ok === true,
             error,
             ...usage,
+            maxOutputTokens,
+            thinking,
             costUsd: cost,
             latencyMs,
             at: new Date(),
@@ -221,6 +238,14 @@ export class AiAdapter {
       lastError = error ?? 'Unknown error';
       if (lastError.startsWith('Provider error') && attempt === this.config.maxAttempts) {
         return { ok: false, reason: 'provider_error', detail: lastError, attempts: attempt };
+      }
+      if (cutOff) {
+        // Nothing was wrong with the words, only the room: ask the same again with twice
+        // the limit and the least thinking the model accepts (D101).
+        maxOutputTokens = jobCfg.maxOutputTokens * 2;
+        if (thinking) thinking = leastThinking(jobCfg.model);
+        prompt = input.prompt;
+        continue;
       }
       // The retry tells the model what was wrong. The cached prefix stays unchanged.
       prompt = `${input.prompt}\n\nYour previous reply was rejected: ${lastError}. Reply again with valid JSON only.`;

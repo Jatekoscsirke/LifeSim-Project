@@ -76,8 +76,14 @@ export interface SceneView {
   twist: boolean;
   entries: SceneEntryView[];
   suggestions: string[];
-  /** Set when the AI was unavailable and plain text was used. */
+  /** Set when the AI was unavailable: why no story, or no proper reading, came back. */
   note: string | null;
+}
+
+/** The latest moment, when its story never arrived (D101): it is saved and can be told again. */
+export interface UntoldView {
+  /** What the engine did, shown as the result and never as story. */
+  facts: string;
 }
 
 /** The odds card shown before a reply is rolled (D44). */
@@ -132,7 +138,7 @@ export interface CustomDoneView {
   refused: string | null;
   /** It picked this year's path, so the year's scene opens next. */
   opensScene: boolean;
-  /** Set when the narrator was unavailable and the plain summary is shown. */
+  /** Set when the narrator was unavailable: why no story came back. */
   note: string | null;
   /** An own deed's roll, for the roll window's result (D88); null with no roll. */
   rolled: RollResultView | null;

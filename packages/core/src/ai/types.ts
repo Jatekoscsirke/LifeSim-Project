@@ -15,6 +15,12 @@ export const AI_JOBS = [
 ] as const;
 export type AiJob = (typeof AI_JOBS)[number];
 
+/**
+ * How hard a model thinks before it writes (D101). Thinking is billed as output and counts
+ * against the output limit, so too much of it leaves no room for the reply itself.
+ */
+export type Thinking = 'none' | 'low' | 'medium' | 'high';
+
 export interface ProviderRequest {
   model: string;
   /**
@@ -26,14 +32,20 @@ export interface ProviderRequest {
   prompt: string;
   schemaName: string;
   jsonSchema: Record<string, unknown>;
+  /** The most the model may write, its hidden thinking included. */
   maxOutputTokens: number;
+  /** Left out: the model's own default. */
+  thinking?: Thinking;
 }
 
 export interface ProviderUsage {
   inputTokens: number;
   cacheReadTokens: number;
   cacheWriteTokens: number;
+  /** Everything written, hidden thinking included. */
   outputTokens: number;
+  /** The part of `outputTokens` that was hidden thinking, when the provider reports it. */
+  thinkingTokens?: number;
 }
 
 export interface ProviderResponse {
@@ -58,7 +70,9 @@ export interface ModelPrice {
 export interface JobConfig {
   provider: string;
   model: string;
+  /** The most the model may write, its hidden thinking included. */
   maxOutputTokens: number;
+  thinking?: Thinking;
 }
 
 export interface AiConfig {

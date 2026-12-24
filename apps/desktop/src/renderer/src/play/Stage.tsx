@@ -5,7 +5,13 @@
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { EventLogEntry } from '@hollow/shared';
-import type { CreationInfo, SceneOddsView, YearCardView, YearStoryView } from '../../../shared/api';
+import type {
+  CreationInfo,
+  SceneOddsView,
+  UntoldView,
+  YearCardView,
+  YearStoryView,
+} from '../../../shared/api';
 import { Icon } from '../icons';
 import { RewardIcons, SIZE_TEXT } from '../YearCard';
 import { currentMoment, feedItems, pageText, speechParts, type FeedItem } from './moment';
@@ -85,12 +91,17 @@ export function DialogueBox(props: {
   name: string;
   m: MomentView;
   story: YearStoryView | null;
+  /** Set when this moment's story never arrived (D101). */
+  untold: UntoldView | null;
+  busy: boolean;
+  onRetell: () => void;
   /** The speaker's portrait, standing on the box's top left in a scene. */
   portrait?: string | null;
   onChronicle: () => void;
   children: ReactNode;
 }) {
-  const { m } = props;
+  const { m, untold } = props;
+  const missing = !props.busy && (Boolean(untold) || props.story?.source === 'plain');
   useEffect(() => {
     if (m.done) return;
     const onKey = (e: KeyboardEvent) => {
@@ -147,8 +158,20 @@ export function DialogueBox(props: {
               <Icon name="star" size={13} /> {f}
             </p>
           ))}
-        {props.story?.source === 'plain' && m.done && (
-          <p className="dialogue-note">The narrator is unavailable; showing the plain summary.</p>
+        {missing && m.done && (
+          <>
+            {untold?.facts && m.facts.length === 0 && (
+              <p className="dialogue-facts" data-testid="untold-facts">
+                <Icon name="star" size={13} /> {untold.facts}
+              </p>
+            )}
+            <p className="dialogue-note" data-testid="untold">
+              The story for this moment didn't arrive. Your result is saved.{' '}
+              <button type="button" className="link" data-testid="retell" onClick={props.onRetell}>
+                Try again
+              </button>
+            </p>
+          </>
         )}
         {!m.done && (
           <button

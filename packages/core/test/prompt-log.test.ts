@@ -62,6 +62,14 @@ describe('Prompt log (D96)', () => {
     ).toMatch(/^ABC - 2026-12-19 \d\d-30\.txt$/);
   });
 
+  it('shows the thinking and warns when a reply nears its limit (D101)', () => {
+    const fine = formatPromptEntry(trace({ outputTokens: 600, thinkingTokens: 400 }));
+    expect(fine).toContain('600 out (400 of them thinking)');
+    expect(fine).toContain('Limit: 4000 out');
+    expect(fine).not.toContain('WARNING');
+    expect(formatPromptEntry(trace({ outputTokens: 2000 }))).toContain('used 50% of its limit');
+  });
+
   it('formats a failed provider call', () => {
     const text = formatPromptEntry(
       trace({ response: null, ok: false, error: 'Provider error: x' }),
@@ -89,6 +97,7 @@ function trace(over: Partial<AiCallTrace> = {}): AiCallTrace {
     cacheReadTokens: 0,
     cacheWriteTokens: 0,
     outputTokens: 1,
+    maxOutputTokens: 4000,
     costUsd: 0,
     latencyMs: 1,
     at: new Date(),

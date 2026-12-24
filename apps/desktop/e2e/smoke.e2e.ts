@@ -5,6 +5,8 @@
  */
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { join, resolve } from 'node:path';
 import { _electron as electron } from 'playwright-core';
 
@@ -23,6 +25,37 @@ function check(cond: unknown, msg: string): void {
   if (!cond) throw new Error(`E2E check failed: ${msg}`);
   console.log(`ok - ${msg}`);
 }
+
+/** Stands in for the ChatGPT service: every reply is cut off unless `writes` is on. */
+const fake = { writes: false, waitMs: 0, limits: [] as number[] };
+const fakeAi = createServer((req, res) => {
+  let body = '';
+  req.on('data', (d) => (body += d));
+  req.on('end', () => {
+    const limit = (JSON.parse(body) as { max_completion_tokens: number }).max_completion_tokens;
+    fake.limits.push(limit);
+    const text = 'A story at last.';
+    res.setHeader('content-type', 'application/json');
+    const send = (reply: string) => void setTimeout(() => res.end(reply), fake.waitMs);
+    send(
+      JSON.stringify({
+        choices: [
+          {
+            finish_reason: fake.writes ? 'stop' : 'length',
+            message: {
+              role: 'assistant',
+              content: fake.writes
+                ? JSON.stringify({ story: text, narration: text, mood: 'quiet', suggestions: [] })
+                : '',
+            },
+          },
+        ],
+        usage: { prompt_tokens: 10, completion_tokens: fake.writes ? 10 : limit },
+      }),
+    );
+  });
+});
+await new Promise<void>((done) => fakeAi.listen(0, '127.0.0.1', done));
 
 const noKeys = { ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', DEEPSEEK_API_KEY: '' };
 const app = await electron.launch({
@@ -861,7 +894,12 @@ try {
   const keyed = await electron.launch({
     args: launchArgs(),
     ...(executablePath ? { executablePath } : {}),
-    env: { ...process.env, ...noKeys, OPENAI_API_KEY: 'sk-e2e-not-a-real-key' },
+    env: {
+      ...process.env,
+      ...noKeys,
+      OPENAI_API_KEY: 'sk-e2e-not-a-real-key',
+      OPENAI_BASE_URL: `http://127.0.0.1:${(fakeAi.address() as AddressInfo).port}/v1`,
+    },
   });
   const w3 = await keyed.firstWindow();
   await w3.click('button:has-text("Settings")');
@@ -887,9 +925,88 @@ try {
   if (shots) await w3.screenshot({ path: join(shots, 'm2-ai-models.png') });
   await w3.selectOption('#ai-mode', 'mock');
   await w3.click('button:has-text("Close")');
+
+  // A story that never arrives (D101): a stand-in for ChatGPT spends every reply's limit on
+  // thinking, as the real one did, until it is told to write.
+  await w3.click('button:has-text("Settings")');
+  await w3.selectOption('#ai-mode', 'openai');
+  await w3.waitForSelector('[data-testid=ai-models]');
+  // With the model list open, Close can sit above a small window: click beside the panel.
+  await w3.click('.overlay', { position: { x: 5, y: 5 } });
+  await w3.click('nav[aria-label="Main menu"] button:has-text("New Game")');
+  await w3.fill('input[aria-label="Character name"]', 'Edda');
+  await w3.click('.card:has-text("Valdren")');
+  await w3.click('[data-testid=seed-curious]');
+  await w3.click('[data-testid=seed-stubborn]');
+  await w3.click('button:has-text("Be born")');
+  await w3.waitForSelector('[data-testid=untold]');
+  check(
+    fake.limits.join(',') === '4000,8000,8000',
+    'a cut-off reply is asked again with twice the room',
+  );
+  check(true, 'a birth with no story says so and offers Try again');
+  fake.writes = true;
+  await w3.click('[data-testid=retell]');
+  await w3.waitForSelector('[data-testid=dialogue-text] >> text=A story at last.');
+  check(!(await w3.isVisible('[data-testid=untold]')), 'Try again brings the story');
+  await w3.keyboard.press('F9');
+  await w3.fill('[data-testid=dbg-age]', '16');
+  await w3.click('[data-testid=dbg-set-age]');
+  await w3.waitForSelector('[data-testid=year-card]');
+  await w3.keyboard.press('F9');
+  await w3.click('[data-testid=yc-later]');
+  fake.writes = false;
+  await w3.fill('input[aria-label="Write your own action"]', 'I rest');
+  await w3.keyboard.press('Enter');
+  await w3.click('[data-testid=custom-do]');
+  await w3.waitForSelector('[data-testid=untold]');
+  check(
+    (await w3.locator('[data-testid=dialogue-facts], [data-testid=untold-facts]').count()) > 0 &&
+      (await w3.textContent('[data-testid=dialogue-text]')) === '',
+    "the result shows as a result, and the engine's line never as story",
+  );
+  if (shots) await w3.screenshot({ path: join(shots, 'untold.png') });
+  fake.writes = true;
+  await w3.click('[data-testid=retell]');
+  await w3.waitForSelector('[data-testid=dialogue-text] >> text=A story at last.');
+  check(!(await w3.isVisible('[data-testid=untold]')), 'Try again tells a typed action too');
+
+  // Continue pressed before the story is written: the next odds card must start fresh, not
+  // open on the last roll's result.
+  await w3.keyboard.press('F9');
+  await w3.click('[data-testid=dbg-force-tavern_brawl]');
+  await w3.waitForSelector('[data-testid=scene-bar]');
+  await w3.keyboard.press('F9');
+  const sayInScene = async () => {
+    await w3.fill('[data-testid=scene-input]', 'I watch carefully, then act.');
+    await w3.click('[data-testid=scene-send]');
+    await w3.waitForSelector('[data-testid=odds-card]');
+  };
+  await sayInScene();
+  fake.waitMs = 6000;
+  await w3.click('[data-testid=odds-roll]');
+  await w3.click('[data-testid=roll-continue]');
+  check(
+    await w3.isDisabled('[data-testid=scene-input]'),
+    'Continue can be pressed while the story is still being written',
+  );
+  await w3.waitForSelector('[data-testid=scene-input]:not([disabled])');
+  fake.waitMs = 0;
+  await sayInScene();
+  check(
+    (await w3.getAttribute('[data-testid=roll-window]', 'data-phase')) === 'ready',
+    'the next odds card starts fresh after an early Continue',
+  );
+  await w3.click('[data-testid=odds-rethink]');
+  await w3.click('button[aria-label="Main menu"]');
+  await w3.waitForSelector('nav[aria-label="Main menu"]');
+
   // Quit on the main menu closes the game (D79).
   const closed = new Promise<void>((done) => keyed.once('close', () => done()));
-  await w3.click('nav[aria-label="Main menu"] button:has-text("Quit")');
+  // The game can close before the click itself reports back.
+  await w3.click('nav[aria-label="Main menu"] button:has-text("Quit")').catch((e: Error) => {
+    if (!/closed/.test(e.message)) throw e;
+  });
   await closed;
   check(true, 'Quit closes the game');
 } catch (err) {
@@ -898,6 +1015,7 @@ try {
   throw err;
 } finally {
   await app.close().catch(() => {});
+  fakeAi.close();
   rmSync(userData, { recursive: true, force: true });
 }
 console.log('E2E smoke test passed');

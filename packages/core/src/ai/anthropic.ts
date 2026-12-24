@@ -30,7 +30,11 @@ export class AnthropicProvider implements AiProvider {
       max_tokens: req.maxOutputTokens,
       system,
       messages: [{ role: 'user', content: req.prompt }],
-      output_config: { format: { type: 'json_schema', schema: req.jsonSchema } },
+      output_config: {
+        format: { type: 'json_schema', schema: req.jsonSchema },
+        // Every listed Claude model thinks by default; effort sets how much (D101).
+        ...(req.thinking ? { effort: req.thinking === 'none' ? 'low' : req.thinking } : {}),
+      },
     });
     const text = response.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
     return {
@@ -41,6 +45,7 @@ export class AnthropicProvider implements AiProvider {
         cacheReadTokens: response.usage.cache_read_input_tokens ?? 0,
         cacheWriteTokens: response.usage.cache_creation_input_tokens ?? 0,
         outputTokens: response.usage.output_tokens,
+        thinkingTokens: response.usage.output_tokens_details?.thinking_tokens,
       },
     };
   }

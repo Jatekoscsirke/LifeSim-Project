@@ -7,11 +7,14 @@ import {
   buildChatRequest,
   DEFAULT_PRICES,
   deepSeekOptions,
+  jobThinking,
+  leastThinking,
   mapFinishReason,
   openAiOptions,
+  OUTPUT_LIMIT,
   REAL_PROVIDERS,
 } from '../src';
-import type { ProviderRequest } from '../src/ai/types';
+import type { ProviderRequest, Thinking } from '../src/ai/types';
 
 const req: ProviderRequest = {
   model: 'm',
@@ -44,6 +47,19 @@ describe('OpenAI and DeepSeek requests', () => {
     expect(body.messages[0]).toEqual({ role: 'system', content: 'A\n\nB' });
   });
 
+  it('says how hard to think, the way each service wants it (D101)', () => {
+    const openai = (thinking?: Thinking) =>
+      buildChatRequest(openAiOptions('k'), { ...req, ...(thinking ? { thinking } : {}) });
+    expect(openai('low').reasoning_effort).toBe('low');
+    expect(openai('none').reasoning_effort).toBe('none');
+    expect(openai()).not.toHaveProperty('reasoning_effort');
+    const deepseek = (thinking: Thinking) =>
+      buildChatRequest(deepSeekOptions('k'), { ...req, thinking });
+    expect(deepseek('low').reasoning_effort).toBe('low');
+    expect(deepseek('none')).toMatchObject({ thinking: { type: 'disabled' } });
+    expect(deepseek('none')).not.toHaveProperty('reasoning_effort');
+  });
+
   it('maps cut-off and filtered replies to the adapter stop reasons', () => {
     expect(mapFinishReason('length')).toBe('max_tokens');
     expect(mapFinishReason('content_filter')).toBe('refusal');
@@ -58,6 +74,32 @@ describe('budget configs', () => {
       expect(cfg.jobs[j].provider).toBe(p);
       expect(DEFAULT_PRICES[cfg.jobs[j].model]).toBeDefined();
     }
+  });
+});
+
+describe('room to think and write (D101)', () => {
+  it.each(REAL_PROVIDERS)('%s: every job has the full limit and a thinking level', (p) => {
+    const cfg = budgetConfig(p);
+    for (const j of AI_JOBS)
+      expect(cfg.jobs[j]).toMatchObject({
+        maxOutputTokens: OUTPUT_LIMIT,
+        thinking: jobThinking(j),
+      });
+  });
+
+  it('writes the story on low and reads the player on medium (Dave)', () => {
+    expect(jobThinking('scene_narration')).toBe('low');
+    expect(jobThinking('year')).toBe('low');
+    expect(jobThinking('intent')).toBe('medium');
+    expect(jobThinking('character_creation')).toBe('medium');
+  });
+
+  it('never asks a model for less thinking than it accepts', () => {
+    expect(leastThinking('gpt-6-luna')).toBe('none');
+    // These refuse "none" with an error (checked against the live API, 2026-12-24).
+    expect(leastThinking('gpt-6.2-sol')).toBe('low');
+    expect(leastThinking('gpt-6.3-astra')).toBe('low');
+    for (const m of MODEL_CATALOG.anthropic) expect(leastThinking(m.id)).toBe('low');
   });
 });
 
@@ -92,6 +134,6 @@ describe('choosing a model per function (D30)', () => {
     expect(cfg.jobs.scene_closer_fallback.model).toBe('claude-sonnet-5-5'); // follows narration
     expect(cfg.jobs.summary.model).toBe('gpt-6-luna');
     expect(cfg.jobs.intent.model).toBe('gpt-6-luna');
-    expect(cfg.jobs.year.maxOutputTokens).toBe(2500);
+    expect(cfg.jobs.year.maxOutputTokens).toBe(OUTPUT_LIMIT);
   });
 });

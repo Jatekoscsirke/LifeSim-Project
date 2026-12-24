@@ -3,7 +3,7 @@
 The one planning document (D62). Every piece of work, idea, known issue and thing waiting on Dave sits in its milestone's table with a status square (D69). Anything waiting on Dave is marked ⛔ with what it waits for. The original plan is kept at the end as reference. Source: handover v0.2, "Milestones and acceptance checks". Build in order. A milestone does not start until the owner has played the previous one and approved it.
 
 **Last updated:** 2026-12-24
-**Current milestone:** 2 — Life loop (2a approved 2026-12-15; 2b in progress, pull requests up to 52 merged; Milestone 1 approved 2026-12-14).
+**Current milestone:** 2 — Life loop (2a approved 2026-12-15; 2b in progress, pull requests up to 53 merged; Milestone 1 approved 2026-12-14).
 
 **Tests no row names yet** (all pass; audit 2026-12-24): `die3d`, `roll-window` (core and desktop), `length`, `odds`, `package`, `providers`, `yearcard`, `bloodline`, `effects`.
 
@@ -100,7 +100,9 @@ Goal: a 15–20 minute life that feels alive.
 | Typed actions follow leads and knowledge | ✅ | pursuits.test | D100, plan approved by Dave, 2026-12-24 (his hermit and sunken tower playtest). Typed words can look for a lead with a trail (opens it), do an open lead's next step (like picking it, any open lead), or ask about a topic (learned into the Journal); the engine lists and checks every target, and the narrator never invents lore. No new lore text. Playtested and approved by Dave, 2026-12-24 |
 | Action pipeline: intent, validate, resolve and save, narrate | ✅ | custom.test, scenes.test | D75: typed actions go read, check on a copy, resolve and save with the words in one transaction, narrate (plain line if the AI fails). Scene replies already did (D34, D44). Approved by Dave, 2026-12-17 |
 | Action ids so retries never apply twice | 🟩 | store.test | From M1 |
-| Plain-summary fallback when AI fails | 🟩 | life.test | |
+| Plain-summary fallback when AI fails | 🟩 | life.test, untold.test | Since D101 the engine's line shows as a result, with Try again, never as story |
+| No empty AI stories: thinking per job, a 4,000 limit, a roomier retry, Try again | 🟨 | untold.test, providers.test, prompt-log.test, scenes.test, e2e | D101, audit problem 1, plan approved by Dave, 2026-12-24. 209 real story calls, half with prompts about 70% longer: none empty. `pnpm ai:check` repeats the measurement; run it when prompts, rules or models change. Waiting for Dave's playtest |
+| Settings: Close is out of reach in a small window when a real AI is chosen (the model list pushes it above the top) | ⬜ | | Found while testing D101, 2026-12-24. Clicking beside the panel closes it |
 | Monthly time budget (12 months, diminishing returns) | 🟩 | actions.test, e2e | |
 | Main menu music | ✅ | music.test, settings.test, e2e | D76: Dave's "Empire of Ashes" on the title and New Life screens, fade in, looped with a dip at the seam, fade out when a life starts; volume (45% default) and mute in Settings. Playtested and approved by Dave, 2026-12-18 |
 | App icon (the eclipse) | 🟩 | CI build | D92: Dave's eclipse on a dark grey-black rounded square for the exe, window and taskbar; simplified 32 and 16 px cut. Waiting for Dave's playtest |
@@ -590,7 +592,7 @@ From the handover. Each check gets a test once the milestone that introduces it 
 | Same seed and actions give the same mechanical results | 1–2 | actions.test, store.test (replay) | 🟦 M1 part passing |
 | AI responses can't grant unapproved items, money or powers | 2 | | ⬜ |
 | A retried action never applies twice | 2 | store.test | 🟦 M1 part passing |
-| The game stays playable with a plain summary when the AI fails | 2 | ai.test (fallback) | 🟦 adapter part passing |
+| The game stays playable with a plain summary when the AI fails | 2 | ai.test (fallback), untold.test | 🟦 adapter part passing |
 | Cost per life is tracked and stays within the set limit | 1–2 | ai.test | 🟦 M1 part passing |
 | Unsupported skill effects become research goals or failures, with a reason | 3 | | ⬜ |
 | The same skill evolves differently with different use | 3 | | ⬜ |
